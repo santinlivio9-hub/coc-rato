@@ -1,8 +1,12 @@
-import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, MeshLambertMaterial, RedFormat } from 'three'
 
 type V = [number, number, number]
-/** Petits mouvements calculés par la carte graphique. 1 : tourne sur Z ; 2 : monte et descend ; 3 : bat comme une basse ; 4 : tourne sur Y. */
-export interface Vie { mode: 1 | 2 | 3 | 4; pivot: V }
+/**
+ * Petits mouvements calculés par la carte graphique. 1 : tourne sur Z, vite ; 2 : monte et descend ; 3 : bat comme une basse ;
+ * 4 : tourne sur Y ; 5 : picore, tête qui plonge ; 6 : plie au vent, de plus en plus au-dessus du pivot ; 7 : tourne sur Z, lentement.
+ */
+export interface Vie { mode: 1 | 2 | 3 | 4 | 5 | 6 | 7; pivot: V }
+/** `lueur` : 0 à 1, brille toujours ; 2 : vitre, ne s'allume que la nuit. */
 export interface Matiere { lueur?: number; vie?: Vie }
 interface Bloc extends Matiere { /** Arrondi des bords. */ r?: number; /** Rotation autour de Y. */ ry?: number; rx?: number; rz?: number; /** Rétrécissement du haut, 1 = droit. */ haut?: number }
 
@@ -26,7 +30,7 @@ export class Forge {
       const [x, y, z] = tourner(a), Y = y + o[1]
       this.p.push(x + o[0], Y, z + o[2]); this.n.push(...tourner(normales[k]!))
       // Le bas des pièces s'assombrit : elles tiennent au sol au lieu de flotter.
-      const f = lueur ? 1 : 0.7 + 0.3 * Math.min(1, Math.max(0, Y) / 0.7)
+      const f = lueur && lueur < 1.5 ? 1 : 0.7 + 0.3 * Math.min(1, Math.max(0, Y) / 0.7)
       this.c.push(cr * f, g * f, b * f, lueur)
       this.v.push(q.vie?.mode ?? 0, ...(q.vie?.pivot ?? [0, 0, 0]))
     })
@@ -105,6 +109,31 @@ export class Forge {
     return this
   }
 
+  /** Profil convexe (x, y) allongé selon Z, faces nettes : toits, frontons, rampes. Points dans le sens inverse des aiguilles. */
+  prisme(o: V, profil: readonly (readonly [number, number])[], l: number, couleur: string, q: Bloc = {}): this {
+    const m = profil.length, pts: V[] = [], nor: V[] = [], f: number[] = []
+    for (let k = 0; k < m; k++) {
+      const [ax, ay] = profil[k]!, [bx, by] = profil[(k + 1) % m]!, d = Math.hypot(bx - ax, by - ay) || 1, n: V = [(by - ay) / d, (ax - bx) / d, 0], i = pts.length
+      pts.push([ax, ay, l / 2], [bx, by, l / 2], [bx, by, -l / 2], [ax, ay, -l / 2]); nor.push(n, n, n, n)
+      f.push(i, i + 2, i + 1, i, i + 3, i + 2)
+    }
+    for (const s of [1, -1]) { const i = pts.length; for (const [x, y] of profil) { pts.push([x, y, (s * l) / 2]); nor.push([0, 0, s]) } for (let k = 1; k < m - 1; k++) f.push(i, ...(s > 0 ? [i + k, i + k + 1] : [i + k + 1, i + k])) }
+    this.poser(pts, nor, f, couleur, o, q)
+    return this
+  }
+  /** Cône léger, sans fond : épis, brins d'herbe, sapins. */
+  pointe(o: V, r: number, h: number, couleur: string, q: Bloc & { seg?: number } = {}): this {
+    const m = q.seg ?? 5, pts: V[] = [], nor: V[] = [], f: number[] = [], d = Math.hypot(h, r)
+    for (let k = 0; k < m; k++) {
+      const a = (k / m) * Math.PI * 2, b = ((k + 1) / m) * Math.PI * 2, c = (a + b) / 2, i = pts.length
+      pts.push([Math.cos(a) * r, 0, Math.sin(a) * r], [0, h, 0], [Math.cos(b) * r, 0, Math.sin(b) * r])
+      nor.push([(Math.cos(a) * h) / d, r / d, (Math.sin(a) * h) / d], [(Math.cos(c) * h) / d, r / d, (Math.sin(c) * h) / d], [(Math.cos(b) * h) / d, r / d, (Math.sin(b) * h) / d])
+      f.push(i, i + 1, i + 2)
+    }
+    this.poser(pts, nor, f, couleur, o, q)
+    return this
+  }
+
   get triangles(): number { return this.i.length / 3 }
   finir(): BufferGeometry {
     const g = new BufferGeometry()
@@ -120,29 +149,65 @@ export class Forge {
 
 /** Horloge commune des petits mouvements. */
 export const TEMPS = { value: 0 }
-/** Matière unique de tous les volumes : couleur au sommet, lueur propre, mouvements. */
+/** Nuit (0 à 1) et neige (0 à 1), communes au sol et aux volumes. */
+export const NUIT = { value: 0 }, NEIGE = { value: 0 }
+/** Carte de lumière : ce que lampadaires, fenêtres et fours éclairent autour d'eux la nuit. Deux points par case, une bordure de 2 cases. */
+export const LAMPES = { cote: 64, marge: 2, pas: 2 }
+const points = new Uint8Array(LAMPES.cote * LAMPES.cote)
+export const CARTE_LAMPES = { value: new DataTexture(points, LAMPES.cote, LAMPES.cote, RedFormat) }
+CARTE_LAMPES.value.magFilter = CARTE_LAMPES.value.minFilter = LinearFilter
+CARTE_LAMPES.value.unpackAlignment = 1
+CARTE_LAMPES.value.needsUpdate = true
+/** Pose les lumières : milieu en cases, portée, force de 0 à 1. */
+export function eclairer(l: readonly (readonly [x: number, y: number, portee: number, force: number])[]) {
+  const { cote, marge, pas } = LAMPES, somme = new Float32Array(cote * cote)
+  for (const [x, y, r, force] of l) {
+    const u = (x + marge) * pas - 0.5, v = (y + marge) * pas - 0.5, R = r * pas
+    for (let j = Math.max(0, Math.floor(v - R)); j <= Math.min(cote - 1, v + R); j++) for (let i = Math.max(0, Math.floor(u - R)); i <= Math.min(cote - 1, u + R); i++) { const d = Math.max(0, 1 - Math.sqrt((i - u) ** 2 + (j - v) ** 2) / R); somme[j * cote + i]! += d * d * force }
+  }
+  somme.forEach((s, i) => { points[i] = Math.round(255 * (s / (s + 0.55)) * 1.35 > 255 ? 255 : 255 * (s / (s + 0.55)) * 1.35) })
+  CARTE_LAMPES.value.needsUpdate = true
+}
+/** Lecture de la carte de lumière, à coller dans un programme. */
+export const LIRE_LAMPES = `uniform sampler2D uLampes; uniform float uNuit, uNeige;
+  vec3 lampe(vec2 p) { vec2 q = (p + ${LAMPES.marge}.) * ${LAMPES.pas}. / ${LAMPES.cote}.; float d = texture2D(uLampes, q).r * step(0., min(min(q.x, q.y), min(1. - q.x, 1. - q.y))); return vec3(1., .62, .28) * d * uNuit; }`
+
+/** Matière unique de tous les volumes : couleur au sommet, lueur propre, mouvements, neige sur le dessus. */
 export function matiereVolumes(): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ vertexColors: true })
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTemps = TEMPS
+    s.uniforms.uTemps = TEMPS; s.uniforms.uNuit = NUIT; s.uniforms.uNeige = NEIGE; s.uniforms.uLampes = CARTE_LAMPES
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute float lueur; attribute vec4 vie; uniform float uTemps; varying float vLueur; varying vec3 vNor;`)
+      attribute float lueur; attribute vec4 vie; uniform float uTemps; varying float vLueur; varying vec3 vNor, vMonde;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        float phase = 0.;
+        float phase = vie.y * 1.7 + vie.w;
         #ifdef USE_INSTANCING
-          phase = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z;
+          phase += instanceMatrix[3].x * 1.7 + instanceMatrix[3].z;
         #endif
-        float ang = uTemps * 7. + phase; mat2 tour = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
-        if (vie.x == 1.) objectNormal.xy = tour * objectNormal.xy;
+        float ang = uTemps * (vie.x == 7. ? .9 : 7.) + phase; mat2 tour = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+        if (vie.x == 1. || vie.x == 7.) objectNormal.xy = tour * objectNormal.xy;
         if (vie.x == 4.) { ang = uTemps * 1.1 + phase; tour = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)); objectNormal.xz = tour * objectNormal.xz; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLueur = lueur; vNor = normal;
-        if (vie.x == 1.) transformed.xy = tour * (transformed.xy - vie.yz) + vie.yz;
+        if (vie.x == 1. || vie.x == 7.) transformed.xy = tour * (transformed.xy - vie.yz) + vie.yz;
         else if (vie.x == 4.) transformed.xz = tour * (transformed.xz - vie.yw) + vie.yw;
         else if (vie.x == 2.) transformed.y += .16 * (sin(uTemps * 2.6 + phase) * .5 + .5);
-        else if (vie.x == 3.) transformed = vie.yzw + (transformed - vie.yzw) * (1. + .14 * pow(.5 + .5 * sin(uTemps * 8.5 + phase), 3.));`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLueur; varying vec3 vNor; uniform float uTemps;')
-      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb * (1.35 + .16 * sin(uTemps * 3.1)), vLueur);\n#include <opaque_fragment>`)
+        else if (vie.x == 3.) transformed = vie.yzw + (transformed - vie.yzw) * (1. + .14 * pow(.5 + .5 * sin(uTemps * 8.5 + phase), 3.));
+        else if (vie.x == 5.) { float a = .75 * smoothstep(.2, .9, sin(uTemps * 1.3 + phase * 2.)) * (.82 + .18 * sin(uTemps * 9.)); transformed.yz = mat2(cos(a), sin(a), -sin(a), cos(a)) * (transformed.yz - vie.zw) + vie.zw; }
+        else if (vie.x == 6.) { float k = max(0., transformed.y - vie.z); transformed.x += k * .055 * sin(uTemps * 1.7 + phase + transformed.z * .6); transformed.z += k * .04 * sin(uTemps * 1.3 + phase * 1.3 + transformed.x * .5); }
+        #ifdef USE_INSTANCING
+          vMonde = (instanceMatrix * vec4(transformed, 1.)).xyz;
+        #else
+          vMonde = (modelMatrix * vec4(transformed, 1.)).xyz;
+        #endif`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vLueur; varying vec3 vNor, vMonde; uniform float uTemps; ${LIRE_LAMPES}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float blanc = uNeige * smoothstep(.52, .8, vNor.y + .12 * sin(vMonde.x * 5.3 + vMonde.y * 9.) * sin(vMonde.z * 6.1)) * step(.05, vMonde.y) * (1. - min(1., vLueur));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .93, 1.), blanc);`)
+      .replace('#include <opaque_fragment>', `
+        outgoingLight += diffuseColor.rgb * lampe(vMonde.xz) * 1.7 * smoothstep(4.2, .2, vMonde.y);
+        float vitre = step(1.5, vLueur), brille = mix(vLueur, uNuit, vitre);
+        outgoingLight = mix(outgoingLight, mix(diffuseColor.rgb, vec3(1., .56, .2), vitre) * (1.35 + .16 * sin(uTemps * 3.1 + vMonde.x)), brille);\n#include <opaque_fragment>`)
   }
   return m
 }

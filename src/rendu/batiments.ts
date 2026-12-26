@@ -1,15 +1,18 @@
 import type { BufferGeometry } from 'three'
 import type { TypeBatiment } from '../catalogue/batiments.ts'
+import type { TypeNature } from '../catalogue/economie.ts'
 import { Forge, type Matiere } from './formes.ts'
+import * as V from './village.ts'
 
-export type Modele = TypeBatiment | 'canape-geant' | 'tete-disques' | 'tete-elastiques' | 'tete-catapulte' | 'tete-ventilo' | 'mur-x' | 'mur-z' | 'chantier' | 'ruine' | 'canape' | 'couette' | 'reveil' | 'arbre' | 'buisson' | 'rocher' | 'oreiller' | 'boulet' | 'plaque' | 'ballon'
+export type Modele = TypeBatiment | 'canape-geant' | 'tete-disques' | 'tete-elastiques' | 'tete-catapulte' | 'tete-ventilo' | 'chantier' | 'ruine' | 'canape' | 'couette' | 'reveil' | 'oreiller' | 'boulet' | 'plaque' | 'ballon'
+  | TypeNature | 'buisson' | 'epi' | 'avendre' | 'palissade' | 'chariot' | 'pont' | 'poule' | 'caillou'
 
-/** Trois âges : bois et tôle, acier, acier noir et braise. */
+/** Trois âges : bois et tôle, acier, bleu nuit et or. */
 interface Age { corps: string; clair: string; fonce: string; metal: string; trait: string; braise: boolean }
 const AGES: Age[] = [
   { corps: '#b57a45', clair: '#d9a066', fonce: '#7d5230', metal: '#9aa3ab', trait: '#e9d2ae', braise: false },
   { corps: '#8b98a8', clair: '#c3ced9', fonce: '#566272', metal: '#d5dce4', trait: '#f0f4f8', braise: false },
-  { corps: '#504d5e', clair: '#777388', fonce: '#36333f', metal: '#a5a1b2', trait: '#ff8a2a', braise: true },
+  { corps: '#4a6a99', clair: '#f0e3c8', fonce: '#304a70', metal: '#e6bf57', trait: '#ff9a3a', braise: true },
 ]
 const age = (n: number): Age => AGES[Math.min(2, Math.floor((Math.max(1, n) - 1) / 2))]!
 const BRAISE = '#ff7a1c', FEU = '#ffb347', NOIR = '#302d37', BLANC = '#f6f1ea', VERRE = '#bfe6f5'
@@ -18,7 +21,7 @@ const feu: Matiere = { lueur: 1 }
 /** Dalle commune : le liseré donne la famille, et l'âge se lit déjà au sol. */
 function dalle(f: Forge, n: number, niveau: number, couleur: string) {
   const a = age(niveau), l = n - 0.24
-  f.bloc([0, 0, 0], l, 0.13, l, a.fonce, { r: 0.1 }).bloc([0, 0.12, 0], l - 0.2, 0.05, l - 0.2, a.braise ? '#46434f' : a.corps, { r: 0.04 })
+  f.bloc([0, 0, 0], l, 0.13, l, a.fonce, { r: 0.1 }).bloc([0, 0.12, 0], l - 0.2, 0.05, l - 0.2, a.braise ? '#3d5a86' : a.corps, { r: 0.04 })
   const d = l / 2 - 0.13
   for (const [x, z] of [[d, d], [-d, d], [d, -d], [-d, -d]] as const) f.cyl([x, 0.1, z], 0.09, 0.09, niveau % 2 ? 0.09 : 0.2, niveau % 2 ? a.metal : couleur, { seg: 8, r: 0.03, ...(a.braise && niveau % 2 === 0 ? feu : {}) })
 }
@@ -60,7 +63,7 @@ function canapeGeant(f: Forge, n: number) {
   if (n > 2) f.bloc([0, 2.2, -1.1], 1.3, 0.85, 0.12, NOIR, { r: 0.06 }).bloc([0, 2.27, -1.03], 1.14, 0.7, 0.1, '#7fb6ff', { r: 0.03, ...feu })
   if (n > 4) for (const x of [-1.5, 1.5]) f.cyl([x, 2.2, -1.1], 0.05, 0.05, 0.6, NOIR, { seg: 6 }).cyl([x, 2.65, -1.1], 0.34, 0.16, 0.36, '#ffd9a0', { seg: 10, ...feu })
 }
-function fonderie(f: Forge, n: number) {
+function fonderie(f: Forge, n: number, plein: number) {
   const a = age(n)
   dalle(f, 3, n, BRAISE)
   f.cyl([-0.35, 0.15, -0.3], 0.92, 0.66, 1.2 + n * 0.07, n < 3 ? '#b4552f' : a.corps, { seg: 14, r: 0.12 }).cyl([-0.35, 0.36, -0.3], 0.95, 0.92, 0.16, a.metal, { seg: 14 })
@@ -70,7 +73,7 @@ function fonderie(f: Forge, n: number) {
   // Rigole et lingots
   f.bloc([0.2, 0.15, 0.92], 0.3, 0.1, 0.62, a.fonce, { r: 0.03 }).bloc([0.2, 0.19, 0.92], 0.17, 0.08, 0.58, FEU, { r: 0.02, ...feu })
   f.cyl([0.72, 0.15, -0.78], 0.24, 0.17, 1.9 + n * 0.1, a.fonce, { seg: 10 }).cyl([0.72, 1.9 + n * 0.1, -0.78], 0.24, 0.24, 0.16, n > 4 ? BRAISE : a.metal, { seg: 10, ...(n > 4 ? feu : {}) })
-  for (let k = 0; k < Math.min(6, n + 1); k++) f.bloc([0.86 - (k % 2) * 0.04, 0.16 + Math.floor(k / 3) * 0.17, 0.2 + (k % 3) * 0.3 - Math.floor(k / 3) * 0.02], 0.5, 0.15, 0.22, k === 0 ? BRAISE : '#4a4850', { r: 0.04, ...(k === 0 ? { lueur: 0.7 } : {}) })
+  for (let k = 0; k < plein * 2; k++) f.bloc([0.86 - (k % 2) * 0.04, 0.16 + Math.floor(k / 3) * 0.17, 0.2 + (k % 3) * 0.3 - Math.floor(k / 3) * 0.02], 0.5, 0.15, 0.22, k === 0 ? BRAISE : '#4a4850', { r: 0.04, ...(k === 0 ? { lueur: 0.7 } : {}) })
   if (n % 2 === 0) fanion(f, -1.15, 0.15, 1.1, BRAISE, a)
 }
 function bar(f: Forge, n: number) {
@@ -99,7 +102,7 @@ function depot(f: Forge, n: number, plein: number) {
   if (n % 2 === 0) { fanion(f, -1, h + 0.2, -0.85, '#ffcb45', a) }
 }
 function frigo(f: Forge, n: number, plein: number) {
-  const a = age(n), h = 1.95 + n * 0.09, corps = n > 4 ? '#34343f' : n > 2 ? '#c9dbe8' : '#e8eef0'
+  const a = age(n), h = 1.95 + n * 0.09, corps = n > 4 ? '#3d5a86' : n > 2 ? '#c9dbe8' : '#e8eef0'
   dalle(f, 3, n, '#6fb0ff')
   f.bloc([-0.1, 0.15, -0.35], 2.1, h, 1.5, corps, { r: 0.2 }).bloc([-0.1, 0.15 + h * 0.86, -0.32], 2.14, 0.1, 1.54, n > 4 ? BRAISE : '#6fb0ff', { r: 0.04, ...(n > 4 ? feu : {}) })
   // Vitrine : les bouteilles montent avec la réserve
@@ -114,7 +117,7 @@ function vestiaire(f: Forge, n: number) {
   const a = age(n), bleu = '#3f82ea', c = [bleu, '#5a97f0', bleu, '#5a97f0', bleu]
   dalle(f, 3, n, bleu)
   const h = 1.45 + n * 0.06
-  for (let k = 0; k < 5; k++) { const x = -1 + k * 0.5; f.bloc([x, 0.16, -0.6], 0.47, h, 0.75, a.braise ? '#2f3350' : c[k]!, { r: 0.05 }).bloc([x, 0.16 + h * 0.76, -0.24], 0.26, 0.05, 0.08, a.braise ? BRAISE : '#cfe2ff', { r: 0.01, ...(a.braise ? feu : {}) }).bloc([x, 0.16 + h * 0.66, -0.24], 0.26, 0.05, 0.08, a.braise ? BRAISE : '#cfe2ff', { r: 0.01 }).bloc([x + 0.14, 0.16 + h * 0.4, -0.22], 0.05, 0.16, 0.07, FEU, { r: 0.01 }) }
+  for (let k = 0; k < 5; k++) { const x = -1 + k * 0.5; f.bloc([x, 0.16, -0.6], 0.47, h, 0.75, a.braise ? (k % 2 ? '#35548a' : '#406299') : c[k]!, { r: 0.05 }).bloc([x, 0.16 + h * 0.76, -0.24], 0.26, 0.05, 0.08, a.braise ? BRAISE : '#cfe2ff', { r: 0.01, ...(a.braise ? feu : {}) }).bloc([x, 0.16 + h * 0.66, -0.24], 0.26, 0.05, 0.08, a.braise ? BRAISE : '#cfe2ff', { r: 0.01 }).bloc([x + 0.14, 0.16 + h * 0.4, -0.22], 0.05, 0.16, 0.07, FEU, { r: 0.01 }) }
   f.bloc([0, h + 0.13, -0.6], 2.66, 0.13, 0.95, a.fonce, { r: 0.05 }).bloc([0, 0.15, -1.1], 2.6, h * 0.9, 0.2, a.corps, { r: 0.05 })
   f.bloc([-0.1, 0.42, 0.55], 1.9, 0.12, 0.44, a.clair, { r: 0.05 })
   for (const x of [-0.85, 0.65]) f.bloc([x, 0.15, 0.55], 0.12, 0.3, 0.36, a.fonce, { r: 0.03 })
@@ -228,17 +231,6 @@ function enceinte(f: Forge, n: number) {
   }
   f.boule([0.34, 2.2, 0.34], 0.09, FEU, { seg: 6, ...feu })
 }
-/** Rack de mur : un montant par case, des barres entre deux montants voisins. */
-function mur(f: Forge, n: number) {
-  const a = age(n), h = 0.72 + n * 0.055
-  f.bloc([0, 0, 0], 0.62, 0.14, 0.62, a.fonce, { r: 0.06 }).bloc([0, 0.1, 0], 0.4, h, 0.4, a.corps, { r: 0.08 }).bloc([0, h + 0.05, 0], 0.5, 0.14, 0.5, n % 2 ? a.clair : a.trait, { r: 0.05, ...(a.braise && n % 2 === 0 ? feu : {}) })
-  if (a.braise) f.bloc([0, 0.35, 0], 0.43, 0.09, 0.43, BRAISE, { r: 0.02, ...feu })
-}
-function murBarre(f: Forge, n: number, x: boolean) {
-  const a = age(n), h = 0.72 + n * 0.055, l = (y: number, e: number, c: string) => (x ? f.bloc([0.5, y, 0], 0.66, e, 0.2, c, { r: 0.05 }) : f.bloc([0, y, 0.5], 0.2, e, 0.66, c, { r: 0.05 }))
-  l(0.16, h * 0.34, a.fonce); l(h * 0.68, 0.17, a.clair)
-  f.disque(x ? [0.5, h * 0.52, 0.0] : [0, h * 0.52, 0.5], 0.2 + n * 0.008, 0.3, n < 3 ? '#a5432c' : n < 5 ? '#3a4350' : '#17161b', x ? 'z' : 'x', a.braise ? BRAISE : a.metal, {})
-}
 function banane(f: Forge) {
   for (let k = 0; k < 4; k++) { const t = (k * Math.PI) / 2 + 0.4; f.bloc([Math.cos(t) * 0.2, 0.05, Math.sin(t) * 0.2], 0.36, 0.05, 0.15, '#ffd23f', { r: 0.02, ry: -t, rz: -0.2 }) }
   f.cyl([0, 0.06, 0], 0.13, 0.06, 0.26, '#ffdf6b', { seg: 7 }).cyl([0, 0.3, 0], 0.045, 0.035, 0.09, '#7d5230', { seg: 6 })
@@ -295,32 +287,37 @@ function reveil(f: Forge) {
   for (const s of [-1, 1]) f.boule([s * 0.17, 0.68, -0.02], 0.13, '#ffcb45', { seg: 8, sy: 0.8 }).cyl([s * 0.16, 0, 0], 0.05, 0.05, 0.12, NOIR, { seg: 6 }).bloc([s * 0.1, 0.47, 0.15], 0.12, 0.035, 0.03, NOIR, { r: 0.01, rz: -s * 0.4 })
 }
 /* Paysage */
-function arbre(f: Forge, n: number) {
-  f.cyl([0, 0, 0], 0.17, 0.12, 0.8, '#6d4a30', { seg: 7 })
-  const v = ['#5c8a45', '#6d9347', '#8a8f3e'][n % 3]!
-  f.boule([0, 1.3, 0], 0.78, v, { seg: 8, sy: 0.9 }).boule([0.42, 1.02, 0.25], 0.5, v, { seg: 7 }).boule([-0.4, 1.08, -0.2], 0.52, v, { seg: 7 }).boule([0.05, 1.85, -0.05], 0.48, '#a3a64a', { seg: 7 })
-}
-const buisson = (f: Forge) => f.boule([0, 0.12, 0], 0.4, '#5c8a45', { seg: 7, sy: 0.75 }).boule([0.34, 0.08, 0.1], 0.27, '#6d9347', { seg: 6, sy: 0.8 }).boule([-0.26, 0.08, 0.2], 0.24, '#7f9a4a', { seg: 6 })
-const rocher = (f: Forge) => f.bloc([0, 0, 0], 0.7, 0.38, 0.55, '#8c8078', { r: 0.14, ry: 0.4, haut: 0.75 }).bloc([0.36, 0, 0.22], 0.36, 0.2, 0.32, '#a0948a', { r: 0.08, ry: 1 })
+const buisson = (f: Forge, n: number) => { const c = [['#8fae5c', '#a5c06a'], ['#5c8a45', '#6d9347'], ['#b9803a', '#c99a4a'], ['#7f8a6a', '#8f9878']][(n - 1) % 4]!; return f.boule([0, 0.12, 0], 0.4, c[0]!, { seg: 7, sy: 0.75 }).boule([0.34, 0.08, 0.1], 0.27, c[1]!, { seg: 6, sy: 0.8 }).boule([-0.26, 0.08, 0.2], 0.24, c[1]!, { seg: 6 }) }
+const rocher = (f: Forge) => f.bloc([0, 0, 0], 0.7, 0.42, 0.55, '#8c8078', { r: 0.14, ry: 0.4, haut: 0.75 }).bloc([0.3, 0, 0.24], 0.34, 0.22, 0.3, '#a0948a', { r: 0.08, ry: 1 }).bloc([-0.26, 0, 0.26], 0.22, 0.13, 0.2, '#978a80', { r: 0.05, ry: 0.3 })
+const caillou = (f: Forge) => f.bloc([0, 0, 0], 0.26, 0.13, 0.2, '#9a8f84', { r: 0.05, ry: 0.5, haut: 0.7 }).bloc([0.18, 0, 0.1], 0.14, 0.08, 0.12, '#aea398', { r: 0.03, ry: 1.2 })
 const oreiller = (f: Forge) => f.bloc([0, 0, 0], 0.8, 0.26, 0.55, BLANC, { r: 0.12, ry: 0.5 }).bloc([0.1, 0.2, 0.05], 0.7, 0.24, 0.5, '#c9b3e6', { r: 0.11, ry: -0.3 })
 
-const FAIRE: Record<Modele, (f: Forge, n: number, plein: number) => unknown> = {
-  salle, 'canape-geant': canapeGeant, fonderie, bar, depot, frigo, vestiaire, entrainement, coach, podium, disques, elastiques, catapulte, ventilo, enceinte, mur, banane, tapis, plante, neon, statue,
-  'tete-disques': teteDisques, 'tete-elastiques': teteElastiques, 'tete-catapulte': teteCatapulte, 'tete-ventilo': teteVentilo,
-  'mur-x': (f, n) => murBarre(f, n, true), 'mur-z': (f, n) => murBarre(f, n, false), chantier, ruine, canape, couette, reveil, arbre, buisson, rocher, oreiller,
+const FAIRE: Record<Modele, (f: Forge, n: number, plein: number, variante: number) => unknown> = {
+  salle, 'canape-geant': canapeGeant, fonderie, bar, depot, frigo, vestiaire, entrainement, coach, podium, disques, elastiques, catapulte, ventilo, enceinte, banane, tapis, plante, neon, statue,
+  champ: V.champ, etable: V.etable, scierie: V.scierie, poulailler: V.poulailler, serre: V.serre, coton: V.coton, cuisine: V.cuisine, forge: V.forge, menuiserie: V.menuiserie, couture: V.couture,
+  boutique: V.boutique, quai: V.quai, marche: V.marche, maison: V.maison, fontaine: V.fontaine, sauna: V.sauna, kiosque: V.kiosque, parc: V.parc,
+  fleurs: V.fleurs, bancpublic: V.bancpublic, lampadaire: V.lampadaire, haie: V.haie, sapinfete: V.sapinfete, arche: V.arche, canapedor: V.canapedor, reveilgeant: V.reveilgeant, cafetiere: V.cafetiere, couronne: V.couronne,
+  'tete-disques': teteDisques, 'tete-elastiques': teteElastiques, 'tete-catapulte': teteCatapulte, 'tete-ventilo': teteVentilo, chantier, ruine, canape, couette, reveil, oreiller, buisson, rocher, caillou,
+  // Niveau : la saison (1 printemps à 4 hiver) ; variante : la teinte.
+  arbre: (f, n, _p, v) => V.arbre(f, [0, 0, 0], 1, v, n - 1), sapin: (f, _n, _p, v) => V.sapin(f, [0, 0, 0], 1, v % 2 ? '#3f7a50' : '#4a8258', v % 2 ? '#4f8f5e' : '#5c9468'),
+  ...V.NATURELS, avendre: V.avendre, palissade: V.palissade, chariot: V.chariot, pont: V.pont, poule: (f, n) => V.poule(f, 0, 0, 0, ['#f6f1ea', '#c97a45', '#5a4a44'][n - 1]),
   boulet: (f, n) => kettlebell(f, [0, -0.3, 0], 0.3, n > 4 ? BRAISE : '#38353e', n > 4 ? { lueur: 0.7 } : {}),
   plaque: (f, n) => f.disque([0, 0, 0], 0.26, 0.11, n > 4 ? BRAISE : '#d8492f', 'y', '#e8ebef', n > 4 ? { lueur: 0.6 } : {}),
   ballon: (f) => f.boule([0, 0, 0], 0.17, '#e8792e', { seg: 9 }).tore([0, 0, 0], 0.17, 0.014, '#3a1c0c', { seg: 12 }),
 }
 /** Hauteur approximative, pour savoir ce que le doigt touche et où poser les bulles. */
-export const HAUTEUR: Partial<Record<Modele, number>> = { salle: 3.4, 'canape-geant': 2.6, fonderie: 2.2, bar: 2.5, depot: 2.3, frigo: 2.4, vestiaire: 1.9, entrainement: 2.1, coach: 2.2, podium: 1.8, disques: 1.3, elastiques: 3, catapulte: 2.2, ventilo: 2.2, enceinte: 2.2, mur: 0.95, banane: 0.35, tapis: 0.75, plante: 1.1, neon: 1.6, statue: 2.3 }
+export const HAUTEUR: Partial<Record<Modele, number>> = {
+  salle: 3.4, 'canape-geant': 2.6, fonderie: 2.2, bar: 2.5, depot: 2.3, frigo: 2.4, vestiaire: 1.9, entrainement: 2.1, coach: 2.2, podium: 1.8, disques: 1.3, elastiques: 3, catapulte: 2.2, ventilo: 2.2, enceinte: 2.2, banane: 0.35, tapis: 0.75, plante: 1.1, neon: 1.6, statue: 2.3,
+  champ: 1, etable: 2, scierie: 1.9, poulailler: 1.8, serre: 1.9, coton: 1, cuisine: 2.2, forge: 2.1, menuiserie: 2.2, couture: 2.3, boutique: 2.1, quai: 2, marche: 1.6, maison: 1.7, fontaine: 1.5, sauna: 1.8, kiosque: 2.6, parc: 1.4,
+  fleurs: 0.45, bancpublic: 0.6, lampadaire: 1.9, haie: 0.6, sapinfete: 2.1, arche: 2.4, canapedor: 1.4, reveilgeant: 1.9, cafetiere: 1.8, couronne: 1.4, arbre: 2.2, sapin: 2, souche: 0.4, rocher: 0.5, cartons: 0.7, avendre: 1.1, canape: 0.9, couette: 0.7, reveil: 0.8,
+}
 export const TETES: Partial<Record<TypeBatiment, Modele>> = { disques: 'tete-disques', elastiques: 'tete-elastiques', catapulte: 'tete-catapulte', ventilo: 'tete-ventilo' }
 /** Modèles dont le contenu se voit. */
-export const REMPLIS: ReadonlySet<Modele> = new Set<Modele>(['depot', 'frigo'])
+export const REMPLIS: ReadonlySet<Modele> = new Set<Modele>(['depot', 'frigo', 'champ', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton'])
 export const MODELES = Object.keys(FAIRE) as Modele[]
 
-export function sculpter(m: Modele, niveau = 1, plein = 0): { g: BufferGeometry; triangles: number } {
+export function sculpter(m: Modele, niveau = 1, plein = 0, variante = 0): { g: BufferGeometry; triangles: number } {
   const f = new Forge()
-  FAIRE[m](f, Math.max(1, niveau), plein)
+  FAIRE[m](f, Math.max(1, niveau), plein, variante)
   return { g: f.finir(), triangles: f.triangles }
 }
