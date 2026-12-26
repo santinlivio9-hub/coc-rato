@@ -1,71 +1,197 @@
-import { BATIMENTS } from '../catalogue/batiments.ts'
+import { BATIMENTS, type TypeBatiment } from '../catalogue/batiments.ts'
 import { TAILLE } from '../catalogue/economie.ts'
-import { occuper } from '../domaine/grille.ts'
-import type { Partie } from '../domaine/types.ts'
-import { COLONNE, reduit, type Personnage, type Terrain } from './scene.ts'
+import { contour } from '../domaine/grille.ts'
+import { habitants } from '../domaine/habitants.ts'
+import { occupation } from '../domaine/terrain.ts'
+import type { Batiment, Partie } from '../domaine/types.ts'
+import { vendu, village } from '../domaine/village.ts'
+import { aller, ENTREE, sols, type Pas } from './marche.ts'
+import { COLONNE, forme, reduit, type Personnage, type Terrain } from './scene.ts'
+import { milieuRiviere, RIVIERE } from './sol.ts'
 
-interface Promeneur { qui: Personnage; x: number; y: number; dx: number; dy: number; chemin: [number, number][]; attend: number; t: number; vitesse: number }
-const cle = (x: number, y: number) => y * TAILLE + x
+/** Quelqu'un du village. `rang` : son numéro d'habitant ; −1 pour un visiteur, −2 pour le livreur, −3 et −4 pour Livio et Rato. */
+export interface Passant {
+  rang: number; qui: Personnage; x: number; y: number; dx: number; dy: number; chemin: Pas[]
+  /** Ce qu'il fait : `dedans`, il est chez lui et on ne le voit pas. */
+  fait: 'marche' | 'pause' | 'travail' | 'dedans'
+  attend: number; t: number; vitesse: number; travail: number | null; maison: number | null
+  /** Suite d'étapes prévues (visiteurs, livreur). */
+  suite: (() => void)[]; fini?: boolean; pousse?: boolean
+}
+const METIERS: Partial<Record<TypeBatiment, Personnage>> = {
+  champ: 'fermier', etable: 'fermier', poulailler: 'fermier', coton: 'fermier', serre: 'fermier', scierie: 'bucheron', bar: 'cuisinier', cuisine: 'cuisinier',
+  forge: 'ouvrier', fonderie: 'ouvrier', menuiserie: 'bucheron', couture: 'couturiere', boutique: 'vendeur', quai: 'vendeur', marche: 'vendeur',
+}
+const SANS: readonly Personnage[] = ['etudiant', 'ancien', 'couturiere', 'pyjama', 'randonneur'], VISITEURS: readonly Personnage[] = ['randonneur', 'etudiant', 'ancien']
+const SORTIES: readonly TypeBatiment[] = ['boutique', 'marche', 'parc', 'fontaine', 'kiosque', 'sauna', 'salle', 'statue', 'bar', 'arche']
+/** Au plus autant de promeneurs à l'écran. */
+const FOULE = 22, VISITES = 6, PORTE = RIVIERE.route
+const hasard = (a: number, b: number): number => a + Math.random() * (b - a), un = <T,>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)]!
 
-/** La base vit : Livio et Rato se promènent, les ouvriers tapent sur les chantiers, la fonderie fume. Rien de tout ça ne compte dans le jeu. */
+interface Poule { x: number; y: number; ry: number; cx: number; cy: number; vx: number; vy: number; attend: number; robe: number }
+
+/** Le village vit : chacun va travailler, se promener, rentrer. Rien de tout ça ne compte dans le jeu. */
 export class Vie {
-  private readonly gens: Promeneur[] = []
-  private libre = new Uint8Array(TAILLE * TAILLE)
-  private batiments: Partie['batiments'] = []
+  private gens: Passant[] = []
+  private poules: Poule[] = []
+  private sol: Uint8Array = new Uint8Array(TAILLE * TAILLE)
+  private partie: Partie | null = null
+  private batiments = new Map<number, Batiment>()
   private t = 0
   private souffle = 0
+  private prochain = 3
+  private readonly calme = reduit()
   private readonly terrain: Terrain
-  constructor(terrain: Terrain) {
-    this.terrain = terrain
-    terrain.preparer(['livio', 'rato', 'ouvrier'])
-  }
+  constructor(terrain: Terrain) { this.terrain = terrain; terrain.preparer(['livio', 'rato', 'ouvrier']) }
+
   base(p: Partie) {
-    if (p.batiments === this.batiments) return
-    this.batiments = p.batiments
-    const o = occuper(p.batiments)
-    this.libre = Uint8Array.from(o, (v) => (v ? 0 : 1))
-    if (!this.gens.length) {
-      const s = p.batiments.find((b) => b.type === 'salle')!
-      for (const [qui, x, y] of [['livio', s.x + 1.5, s.y + 4.6], ['rato', s.x + 3.5, s.y + 4.6]] as const) { const c = this.proche(x, y); this.gens.push({ qui, x: c[0] + 0.5, y: c[1] + 0.5, dx: 1, dy: 1, chemin: [], attend: 1 + Math.random() * 2, t: 0, vitesse: 1.25 }) }
+    const v = this.partie, change = !v || v.batiments !== p.batiments || v.chemins !== p.chemins || v.nature !== p.nature || v.parcelles !== p.parcelles || v.dormeurs !== p.dormeurs
+    this.partie = p
+    if (!change) return
+    this.batiments = new Map(p.batiments.map((b) => [b.id, b]))
+    const o = occupation(p)
+    for (const d of p.dormeurs.liste) o[d.y * TAILLE + d.x] = -1
+    this.sol = sols(o, p.chemins)
+    const l = habitants(p).slice(0, FOULE), avant = new Map(this.gens.map((g) => [g.rang, g])), debut = !v
+    const neufs: Passant[] = []
+    for (const [rang, qui] of [[-3, 'livio'], [-4, 'rato']] as const) neufs.push(avant.get(rang) ?? this.naitre(rang, qui, null, null, debut))
+    for (const h of l) {
+      const qui = (h.metier && METIERS[h.metier]) ?? SANS[h.rang % SANS.length]!, g = avant.get(h.rang)
+      if (g) { g.travail = h.travail; g.maison = h.maison; g.qui = qui; neufs.push(g) } else neufs.push(this.naitre(h.rang, qui, h.travail, h.maison, debut))
     }
-    for (const g of this.gens) { g.chemin = []; if (!this.libre[cle(Math.floor(g.x), Math.floor(g.y))]) { const c = this.proche(g.x, g.y); g.x = c[0] + 0.5; g.y = c[1] + 0.5 } }
+    this.gens = [...neufs, ...this.gens.filter((g) => g.rang === -1 || g.rang === -2)]
+    // Le terrain a changé : chacun reprend sa route depuis une case libre.
+    for (const g of this.gens) if (g.fait !== 'dedans' && g.y > 0 && !this.sol[Math.floor(g.y) * TAILLE + Math.floor(g.x)]) { const c = this.proche(g.x, g.y); g.x = c[0]; g.y = c[1]; g.chemin = []; g.fait = 'pause' } else if (g.chemin.some(([x, y]) => y > 0 && !this.sol[Math.floor(y) * TAILLE + Math.floor(x)])) { g.chemin = []; g.fait = 'pause'; g.attend = 0.2 }
+    const poulaillers = p.batiments.filter((b) => b.type === 'poulailler' && b.niveau)
+    this.poules = poulaillers.flatMap((b) => Array.from({ length: Math.min(4, 1 + b.niveau) }, (_, k) => this.poules.find((q) => q.cx === b.x + 1.5 && q.cy === b.y + 1.5 && q.robe === (k % 3) + 1) ?? { x: b.x + 1.5 + Math.cos(k * 2.1) * 2.2, y: b.y + 1.5 + Math.sin(k * 2.1) * 2.2, ry: k, cx: b.x + 1.5, cy: b.y + 1.5, vx: 0, vy: 0, attend: k * 0.7, robe: (k % 3) + 1 }))
+    this.terrain.preparer(this.gens.map((g) => g.qui))
   }
-  private proche(x: number, y: number): [number, number] {
-    let m: [number, number] = [0, 0], d = Infinity
-    for (let j = 0; j < TAILLE; j++) for (let i = 0; i < TAILLE; i++) if (this.libre[cle(i, j)]) { const e = (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2; if (e < d) { d = e; m = [i, j] } }
+  private naitre(rang: number, qui: Personnage, travail: number | null, maison: number | null, debut: boolean): Passant {
+    const s = this.partie!.batiments.find((b) => b.type === 'salle')!, m = maison !== null ? this.batiments.get(maison) : undefined, d = m ?? s, n = BATIMENTS[d.type].taille
+    let c = this.proche(d.x + n / 2 + (m ? 0 : rang === -3 ? -1 : 1), d.y + n + 0.5)
+    // Au premier affichage, le village est déjà en route : tout le monde ne sort pas de chez soi en même temps.
+    if (debut && rang >= 0) { const libres: number[] = []; for (let k = 0; k < this.sol.length; k++) if (this.sol[k] === 1) libres.push(k); if (libres.length) { const k = libres[(rang * 37 + 11) % libres.length]!; c = [(k % TAILLE) + 0.5, Math.floor(k / TAILLE) + 0.5] } }
+    return { rang, qui, x: c[0], y: c[1], dx: 0.7, dy: 0.7, chemin: [], fait: 'pause', attend: debut ? (Math.abs(rang) * 0.37) % 2.5 : 1, t: rang, vitesse: 1.1 + ((Math.abs(rang) * 7) % 5) * 0.07, travail, maison, suite: [] }
+  }
+  private proche(x: number, y: number): Pas {
+    let m: Pas = [PORTE, 0.5], d = Infinity
+    for (let c = 0; c < this.sol.length; c++) if (this.sol[c]) { const i = (c % TAILLE) + 0.5, j = Math.floor(c / TAILLE) + 0.5, e = (i - x) ** 2 + (j - y) ** 2 + (this.sol[c]! > 1 ? 0.4 : 0); if (e < d) { d = e; m = [i, j] } }
     return m
   }
-  /** Va quelque part à moins de dix cases, à pied. */
-  private partir(g: Promeneur) {
-    const x = Math.floor(g.x), y = Math.floor(g.y), de = new Map([[cle(x, y), -1]]), file: [number, number][] = [[x, y]]
-    for (let k = 0; k < file.length && k < 160; k++) { const [a, b] = file[k]!; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const u = a + i, v = b + j; if (u >= 0 && v >= 0 && u < TAILLE && v < TAILLE && this.libre[cle(u, v)] && !de.has(cle(u, v))) { de.set(cle(u, v), cle(a, b)); file.push([u, v]) } } }
-    if (file.length < 3) { g.attend = 5; return }
-    let [u, v] = file[Math.floor(file.length * (0.4 + Math.random() * 0.6))] ?? file[1]!, c = cle(u, v)
-    g.chemin = []
-    while (c >= 0 && c !== cle(x, y)) { u = c % TAILLE; v = (c - u) / TAILLE; g.chemin.unshift([u + 0.5, v + 0.5]); c = de.get(c)! }
+  /** Envoie quelqu'un au pied d'un bâtiment. Faux s'il n'y a pas de passage. */
+  private vers(g: Passant, b: Batiment): boolean {
+    const l = new Set(contour(b)), c = aller(this.sol, g.x, g.y, (k) => l.has(k))
+    if (!c) return false
+    g.chemin = c; g.fait = 'marche'
+    return true
   }
+  private regarder(g: Passant, b: Batiment) { const n = BATIMENTS[b.type].taille, dx = b.x + n / 2 - g.x, dy = b.y + n / 2 - g.y; if (Math.abs(dx) > Math.abs(dy)) { g.dx = Math.sign(dx); g.dy = 0 } else { g.dx = 0; g.dy = Math.sign(dy) } }
+  /** Que faire maintenant ? Travailler souvent, sortir parfois, rentrer un peu ; la nuit, surtout rentrer. */
+  private decider(g: Passant) {
+    if (g.suite.length) { g.suite.shift()!(); return }
+    if (g.rang === -1 || g.rang === -2) { g.fini = true; return }
+    const nuit = this.terrain.nuit > 0.6, r = Math.random(), travail = g.travail !== null ? this.batiments.get(g.travail) : undefined, maison = g.maison !== null ? this.batiments.get(g.maison) : undefined
+    const poste = (b: Batiment) => { if (!this.vers(g, b)) return false; g.suite = [() => { this.regarder(g, b); g.fait = 'travail'; g.attend = hasard(9, 20) }]; return true }
+    if (travail && r < (nuit ? 0.25 : 0.55) && poste(travail)) return
+    if (maison && r < (nuit ? 0.85 : 0.68) && this.vers(g, maison)) { g.suite = [() => { g.fait = 'dedans'; g.attend = nuit ? hasard(15, 45) : hasard(5, 12) }]; return }
+    const l = this.partie!.batiments.filter((b) => b.niveau && SORTIES.includes(b.type))
+    if (l.length && r < 0.92) { const b = un(l); if (this.vers(g, b)) { g.suite = [() => { this.regarder(g, b); g.fait = 'pause'; g.attend = hasard(2, 6) }]; return } }
+    const x = Math.floor(g.x + hasard(-5, 5)), y = Math.floor(g.y + hasard(-5, 5)), c = aller(this.sol, g.x, g.y, (k) => k === y * TAILLE + x || (Math.abs((k % TAILLE) - x) + Math.abs(Math.floor(k / TAILLE) - y) < 2 && this.sol[k] === 1))
+    if (c?.length) { g.chemin = c; g.fait = 'marche'; g.suite = [() => { g.fait = 'pause'; g.attend = hasard(1, 4) }] } else { g.fait = 'pause'; g.attend = hasard(1, 3) }
+  }
+  /** Quelqu'un arrive par la route, passe à la boutique ou au marché, et repart. */
+  private visiter() {
+    const p = this.partie!, l = p.batiments.filter((b) => b.niveau && !b.chantier && (b.type === 'marche' || (b.type === 'boutique' && vendu(p, b).rayons.some((r) => r && r.reste >= 1))))
+    if (!l.length || !this.sol[ENTREE]) return
+    const b = un(l), g: Passant = { ...this.naitre(-1, un(VISITEURS), null, null, false), x: PORTE, y: RIVIERE.z - 6, fait: 'marche', chemin: [[PORTE, 0.5]], vitesse: hasard(1.15, 1.45), t: Math.random() * 5 }
+    const repartir = () => { const c = aller(this.sol, g.x, g.y, (k) => k === ENTREE); if (!c) { g.fini = true; return } g.chemin = [...c, [PORTE, RIVIERE.z - 6]]; g.fait = 'marche' }
+    g.suite = [() => { if (!this.vers(g, b)) repartir() }, () => { this.regarder(g, b); g.fait = 'pause'; g.attend = hasard(2.5, 5) }, () => { if (b.type === 'boutique') this.terrain.eclats(b.x + 1.5, 1.6, b.y + 2.4, 5, ['#ffcb45', '#ffe9a0'], 0.5, 0.1); repartir() }]
+    this.terrain.preparer([g.qui])
+    this.gens.push(g)
+  }
+  /** Le livreur emmène une commande : du quai jusqu'à la route. */
+  livrer(id: number) {
+    const b = this.batiments.get(id)
+    if (!b || this.calme || this.gens.some((g) => g.rang === -2)) return
+    const n = BATIMENTS[b.type].taille, c = this.proche(b.x + n / 2, b.y + n + 0.5), route = aller(this.sol, c[0], c[1], (k) => k === ENTREE)
+    if (!route) return
+    this.terrain.preparer(['livreur'])
+    this.gens.push({ ...this.naitre(-2, 'livreur', null, null, false), x: c[0], y: c[1], pousse: true, fait: 'marche', chemin: [...route, [PORTE, RIVIERE.z - 6]], vitesse: 1.9 })
+  }
+  /** Qui est sous le doigt ? */
+  sous(px: number, py: number): Passant | null {
+    const v = this.terrain.vue
+    let m: Passant | null = null, d = Math.max(20, v.zoom * 0.62)
+    for (const g of this.gens) { if (g.fait === 'dedans' || g.rang === -2) continue; const [x, y] = v.ecran(g.x, 0.7, g.y), e = Math.hypot((px - x) * 1.25, py - y); if (e < d) { d = e; m = g } }
+    return m
+  }
+  /** Arrête quelqu'un un moment : il se tourne vers nous. */
+  arreter(g: Passant, s = 4) { g.fait = 'pause'; g.dx = g.dy = 0.7; if (g.chemin.length) { const c = g.chemin; g.chemin = []; g.suite.unshift(() => { g.chemin = c; g.fait = 'marche' }) } g.attend = s }
+
   avancer(dt: number, cache: ReadonlySet<number>) {
-    const T = this.terrain, calme = reduit()
-    if (calme) dt = 0
+    const T = this.terrain, p = this.partie
+    if (!p) return
+    if (this.calme) dt = 0
     this.t += dt; this.souffle += dt
     T.viderTroupes()
-    for (const g of this.gens) {
-      if (!calme && !g.chemin.length && (g.attend -= dt) <= 0) { this.partir(g); g.attend = 2 + Math.random() * 6 }
-      const c = g.chemin[0]
-      if (c) { const dx = c[0] - g.x, dy = c[1] - g.y, l = Math.hypot(dx, dy), v = g.vitesse * dt; if (l > 1e-3) { g.dx = dx / l; g.dy = dy / l } if (l <= v) { g.x = c[0]; g.y = c[1]; g.chemin.shift() } else { g.x += g.dx * v; g.y += g.dy * v } g.t += dt } else { g.dx = 0.7; g.dy = 0.7 }
-      T.personnage(g.qui, g.x, 0, g.y, g.dx, g.dy, c ? COLONNE.marche(g.t, 1.5) : COLONNE.pause())
+    if (!this.calme && (this.prochain -= dt) <= 0) {
+      const v = village(p)
+      this.prochain = hasard(4, 11) / Math.max(0.4, v.affluence)
+      if (this.gens.filter((g) => g.rang === -1).length < VISITES && T.nuit < 0.8) this.visiter()
     }
-    for (const b of this.batiments) {
+    for (const g of this.gens) this.bouger(g, dt)
+    if (this.gens.some((g) => g.fini)) this.gens = this.gens.filter((g) => !g.fini)
+    for (const g of this.gens) {
+      if (g.fait === 'dedans') continue
+      const geste = g.t % 1.15, h = Math.abs(g.y - RIVIERE.z) < 2.6 && Math.abs(g.x - PORTE) < 1 ? 0.12 + (0.25 - ((g.y - RIVIERE.z) / 5.2) ** 2) * 1.1 : 0
+      T.personnage(g.qui, g.x, h, g.y, g.dx, g.dy, g.fait === 'marche' ? COLONNE.marche(g.t, g.vitesse) : g.fait === 'travail' && geste < 0.44 ? COLONNE.coup(geste) : COLONNE.pause())
+      if (g.pousse) T.mobiles.ajouter('chariot', 1, 0, g.x + g.dx * 0.95, h, g.y + g.dy * 0.95, Math.atan2(g.dx, g.dy))
+    }
+    for (const q of this.poules) this.picorer(q, dt)
+    this.fumer(p, cache, dt)
+    if (this.souffle > 0.42) this.souffle = 0
+    T.poserTroupes()
+  }
+  private bouger(g: Passant, dt: number) {
+    if (this.calme) return
+    g.t += dt
+    if (g.fait === 'marche') {
+      const c = g.chemin[0]
+      if (!c) { this.decider(g); return }
+      const dx = c[0] - g.x, dy = c[1] - g.y, l = Math.hypot(dx, dy), v = g.vitesse * dt
+      if (l > 1e-3) { g.dx = dx / l; g.dy = dy / l }
+      if (l <= v) { g.x = c[0]; g.y = c[1]; g.chemin.shift() } else { g.x += g.dx * v; g.y += g.dy * v }
+    } else if ((g.attend -= dt) <= 0) this.decider(g)
+  }
+  private picorer(q: Poule, dt: number) {
+    if ((q.attend -= dt) <= 0) {
+      q.attend = hasard(0.8, 3.2)
+      if (q.vx || q.vy || Math.random() < 0.3) q.vx = q.vy = 0
+      else { const a = Math.hypot(q.x - q.cx, q.y - q.cy) > 3.2 ? Math.atan2(q.cx - q.x, q.cy - q.y) : hasard(0, 6.3); q.vx = Math.sin(a) * 0.55; q.vy = Math.cos(a) * 0.55; q.ry = a }
+    }
+    const x = q.x + q.vx * dt, y = q.y + q.vy * dt
+    if (this.sol[Math.floor(y) * TAILLE + Math.floor(x)]) { q.x = x; q.y = y } else q.vx = q.vy = 0
+    this.terrain.mobiles.ajouter('poule', q.robe, 0, q.x, q.vx || q.vy ? Math.abs(Math.sin(this.t * 13 + q.robe)) * 0.05 : 0, q.y, q.ry, 1)
+  }
+  /** Chantiers, fumées, fontaine, papillons le jour et lucioles la nuit. */
+  private fumer(p: Partie, cache: ReadonlySet<number>, dt: number) {
+    const T = this.terrain, souffle = !this.calme && this.souffle > 0.42
+    for (const b of p.batiments) {
       if (cache.has(b.id)) continue
       const n = BATIMENTS[b.type].taille
       if (b.chantier) for (const [k, x, y, dx, dy] of [[0, b.x + n + 0.25, b.y + n * 0.5, -1, 0], [1, b.x + n * 0.5, b.y + n + 0.25, 0, -1]] as const) {
         const t = (this.t + k * 0.37 + b.id) % 0.8
         T.personnage('ouvrier', x, 0, y, dx, dy, COLONNE.coup(t))
-        if (!calme && t < dt) T.eclats(x + dx * 0.5, 0.6, y + dy * 0.5, 3, ['#ffd25a', '#ff9b3d'], 0.5, 0.09)
-      }
-      if (!calme && this.souffle > 0.42 && b.type === 'fonderie' && b.niveau && !b.chantier) T.grain({ x: b.x + 2.22, y: 2.1 + b.niveau * 0.1, z: b.y + 0.72, vy: 0.55, vx: 0.18, vz: -0.05, max: 2.4, taille: 0.3, gonfle: 0.3, c: '#cfc4bd', a: 0.3, durete: 0 })
+        if (!this.calme && t < dt) T.eclats(x + dx * 0.5, 0.6, y + dy * 0.5, 3, ['#ffd25a', '#ff9b3d'], 0.5, 0.09)
+      } else if (souffle && b.niveau && !b.pause && (b.type !== 'maison' || (b.id + Math.floor(this.t / 20)) % 3 === 0)) for (const [x, y, z] of forme(b.type, b.niveau).fumees)
+        T.grain({ x: b.x + n / 2 + x, y, z: b.y + n / 2 + z, vy: 0.5, vx: 0.16, vz: -0.05, max: 2.4, taille: b.type === 'maison' ? 0.2 : 0.28, gonfle: 0.3, c: '#dcd3cc', a: 0.32, durete: 0 })
+      if (!this.calme && b.type === 'fontaine' && b.niveau && !b.chantier && Math.random() < dt * 26) { const a = Math.random() * 6.3; T.grain({ x: b.x + n / 2, y: 1.15, z: b.y + n / 2, vx: Math.cos(a) * 0.5, vz: Math.sin(a) * 0.5, vy: 1.5, g: 5, max: 0.62, taille: 0.1, c: '#bfeaff', a: 0.85, durete: 0.4 }) }
     }
-    if (this.souffle > 0.42) this.souffle = 0
-    T.poserTroupes()
+    if (souffle && Math.random() < 0.5) {
+      const x = hasard(4, 24), z = hasard(4, 24), nuit = T.nuit > 0.5
+      T.grain(nuit ? { x, y: hasard(0.4, 1.4), z, vx: hasard(-0.3, 0.3), vz: hasard(-0.3, 0.3), vy: 0.08, max: hasard(1.4, 2.6), taille: 0.12, c: '#e6ff8a', durete: 0.2 } : { x, y: hasard(0.5, 1.2), z, vx: hasard(-0.6, 0.6), vz: hasard(-0.6, 0.6), vy: hasard(0, 0.25), max: 3, taille: 0.13, forme: 1, angle: 0.8, va: 9, c: un(['#ffffff', '#ffd25a', '#ff9ac0', '#9ad0ff']) })
+    }
+    // Reflets qui filent sur la rivière
+    if (souffle) { const x = hasard(4, 24); T.grain({ x, y: 0.05, z: milieuRiviere(x) + hasard(-0.8, 0.8), vx: 0.7, max: 1.6, taille: 0.16, sol: true, c: '#e8fbff', a: 0.5, durete: 0.1 }) }
   }
 }

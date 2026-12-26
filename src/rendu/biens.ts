@@ -1,14 +1,9 @@
 import type { BufferGeometry } from 'three'
-import { TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 import { Forge } from './formes.ts'
+import type { Image } from './images.ts'
 
 /* Un petit modèle par bien : la même image sert dans les panneaux, les bulles et les coffres. Environ 1 de côté, posé à l'origine. */
 const BLANC = '#fbf7ef', NOIR = '#37343f', BOIS = '#b98050', BOIS2 = '#d9a868', OR = '#ffc93c', ROUGE = '#e2483a', ACIER = '#cfd8e0'
-/** Ordre des images dans `public/biens.webp`. */
-export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse'] as const
-export type Image = Bien | 'pieces' | 'medailles' | 'habitants' | 'caisse'
-export const rangImage = (b: Image): number => IMAGES.indexOf(b)
-
 const assiette = (f: Forge) => f.cyl([0, 0, 0], 0.36, 0.52, 0.09, '#eef3f6', { seg: 18, r: 0.02 }).cyl([0, 0.07, 0], 0.4, 0.4, 0.03, '#d8e2e8', { seg: 18, r: 0.005 })
 const bol = (f: Forge, c: string) => f.cyl([0, 0, 0], 0.22, 0.22, 0.06, c, { seg: 14, r: 0.01 }).cyl([0, 0.05, 0], 0.26, 0.48, 0.36, c, { seg: 18, r: 0.03 })
 const verre = (f: Forge, dedans: string, haut = 0.78) => f.cyl([0, 0, 0], 0.24, 0.32, haut, '#dff0f5', { seg: 14, r: 0.02 }).cyl([0, 0.05, 0], 0.245, 0.33, haut - 0.12, dedans, { seg: 14, r: 0.01 })

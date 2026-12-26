@@ -35,7 +35,7 @@ export function fenetre(f: Forge, x: number, y: number, z: number, l: number, h:
 function porte(f: Forge, x: number, z: number, l: number, h: number, c: string, cadre = BLANC, y = 0.12) {
   f.bloc([x, y, z], l + 0.12, h + 0.07, 0.07, cadre, { r: 0.02 }).bloc([x, y, z + 0.03], l, h, 0.07, c, { r: 0.02 }).boule([x + l * 0.32, y + h * 0.48, z + 0.09], 0.035, OR, { seg: 5 }).bloc([x, y - 0.06, z + 0.14], l + 0.24, 0.07, 0.24, PIERRE, { r: 0.02 })
 }
-function cheminee(f: Forge, x: number, y: number, z: number, h: number, c = '#a5593f') { f.bloc([x, y, z], 0.24, h, 0.24, c, { r: 0.03 }).bloc([x, y + h - 0.05, z], 0.32, 0.09, 0.32, PIERRE, { r: 0.02 }) }
+function cheminee(f: Forge, x: number, y: number, z: number, h: number, c = '#a5593f') { f.bloc([x, y, z], 0.24, h, 0.24, c, { r: 0.03 }).bloc([x, y + h - 0.05, z], 0.32, 0.09, 0.32, PIERRE, { r: 0.02 }); f.fumees.push([x, y + h + 0.1, z]) }
 const fleur = (f: Forge, x: number, y: number, z: number, c: string, h = 0.2) => f.bloc([x, y, z], 0.025, h, 0.025, '#4f7d38', { r: 0.01, ...vent(x, y, z) }).boule([x, y + h, z], 0.065, c, { seg: 5, sy: 0.7, ...vent(x, y, z) })
 const buissonnet = (f: Forge, x: number, y: number, z: number, r: number, c = '#5c8a45') => f.boule([x, y + r * 0.5, z], r, c, { seg: 7, sy: 0.8 })
 const caisse = (f: Forge, x: number, y: number, z: number, s: number, c = BOIS2, ry = 0) => f.bloc([x, y, z], s, s * 0.8, s, c, { r: 0.03, ry }).bloc([x, y + s * 0.3, z], s * 1.03, s * 0.12, s * 1.03, BOIS, { r: 0.01, ry })
@@ -210,7 +210,7 @@ export function forge(f: Forge, n: number) {
   toit(f, [-0.25, h + 0.06, -0.81], 2.5, 0.6, 1.46, '#4f5663', '#6b7482'); fenetre(f, 0.84, 0.42, -0.8, 0.44, 0.36, 'x')
   // Foyer sous sa hotte, enclume, marteau qui frappe
   f.bloc([-0.88, 0.08, 0.02], 0.82, 0.48, 0.62, '#6d6259', { r: 0.05 }).bloc([-0.88, 0.5, 0.04], 0.62, 0.14, 0.44, BRAISE, { r: 0.05, ...feu }).bloc([-0.78, 0.6, 0.08], 0.2, 0.16, 0.2, FEU, { r: 0.06, ...feu }).bloc([-1.0, 0.6, 0], 0.16, 0.12, 0.16, FEU, { r: 0.05, ...feu })
-  f.bloc([-0.88, 1.06, 0], 0.86, 0.34, 0.62, '#4f5663', { r: 0.04, haut: 0.5 }).bloc([-0.88, 1.36, -0.06], 0.3, 0.9 + n * 0.02, 0.3, '#5f564e', { r: 0.03 }).bloc([-0.88, 2.2 + n * 0.02, -0.06], 0.38, 0.09, 0.38, PIERRE, { r: 0.02 }); for (const x of [-1.24, -0.52]) f.bloc([x, 0.5, 0.26], 0.06, 0.62, 0.06, '#3b3843', { r: 0.01 })
+  f.bloc([-0.88, 1.06, 0], 0.86, 0.34, 0.62, '#4f5663', { r: 0.04, haut: 0.5 }).bloc([-0.88, 1.36, -0.06], 0.3, 0.9 + n * 0.02, 0.3, '#5f564e', { r: 0.03 }).bloc([-0.88, 2.2 + n * 0.02, -0.06], 0.38, 0.09, 0.38, PIERRE, { r: 0.02 }); f.fumees.push([-0.88, 2.35, -0.06]); for (const x of [-1.24, -0.52]) f.bloc([x, 0.5, 0.26], 0.06, 0.62, 0.06, '#3b3843', { r: 0.01 })
   const v: Vie = { mode: 2, pivot: [0.08, 0, 0.75] }
   f.cyl([0.08, 0.08, 0.75], 0.22, 0.2, 0.3, BRUN, { seg: 9 }).bloc([0.08, 0.38, 0.75], 0.26, 0.12, 0.22, '#4a4752', { r: 0.02 }).bloc([0.08, 0.48, 0.75], 0.68, 0.14, 0.28, '#6b6875', { r: 0.03 }).bloc([0.02, 0.62, 0.75], 0.24, 0.05, 0.1, BRAISE, { r: 0.01, ...feu })
   f.bloc([0.08, 0.82, 0.75], 0.3, 0.18, 0.19, '#9a98a4', { r: 0.03, vie: v }).bloc([0.42, 0.87, 0.75], 0.58, 0.07, 0.07, BOIS2, { r: 0.02, vie: v })
@@ -378,7 +378,7 @@ export function sauna(f: Forge, n: number) {
   for (const x of [-0.95, -0.2, 0.55]) f.cyl([x - 0.04, 0.86, -0.45], R + 0.03, R + 0.03, 0.08, '#4a4752', { rz: -Math.PI / 2, seg: 16, r: 0.005 })
   f.cyl([0.74, 0.86, -0.45], R - 0.08, R - 0.08, 0.05, '#a9713f', { rz: -Math.PI / 2, seg: 16, r: 0.01 }).bloc([0.8, 0.28, -0.45], 0.05, 0.98, 0.5, BRUN, { r: 0.02 }).bloc([0.82, 0.36, -0.45], 0.05, 0.78, 0.36, '#ffcf8a', { r: 0.02, ...vitre })
   for (const x of [-0.85, 0.4]) f.bloc([x, 0.08, -0.45], 0.2, 0.22, 1.3, BRUN, { r: 0.03 })
-  f.cyl([-0.65, 1.55, -0.45], 0.09, 0.09, 0.55, NOIR, { seg: 8 }).cyl([-0.65, 2.05, -0.45], 0.15, 0.06, 0.12, NOIR, { seg: 8 })
+  f.cyl([-0.65, 1.55, -0.45], 0.09, 0.09, 0.55, NOIR, { seg: 8 }).cyl([-0.65, 2.05, -0.45], 0.15, 0.06, 0.12, NOIR, { seg: 8 }); f.fumees.push([-0.65, 2.2, -0.45])
   // Bain froid et serviettes
   f.cyl([0.5, 0.08, 0.92], 0.42, 0.44, 0.42, BOIS, { seg: 12, r: 0.03 }).cyl([0.5, 0.46, 0.92], 0.36, 0.36, 0.05, '#8fdcf5', { seg: 12, r: 0.01, lueur: 0.3 })
   f.bloc([-0.65, 0.08, 0.95], 0.95, 0.24, 0.36, BOIS2, { r: 0.03 }).bloc([-0.9, 0.32, 0.95], 0.34, 0.1, 0.26, BLANC, { r: 0.03 }).bloc([-0.9, 0.41, 0.95], 0.32, 0.09, 0.25, '#5fa3c9', { r: 0.03 })
@@ -432,7 +432,7 @@ export function bancpublic(f: Forge) {
   for (const y of [0.34, 0.48]) f.bloc([0, y, -0.18 - (y - 0.3) * 0.15], 0.86, 0.1, 0.05, BOIS2, { r: 0.02 })
 }
 export function lampadaire(f: Forge) {
-  f.cyl([0, 0, 0], 0.17, 0.13, 0.12, NOIR, { seg: 9 }).cyl([0, 0.1, 0], 0.055, 0.045, 1.45, '#3b3843', { seg: 7 }).cyl([0, 1.5, 0], 0.1, 0.1, 0.05, NOIR, { seg: 8, r: 0.01 }).boule([0, 1.68, 0], 0.17, '#fff0cc', { seg: 9, lueur: 2 }).cyl([0, 1.8, 0], 0.17, 0.06, 0.1, NOIR, { seg: 8, r: 0.02 }).boule([0, 1.92, 0], 0.045, OR, { seg: 5 })
+  f.cyl([0, 0, 0], 0.17, 0.13, 0.12, NOIR, { seg: 9 }).cyl([0, 0.1, 0], 0.055, 0.045, 1.45, '#3b3843', { seg: 7 }).cyl([0, 1.5, 0], 0.1, 0.1, 0.05, NOIR, { seg: 8, r: 0.01 }).boule([0, 1.68, 0], 0.17, '#fff0cc', { seg: 9, lueur: 2, portee: 3.6 }).cyl([0, 1.8, 0], 0.17, 0.06, 0.1, NOIR, { seg: 8, r: 0.02 }).boule([0, 1.92, 0], 0.045, OR, { seg: 5 })
   f.bloc([0, 1.12, 0], 0.4, 0.04, 0.04, NOIR, { r: 0.01, ry: Math.PI / 4 })
 }
 export function haie(f: Forge) {

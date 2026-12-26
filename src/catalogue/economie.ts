@@ -75,6 +75,8 @@ export const TROPHEE = 0.05
 export const PARCELLE = 7
 export const PARCELLES = 4
 export const PARCELLES_DEPART = [5, 6, 9, 10]
+/** Colonne de la route : elle descend du nord et entre au village par là. */
+export const ROUTE = 13
 export const PRIX_PARCELLE = [200, 600, 1_800, 4_000, 8_000, 13_000, 22_000, 32_000, 46_000, 62_000, 85_000, 120_000]
 export const PARCELLES_MAX = [6, 8, 10, 12, 14, 16]
 export type TypeNature = 'arbre' | 'sapin' | 'souche' | 'rocher' | 'cartons'

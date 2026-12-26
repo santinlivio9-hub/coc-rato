@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { BATIMENTS } from '../catalogue/batiments.ts'
 import { MODELES, sculpter } from './batiments.ts'
-import { IMAGES, sculpterBien } from './biens.ts'
+import { sculpterBien } from './biens.ts'
+import { IMAGES } from './images.ts'
 
 test('chaque bâtiment tient dans 1 500 triangles et dans ses cases', () => {
   let max = [0, ''] as [number, string]

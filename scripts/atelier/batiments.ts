@@ -1,7 +1,8 @@
 /* Planche de contrôle : tous les bâtiments à un niveau, vus comme dans le jeu. */
 import { Box3, DirectionalLight, HemisphereLight, Mesh, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three'
 import { MODELES, sculpter, TETES } from '../../src/rendu/batiments.ts'
-import { IMAGES, sculpterBien } from '../../src/rendu/biens.ts'
+import { sculpterBien } from '../../src/rendu/biens.ts'
+import { IMAGES } from '../../src/rendu/images.ts'
 import { matiereVolumes, NEIGE, NUIT } from '../../src/rendu/formes.ts'
 import { reglerRendu } from '../../src/rendu/moteur.ts'
 const r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })

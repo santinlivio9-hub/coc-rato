@@ -70,6 +70,7 @@ function fonderie(f: Forge, n: number, plein: number) {
   const h = 1.35 + n * 0.07
   f.cyl([-0.35, h - 0.04, -0.3], 0.56, 0.5, 0.14, FEU, { seg: 12, ...feu }).cyl([-0.35, h - 0.5, -0.3], 0.79, 0.74, 0.14, a.metal, { seg: 14 })
   f.bloc([-0.05, 0.2, 0.42], 0.62, 0.56, 0.36, a.fonce, { r: 0.1 }).bloc([-0.05, 0.24, 0.52], 0.42, 0.4, 0.3, BRAISE, { r: 0.08, ...feu })
+  f.fumees.push([0.72, 2.1 + n * 0.1, -0.78])
   // Rigole et lingots
   f.bloc([0.2, 0.15, 0.92], 0.3, 0.1, 0.62, a.fonce, { r: 0.03 }).bloc([0.2, 0.19, 0.92], 0.17, 0.08, 0.58, FEU, { r: 0.02, ...feu })
   f.cyl([0.72, 0.15, -0.78], 0.24, 0.17, 1.9 + n * 0.1, a.fonce, { seg: 10 }).cyl([0.72, 1.9 + n * 0.1, -0.78], 0.24, 0.24, 0.16, n > 4 ? BRAISE : a.metal, { seg: 10, ...(n > 4 ? feu : {}) })
@@ -316,8 +317,9 @@ export const TETES: Partial<Record<TypeBatiment, Modele>> = { disques: 'tete-dis
 export const REMPLIS: ReadonlySet<Modele> = new Set<Modele>(['depot', 'frigo', 'champ', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton'])
 export const MODELES = Object.keys(FAIRE) as Modele[]
 
-export function sculpter(m: Modele, niveau = 1, plein = 0, variante = 0): { g: BufferGeometry; triangles: number } {
+export interface Sculpture { g: BufferGeometry; triangles: number; fumees: Forge['fumees']; lampes: Forge['lampes'] }
+export function sculpter(m: Modele, niveau = 1, plein = 0, variante = 0): Sculpture {
   const f = new Forge()
   FAIRE[m](f, Math.max(1, niveau), plein, variante)
-  return { g: f.finir(), triangles: f.triangles }
+  return { g: f.finir(), triangles: f.triangles, fumees: f.fumees, lampes: f.lampes }
 }

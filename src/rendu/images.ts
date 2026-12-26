@@ -1,3 +1,11 @@
+import { TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
+
+/** Ordre des images dans `public/biens.webp`. */
+export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse'] as const
+export type Image = Bien | 'pieces' | 'medailles' | 'habitants' | 'caisse'
+export const COLONNES_BIENS = 6
+export const rangImage = (b: Image): number => IMAGES.indexOf(b)
+
 /** Mise en page des planches de personnages : 8 directions en lignes, images en colonnes. Partagée par la fabrique et le jeu. */
 export const PLANCHE = { l: 112, h: 128, marche: 6, coup: 4, pause: 1, chute: 3, directions: 8, /** Hauteur de la case en mètres, et du pied au bas de la case. */ metres: 2.06, pied: 0.33 }
 export const COLONNES = PLANCHE.marche + PLANCHE.coup + PLANCHE.pause + PLANCHE.chute

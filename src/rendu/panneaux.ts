@@ -1,7 +1,9 @@
 import { CanvasTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import type { Bien } from '../catalogue/biens.ts'
 import type { TypeEquipier, TypeHeros } from '../catalogue/equipiers.ts'
 import { DROITE, HAUT } from './camera.ts'
-import { COLONNES, PLANCHE } from './images.ts'
+import { CARTE_LAMPES, LIRE_LAMPES, NEIGE, NUIT, TEINTE } from './formes.ts'
+import { COLONNES_BIENS, IMAGES, PLANCHE, rangImage, type Villageois } from './images.ts'
 
 /** Un rectangle face caméra par instance. `a` : lieu et taille ; `b` : quatre nombres libres pour le dessin. */
 export class Panneaux {
@@ -44,7 +46,7 @@ const axes = () => ({ uDroite: { value: DROITE }, uHaut: { value: HAUT } })
 
 const planches = new Map<string, Promise<Texture>>()
 /** Planche d'un personnage, chargée une fois et gardée. */
-export function planche(t: TypeEquipier | TypeHeros): Promise<Texture> {
+export function planche(t: TypeEquipier | TypeHeros | Villageois): Promise<Texture> {
   let p = planches.get(t)
   if (!p) {
     p = new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}planches/${t}.webp`).then((x) => { x.colorSpace = SRGBColorSpace; x.anisotropy = 1; x.generateMipmaps = true; return x })
@@ -54,43 +56,49 @@ export function planche(t: TypeEquipier | TypeHeros): Promise<Texture> {
   return p
 }
 export const HAUT_PERSO = 1.62
-/** Tous les équipiers d'un même type, en un dessin. b : colonne, ligne, éclat blanc, transparence ; c : teinte. */
-export function fairePersonnages(image: Texture, max: number): Panneaux {
+/** Tous les gens d'une même planche, en un dessin. b : colonne, ligne, éclat blanc, transparence ; c : teinte. La nuit les bleuit, les lampes les réchauffent. */
+export function fairePersonnages(image: Texture, max: number, colonnes: number): Panneaux {
   const l = (HAUT_PERSO * PLANCHE.l) / PLANCHE.h
   return new Panneaux(max, new ShaderMaterial({
-    uniforms: { ...axes(), uImage: { value: image } }, transparent: true, vertexShader: SOMMET,
-    fragmentShader: `varying vec2 vUv; varying vec4 vB, vC; uniform sampler2D uImage;
-      void main(){ vec2 q = vec2((vB.x + clamp(vUv.x, .01, .99)) / ${COLONNES}., 1. - (vB.y + 1. - clamp(vUv.y, .01, .99)) / ${PLANCHE.directions}.);
+    uniforms: { ...axes(), uImage: { value: image }, uTeinte: TEINTE, uLampes: CARTE_LAMPES, uNuit: NUIT, uNeige: NEIGE }, transparent: true,
+    vertexShader: SOMMET.replace('uniform vec3', `varying vec3 vLampe; ${LIRE_LAMPES} uniform vec3`).replace('vC = c;', 'vC = c; vLampe = lampe(a.xz);'),
+    fragmentShader: `varying vec2 vUv; varying vec4 vB, vC; varying vec3 vLampe; uniform sampler2D uImage; uniform vec3 uTeinte;
+      void main(){ vec2 q = vec2((vB.x + clamp(vUv.x, .01, .99)) / ${colonnes}., 1. - (vB.y + 1. - clamp(vUv.y, .01, .99)) / ${PLANCHE.directions}.);
         vec4 t = texture2D(uImage, q); if (t.a < .35) discard;
-        gl_FragColor = vec4(mix(t.rgb * vC.rgb, vec3(1.), vB.z), t.a * vB.w);
+        gl_FragColor = vec4(mix(t.rgb * vC.rgb * (uTeinte + vLampe * 1.1), vec3(1.), vB.z), t.a * vB.w);
         #include <colorspace_fragment>
       }`,
   }), l, HAUT_PERSO, HAUT_PERSO / 2 - (PLANCHE.pied / PLANCHE.metres) * HAUT_PERSO)
 }
 
-export type Pastille = 'fonte' | 'proteines' | 'plein' | 'plein-proteines' | 'chantier' | 'dodo'
-const PASTILLES: Pastille[] = ['fonte', 'proteines', 'plein', 'plein-proteines', 'chantier', 'dodo']
+/** Une bulle montre un bien, ou un petit signe. */
+export type Pastille = Bien | 'pieces' | 'chantier' | 'dodo' | 'vide' | 'monte' | 'coeur' | 'commande'
+const SIGNES = ['chantier', 'dodo', 'vide', 'monte', 'coeur', 'commande'] as const, C = COLONNES_BIENS, L = Math.ceil(IMAGES.length / C), CASE = 112
+const rang = (p: Pastille): number => { const k = (SIGNES as readonly string[]).indexOf(p); return k >= 0 ? L * C + k : rangImage(p as Bien) }
+/** Les biens de `public/biens.webp`, puis une ligne de signes dessinés. */
 function dessinerPastilles(): CanvasTexture {
-  const k = document.createElement('canvas'), S = 128
-  k.width = S * PASTILLES.length; k.height = S
-  const x = k.getContext('2d')!
-  PASTILLES.forEach((p, i) => {
-    x.save(); x.translate(i * S + S / 2, S / 2 - 6)
-    x.fillStyle = '#00000055'; x.beginPath(); x.ellipse(0, 6, 50, 50, 0, 0, 7); x.fill()
-    x.fillStyle = p.startsWith('plein') ? '#ffcb45' : p === 'chantier' ? '#ff9b3d' : '#fff6ee'
-    x.beginPath(); x.arc(0, 0, 48, 0, 7); x.moveTo(-14, 42); x.lineTo(0, 64); x.lineTo(14, 42); x.fill()
-    if (p === 'fonte' || p === 'plein') { x.fillStyle = p === 'plein' ? '#4a2c00' : '#35323b'; x.beginPath(); x.arc(0, 0, 30, 0, 7); x.fill(); x.strokeStyle = p === 'plein' ? '#ffcb45' : '#f07a3a'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 19, 0, 7); x.stroke(); x.fillStyle = '#fff6ee'; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill() }
-    if (p.endsWith('proteines')) { x.fillStyle = '#17a869'; x.beginPath(); x.roundRect(-19, -32, 38, 14, 5); x.fill(); x.fillStyle = '#7de0b4'; x.beginPath(); x.moveTo(-16, -16); x.lineTo(16, -16); x.lineTo(12, 32); x.lineTo(-12, 32); x.closePath(); x.fill(); x.fillStyle = '#c98f55'; x.beginPath(); x.moveTo(-15, 0); x.lineTo(15, 0); x.lineTo(12, 32); x.lineTo(-12, 32); x.closePath(); x.fill() }
-    if (p === 'chantier') { x.fillStyle = '#3a1c06'; x.rotate(0.7); x.beginPath(); x.roundRect(-5, -14, 10, 44, 4); x.fill(); x.beginPath(); x.roundRect(-22, -30, 44, 19, 5); x.fill() }
-    if (p === 'dodo') { x.fillStyle = '#3f5f9a'; x.font = '900 42px Figtree, system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Zz', 0, 2) }
+  const k = document.createElement('canvas')
+  k.width = CASE * C; k.height = CASE * (L + 1)
+  const x = k.getContext('2d')!, t = new CanvasTexture(k)
+  t.colorSpace = SRGBColorSpace
+  SIGNES.forEach((p, i) => {
+    x.save(); x.translate((i + 0.5) * CASE, (L + 0.5) * CASE); x.scale(1.3, 1.3)
+    x.fillStyle = '#3a1c06'; x.strokeStyle = '#3a1c06'; x.lineCap = x.lineJoin = 'round'
+    if (p === 'chantier') { x.rotate(0.7); x.fillStyle = '#b5703a'; x.beginPath(); x.roundRect(-5, -12, 10, 46, 4); x.fill(); x.fillStyle = '#5b6673'; x.beginPath(); x.roundRect(-24, -32, 48, 21, 5); x.fill() }
+    if (p === 'dodo') { x.fillStyle = '#3f5f9a'; x.font = '900 44px Figtree, system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Zz', 0, 2) }
+    if (p === 'vide') { x.fillStyle = '#c4351f'; x.beginPath(); x.roundRect(-6, -30, 12, 38, 6); x.fill(); x.beginPath(); x.arc(0, 22, 7.5, 0, 7); x.fill() }
+    if (p === 'monte') { x.strokeStyle = '#17803f'; x.lineWidth = 12; x.beginPath(); x.moveTo(-20, 2); x.lineTo(0, -20); x.lineTo(20, 2); x.moveTo(0, -18); x.lineTo(0, 26); x.stroke() }
+    if (p === 'coeur') { x.fillStyle = '#d63a5c'; x.beginPath(); x.moveTo(0, 28); x.bezierCurveTo(-46, -4, -24, -36, 0, -14); x.bezierCurveTo(24, -36, 46, -4, 0, 28); x.fill() }
+    if (p === 'commande') { x.fillStyle = '#f2dcb4'; x.beginPath(); x.roundRect(-23, -30, 46, 60, 6); x.fill(); x.lineWidth = 3.5; x.stroke(); x.fillStyle = '#5b6673'; x.beginPath(); x.roundRect(-12, -36, 24, 12, 4); x.fill(); x.strokeStyle = '#17803f'; x.lineWidth = 7; x.beginPath(); x.moveTo(-11, 4); x.lineTo(-3, 13); x.lineTo(13, -8); x.stroke() }
     x.restore()
   })
-  const t = new CanvasTexture(k)
-  t.colorSpace = SRGBColorSpace
+  const i = new Image()
+  i.onload = () => { x.drawImage(i, 0, 0); t.needsUpdate = true }
+  i.src = `${import.meta.env.BASE_URL}biens.webp`
   return t
 }
-export const rangPastille = (p: Pastille): number => PASTILLES.indexOf(p)
-/** Bulles et barres de vie. b.x ≥ 0 : bulle de ce rang ; b.x < 0 : barre, b.y la part remplie, b.z sa teinte (0 allié, 1 ennemi, 2 chantier). */
+export const rangPastille = rang
+/** Bulles et jauges. b.x ≥ 0 : bulle de ce rang, b.y : fond jaune si c'est plein ; b.x < 0 : jauge, b.y la part remplie, b.z sa teinte (0 allié, 1 ennemi, 2 chantier). */
 export function faireBulles(max: number): Panneaux {
   const p = new Panneaux(max, new ShaderMaterial({
     uniforms: { ...axes(), uImage: { value: dessinerPastilles() } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: SOMMET,
@@ -101,7 +109,14 @@ export function faireBulles(max: number): Panneaux {
           bool dedans = q.x < .03 + vB.y * .94 && r < .34 && q.x > .03;
           vec3 t = vB.z < .5 ? vec3(.24, .86, .5) : vB.z < 1.5 ? vec3(1., .38, .2) : vec3(1., .74, .2);
           gl_FragColor = dedans ? vec4(t * (q.y > .5 ? 1.12 : .9), vC.a) : vec4(.09, .05, .06, .82 * vC.a); }
-        else { vec4 t = texture2D(uImage, vec2((vB.x + vUv.x) / ${PASTILLES.length}., vUv.y)); if (t.a < .02) discard; gl_FragColor = vec4(t.rgb, t.a * vC.a);
+        else {
+          vec2 q = vUv * 2. - 1., m = q - vec2(0., .14); float d = min(length(m) - .80, max(abs(q.x) - (q.y + .98) * .6, q.y + .45)), bord = fwidth(d);
+          float a = smoothstep(bord, -bord, d); vec4 ombre = vec4(0., 0., 0., .28 * smoothstep(.12, -.05, d));
+          vec3 fond = mix(vec3(1., .93, .84), vec3(1., .62, .10), vB.y); fond = mix(fond, fond * vec3(.62, .5, .42), smoothstep(-.1, -.06, d)); fond *= .94 + .1 * smoothstep(-.6, .7, q.y);
+          vec2 c = vec2(mod(vB.x, ${C}.), floor(vB.x / ${C}.)), i = m / 1.2 + .5;
+          if (i.x > 0. && i.y > 0. && i.x < 1. && i.y < 1.) { vec4 t = texture2D(uImage, vec2((c.x + i.x) / ${C}., 1. - (c.y + 1. - i.y) / ${L + 1}.)); fond = mix(fond, t.rgb, t.a); }
+          gl_FragColor = vec4(mix(ombre.rgb, fond, a), max(ombre.a, a) * vC.a);
+          if (gl_FragColor.a < .02) discard;
         #include <colorspace_fragment>
         }
       }`,

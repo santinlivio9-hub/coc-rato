@@ -3,7 +3,7 @@ import { AIDES, FLEMMES, TYPES_EQUIPIERS, TYPES_HEROS, type TypeCombattant } fro
 import { Combat, PAS, type Unite } from '../domaine/combat/moteur.ts'
 import type { Evenement } from '../domaine/combat/types.ts'
 import { jouer } from '../ui/son.ts'
-import { HAUTEUR, type Modele } from './batiments.ts'
+import { TETES } from './batiments.ts'
 import { COLONNE, reduit, type Dessin, type Personnage, type Terrain } from './scene.ts'
 
 const FEUX = ['#ffb347', '#ff7a1c', '#ffd25a'], GRAVATS = ['#8c8078', '#b57a45', '#5b5158', '#c3ced9'], FLEMMARD = (t: TypeCombattant): t is keyof typeof FLEMMES => t in FLEMMES
@@ -22,14 +22,14 @@ export class SceneCombat {
   /** `flemme` : la base attaquée est celle de La Flemme, sa Grande Salle est un canapé géant. */
   constructor(terrain: Terrain, combat: Combat, avancer: () => void, flemme: boolean) {
     this.terrain = terrain; this.combat = combat; this.avancerCombat = avancer
-    this.dessins = combat.edifices.map((e) => ({ id: e.id, type: e.type, niveau: e.niveau, x: e.x, y: e.y, plein: 3, cache: !e.vu && flemme, ...(flemme && e.type === 'salle' && { modele: 'canape-geant' as Modele }) }))
+    this.dessins = combat.edifices.map((e) => ({ id: e.id, modele: flemme && e.type === 'salle' ? 'canape-geant' : e.type, n: e.n, niveau: Math.max(1, e.niveau), x: e.x, y: e.y, plein: 4, variante: e.type === 'maison' ? e.id % 5 : 0, cache: !e.vu, ...(TETES[e.type] && { tete: TETES[e.type]! }) }))
     terrain.montrer([...this.dessins, ...this.decors()])
     terrain.preparer([...Object.keys(combat.reserve), ...combat.unites.map((u) => u.type)].filter((t) => !FLEMMARD(t as TypeCombattant)) as Personnage[])
     terrain.repos = 60
     terrain.avant = (dt) => this.image(dt)
   }
   /** Les décorations ne comptent pas dans le combat, mais elles sont là. */
-  private decors(): Dessin[] { return this.combat.config.base.batiments.filter((b) => BATIMENTS[b.type].famille === 'decor').map((b, i) => ({ ...b, id: 10_000 + i })) }
+  private decors(): Dessin[] { return this.combat.config.base.batiments.filter((b) => BATIMENTS[b.type].famille === 'decor').map((b, i) => ({ id: 10_000 + i, modele: b.type, n: BATIMENTS[b.type].taille, x: b.x, y: b.y, niveau: Math.max(1, b.niveau), muet: true })) }
 
   private image(dt: number) {
     const c = this.combat
@@ -46,14 +46,14 @@ export class SceneCombat {
       if (!e.debout && !d.ruine && !d.cache) { if (BATIMENTS[e.type].famille === 'piege') { if (t - e.touche > 16) d.cache = true } else d.ruine = true; change = true }
       if (e.vu && d.cache && e.debout) { d.cache = false; change = true }
       if (e.def && e.debout && e.tir > 0) { const angle = Math.atan2(e.angle[0], e.angle[1]); if (Math.abs((d.angle ?? 9) - angle) > 0.02) { let k = angle - (d.angle ?? angle); k = Math.atan2(Math.sin(k), Math.cos(k)); d.angle = (d.angle ?? angle) + k * Math.min(1, dt * 14); change = true } }
-      if (e.debout && e.pv < e.max && t - e.touche < 70) T.barre(e.x + e.n / 2, (HAUTEUR[d.modele ?? e.type] ?? 1) + 0.3, e.y + e.n / 2, e.pv / e.max, 1, Math.max(1.1, e.n * 0.62))
+      if (e.debout && e.pv < e.max && t - e.touche < 70) T.barre(e.x + e.n / 2, T.hauteur(d) + 0.3, e.y + e.n / 2, e.pv / e.max, 1, Math.max(1.1, e.n * 0.62))
     }
     if (change) T.toucherDessins()
     T.viderTroupes()
     for (const u of c.unites) this.unite(u, t, a)
     for (const s of c.tirs) {
       const x = s.px + (s.x - s.px) * a, y = s.py + (s.y - s.py) * a, l = Math.hypot(s.bx - s.ox, s.by - s.oy) || 1, k = Math.min(1, Math.hypot(x - s.ox, y - s.oy) / l)
-      const depart = s.source < 0 ? 1 : (HAUTEUR[c.edifices[s.source]!.type] ?? 1.5) * 0.9, cloche = Math.sin(Math.PI * k) * (s.de === 'catapulte' ? 3.4 : s.de === 'basketteur' ? 1.3 : 0.35), h = depart * (1 - k) + 0.5 * k + cloche, niveau = s.source < 0 ? 1 : c.edifices[s.source]!.niveau
+      const depart = s.source < 0 ? 1 : T.hauteur(this.dessins[s.source]!) * 0.9, cloche = Math.sin(Math.PI * k) * (s.de === 'catapulte' ? 3.4 : s.de === 'basketteur' ? 1.3 : 0.35), h = depart * (1 - k) + 0.5 * k + cloche, niveau = s.source < 0 ? 1 : c.edifices[s.source]!.niveau
       if (s.de === 'disques') T.mobiles.ajouter('plaque', niveau, 0, x, h, y, t * 0.9)
       else if (s.de === 'catapulte') T.mobiles.ajouter('boulet', niveau, 0, x, h, y, t * 0.3)
       else if (s.de === 'basketteur') T.mobiles.ajouter('ballon', 1, 0, x, h, y, t * 0.5)
@@ -93,12 +93,11 @@ export class SceneCombat {
       case 'impact': if (v.zone) { T.fumee(v.x, 0.15, v.y, 5, '#cdbfb2', 0.55); T.anneau(v.x, v.y, v.zone, '#ffb347', 0.35); T.eclats(v.x, 0.3, v.y, 6, FEUX, 0.9); jouer('boum') } else T.eclats(v.x, 0.6, v.y, 2, ['#fff6ee', '#ffd25a'], 0.4, 0.09); break
       case 'onde': T.anneau(v.x, v.y, v.rayon, '#ff9b3d', 0.5, 0.7); jouer('basse'); break
       case 'chute': { const u = c.unites[v.u]!; T.fumee(u.x, 0.1, u.y, 3, '#e8dccf', 0.4); jouer('chute'); break }
-      case 'detruit': { const e = c.edifices[v.b]!, m = e.n / 2; T.eclats(e.x + m, 0.6, e.y + m, e.type === 'mur' ? 7 : 12 + e.n * 5, GRAVATS, 0.7 + e.n * 0.18, 0.14 + e.n * 0.04); T.fumee(e.x + m, 0.2, e.y + m, e.type === 'mur' ? 2 : e.n * 5, '#b8a99c', 0.4 + e.n * 0.25, 0.6); if (e.n > 1) { T.secouer(0.05 + e.n * 0.05); T.anneau(e.x + m, e.y + m, e.n * 0.8, '#ffd9a0') } jouer('casse'); break }
+      case 'detruit': { const e = c.edifices[v.b]!, m = e.n / 2; T.eclats(e.x + m, 0.6, e.y + m, 12 + e.n * 5, GRAVATS, 0.7 + e.n * 0.18, 0.14 + e.n * 0.04); T.fumee(e.x + m, 0.2, e.y + m, e.n * 5, '#b8a99c', 0.4 + e.n * 0.25, 0.6); if (e.n > 1) { T.secouer(0.05 + e.n * 0.05); T.anneau(e.x + m, e.y + m, e.n * 0.8, '#ffd9a0') } jouer('casse'); break }
       case 'soin': T.anneau(v.x, v.y, 1.4, '#7df5bf', 0.4, 0.5); jouer('soin'); break
       case 'aide': T.anneau(v.x, v.y, AIDES[v.type].rayon, v.type === 'shaker' ? '#7df5bf' : '#c9a6ff', 0.5); jouer('aide'); break
       case 'pouvoir': T.anneau(v.x, v.y, 5, '#ffd25a', 0.6, 1); T.eclats(v.x, 0.8, v.y, 22, FEUX, 1.3); T.secouer(0.22); jouer('pouvoir'); break
       case 'piege': { const e = c.edifices[v.b]!; e.touche = c.t; T.anneau(e.x + 0.5, e.y + 0.5, 1, '#ffd25a'); T.animer(e.id, 'secousse'); jouer('piege'); break }
-      case 'saut': { const u = c.unites[v.u]!; T.fumee(u.x, 0.1, u.y, 4); break }
       case 'disque': jouer('disque'); break
       case 'fin': break
     }

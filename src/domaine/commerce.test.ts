@@ -4,7 +4,7 @@ import * as E from '../catalogue/economie.ts'
 import * as C from './commerce.ts'
 import { septJours, totalJour } from './comptes.ts'
 import { avec, depart, H, ok, raison, riche } from './essais/outils.ts'
-import { mettreAJour } from './partie.ts'
+import { mettreAJour, nouvellePartie } from './partie.ts'
 import * as T from './terrain.ts'
 import { capacite, enStock, village } from './village.ts'
 
@@ -72,6 +72,13 @@ test('terrain : une parcelle voisine à la fois, dans la limite de la Grande Sal
   expect(p.parcelles).toHaveLength(6)
   expect(raison(T.acheterParcelle(p, 2))).toMatch(/Grande Salle 2/)
   expect(raison(T.acheterParcelle(p, 5))).toMatch(/déjà/)
+})
+test('la route du nord reste libre, et vient avec sa parcelle', () => {
+  for (const g of [1, 7, 99, 2026]) expect(nouvellePartie(0, g).nature.some((n) => T.surRoute(n.x, n.y))).toBe(false)
+  const p = { ...depart(), pieces: 1e6 }, q = ok(T.acheterParcelle(p, 1))
+  for (let y = 0; y < 7; y++) { expect(p.chemins[y * E.TAILLE + E.ROUTE]).toBeUndefined(); expect(q.chemins[y * E.TAILLE + E.ROUTE]).toBe(1) }
+  // Elle arrive jusqu'à la Grande Salle.
+  for (let y = 7; y < 12; y++) expect(p.chemins[y * E.TAILLE + E.ROUTE]).toBe(1)
 })
 test('dégager rapporte du bois ou des pièces ; un chemin se trace, se paie et s’efface', () => {
   const p = { ...depart(), stock: {} }, a = p.nature.find((n) => n.g === 'arbre' && T.occupation(p)[n.y * E.TAILLE + n.x] === T.NATURE_ICI)!

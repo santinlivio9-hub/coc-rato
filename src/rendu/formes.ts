@@ -7,7 +7,7 @@ type V = [number, number, number]
  */
 export interface Vie { mode: 1 | 2 | 3 | 4 | 5 | 6 | 7; pivot: V }
 /** `lueur` : 0 à 1, brille toujours ; 2 : vitre, ne s'allume que la nuit. */
-export interface Matiere { lueur?: number; vie?: Vie }
+export interface Matiere { lueur?: number; vie?: Vie; /** Portée de la lumière au sol, la nuit. */ portee?: number }
 interface Bloc extends Matiere { /** Arrondi des bords. */ r?: number; /** Rotation autour de Y. */ ry?: number; rx?: number; rz?: number; /** Rétrécissement du haut, 1 = droit. */ haut?: number }
 
 /**
@@ -21,6 +21,10 @@ export class Forge {
   private readonly v: number[] = []
   private readonly i: number[] = []
   private readonly teinte = new Color()
+  /** Sorties de fumée : bouts de cheminée. */
+  readonly fumees: V[] = []
+  /** Ce qui éclaire autour la nuit : x, z, portée, force. */
+  readonly lampes: [x: number, z: number, portee: number, force: number][] = []
 
   private poser(points: V[], normales: V[], faces: number[], couleur: string, o: V, q: Bloc) {
     const base = this.p.length / 3, { r: cr, g, b } = this.teinte.set(couleur), lueur = q.lueur ?? 0
@@ -35,6 +39,7 @@ export class Forge {
       this.v.push(q.vie?.mode ?? 0, ...(q.vie?.pivot ?? [0, 0, 0]))
     })
     for (const f of faces) this.i.push(base + f)
+    if (lueur >= 1 && o[1] < 3 && !this.lampes.some((l) => Math.abs(l[0] - o[0]) + Math.abs(l[1] - o[2]) < 0.6)) this.lampes.push([o[0], o[2], q.portee ?? 1.7, q.portee ? 1 : 0.5])
   }
 
   /** Volume de révolution ou prisme : des anneaux empilés de même nombre de points. */
@@ -161,6 +166,8 @@ export class Forge {
 export const TEMPS = { value: 0 }
 /** Nuit (0 à 1) et neige (0 à 1), communes au sol et aux volumes. */
 export const NUIT = { value: 0 }, NEIGE = { value: 0 }
+/** Couleur de la lumière sur ce qui n'a pas d'ombrage : les planches de personnages. */
+export const TEINTE = { value: new Color(1, 1, 1) }
 /** Carte de lumière : ce que lampadaires, fenêtres et fours éclairent autour d'eux la nuit. Deux points par case, une bordure de 2 cases. */
 export const LAMPES = { cote: 64, marge: 2, pas: 2 }
 const points = new Uint8Array(LAMPES.cote * LAMPES.cote)
@@ -212,8 +219,8 @@ export function matiereVolumes(): MeshLambertMaterial {
         #endif`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vLueur; varying vec3 vNor, vMonde; uniform float uTemps; ${LIRE_LAMPES}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float blanc = uNeige * smoothstep(.52, .8, vNor.y + .12 * sin(vMonde.x * 5.3 + vMonde.y * 9.) * sin(vMonde.z * 6.1)) * step(.05, vMonde.y) * (1. - min(1., vLueur));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88, .93, 1.), blanc);`)
+        float blanc = uNeige * smoothstep(.34, .72, vNor.y + .12 * sin(vMonde.x * 5.3 + vMonde.y * 9.) * sin(vMonde.z * 6.1)) * step(.05, vMonde.y) * (1. - min(1., vLueur));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .89, 1.), blanc * .86);`)
       .replace('#include <opaque_fragment>', `
         outgoingLight += diffuseColor.rgb * lampe(vMonde.xz) * 1.7 * smoothstep(4.2, .2, vMonde.y);
         float vitre = step(1.5, vLueur), brille = mix(vLueur, uNuit, vitre);

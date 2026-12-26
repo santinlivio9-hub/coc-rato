@@ -1,4 +1,5 @@
 import { Color, type DirectionalLight, type HemisphereLight } from 'three'
+import { NEIGE, NUIT, TEINTE } from './formes.ts'
 
 /** 0 printemps, 1 été, 2 automne, 3 hiver. */
 export type Saison = 0 | 1 | 2 | 3
@@ -25,10 +26,14 @@ export function ambiance(d: Date | null): Ambiance {
   const matin = h < 12, t = matin ? (h < l ? meler(NUIT_, AUBE, doux(l - 1, l, h)) : meler(AUBE, JOUR, doux(l, l + 1.5, h))) : h < c - 0.3 ? meler(JOUR, DORE, doux(c - 3, c - 0.5, h)) : meler(DORE, NUIT_, doux(c - 0.3, c + 1, h))
   const nuit = matin ? 1 - doux(l - 0.9, l + 0.2, h) : doux(c - 0.5, c + 0.7, h)
   const m = d.getMonth(), j = d.getDate(), neige = m === 11 ? doux(8, 18, j) : m === 0 ? 1 : m === 1 ? 1 - doux(12, 24, j) : 0
-  const [ciel, bas, s, fc, fs] = t
+  // Sur la neige, une lumière trop dorée tourne au sable : on la blanchit.
+  const [ciel, bas, s, fc, fs] = meler(t, ['#dfe8ff', '#8a93b8', '#fff1e2', t[3], t[4]], neige * 0.62 * (1 - nuit * 0.7))
   return { nuit, neige: neige * 0.92, saison, ciel, bas, soleil: s, forceCiel: fc, forceSoleil: fs }
 }
+/** Pose la lumière du moment sur la scène, le sol et les personnages. */
 export function allumer(a: Ambiance, ciel: HemisphereLight, soleil_: DirectionalLight) {
   ciel.color.set(a.ciel); ciel.groundColor.set(a.bas); ciel.intensity = a.forceCiel
   soleil_.color.set(a.soleil); soleil_.intensity = a.forceSoleil
+  NUIT.value = a.nuit; NEIGE.value = a.neige
+  TEINTE.value.set('#ffffff').lerp(A.set('#6f86d8'), a.nuit * 0.72)
 }
