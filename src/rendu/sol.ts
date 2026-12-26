@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, Mesh, MeshLambertMaterial, NearestFilter, PlaneGeometry, RedFormat, RGBAFormat, ShaderMaterial, UnsignedByteType, Vector4 } from 'three'
 import { PARCELLE, PARCELLES, ROUTE, TAILLE } from '../catalogue/economie.ts'
-import { COTE, MARGE } from '../domaine/combat/chemins.ts'
+import { MARGE } from '../domaine/combat/chemins.ts'
 import { surRoute } from '../domaine/terrain.ts'
 import { CARTE_LAMPES, LIRE_LAMPES, NEIGE, NUIT, TEMPS } from './formes.ts'
 
@@ -16,25 +16,25 @@ const TAPIS: Record<Exclude<Quartier, 'maison'>, { herbe: string; tapis: string 
 const BRUIT = `float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float bruit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`
 
-/** La rivière passe au nord du village ; la route la franchit sur un pont, à x = 13. */
+/** La rivière passe au nord du village ; la route la franchit sur un pont. */
 export const RIVIERE = { z: -6.6, demi: 1.55, route: ROUTE + 0.5 }
 export const milieuRiviere = (x: number): number => RIVIERE.z + 0.9 * Math.sin((x - RIVIERE.route) * 0.17) + 0.45 * Math.sin((x - RIVIERE.route) * 0.41)
 
 export interface Sol { objet: Mesh<PlaneGeometry, MeshLambertMaterial>; grille: { value: number }; /** Chemins et parcelles à dessiner. */ carte(chemins: Readonly<Record<string, number>>, parcelles: readonly number[]): void; liberer(): void }
 
 /** Le terrain. Village : herbe tondue chez soi, herbe folle ailleurs, chemins aux bords ronds, rivière et route. */
-export function faireSol(q: Quartier): Sol {
-  const g = new PlaneGeometry(150, 150), m = new MeshLambertMaterial({ color: '#ffffff' }), grille = { value: 0 }, points = new Uint8Array(TAILLE * TAILLE * 4), t = new DataTexture(points, TAILLE, TAILLE, RGBAFormat)
+export function faireSol(q: Quartier, cote = TAILLE): Sol {
+  const g = new PlaneGeometry(190, 190), m = new MeshLambertMaterial({ color: '#ffffff' }), grille = { value: 0 }, points = new Uint8Array(cote * cote * 4), t = new DataTexture(points, cote, cote, RGBAFormat)
   t.magFilter = t.minFilter = LinearFilter
   const maison = q === 'maison', f = maison ? null : TAPIS[q]
   g.rotateX(-Math.PI / 2)
-  g.translate(TAILLE / 2, 0, TAILLE / 2)
+  g.translate(cote / 2, 0, cote / 2)
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uGrille: grille, uCarte: { value: t }, uTemps: TEMPS, uNuit: NUIT, uNeige: NEIGE, uLampes: CARTE_LAMPES })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol = position.xz;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vSol; uniform float uGrille, uTemps; uniform sampler2D uCarte; ${LIRE_LAMPES} ${BRUIT}`)
       .replace('#include <color_fragment>', `
-        vec2 p = vSol; float T = ${TAILLE}., cases = fwidth(p.x) + fwidth(p.y), fin = smoothstep(.09, .035, cases);
+        vec2 p = vSol; float T = ${cote}., cases = fwidth(p.x) + fwidth(p.y), fin = smoothstep(.09, .035, cases);
         vec2 d2 = max(max(-p, p - T), 0.); float bord = length(d2) + min(max(max(-p.x, p.x - T), max(-p.y, p.y - T)), 0.);
         float n1 = bruit(p * .55), n2 = bruit(p * 2.3), n = n1 * .6 + n2 * .4, dans = step(bord, 0.), neige = 1., eau = 0.;
         vec4 k = texture2D(uCarte, p / T);
@@ -81,7 +81,7 @@ export function faireSol(q: Quartier): Sol {
         diffuseColor.rgb = col;`)
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * lampe(vSol) * 1.9;\n#include <opaque_fragment>')
   }
-  m.customProgramCacheKey = () => `sol-${q}`
+  m.customProgramCacheKey = () => `sol-${q}-${cote}`
   const o = new Mesh(g, m)
   o.receiveShadow = true
   const r: Sol = {
@@ -89,8 +89,8 @@ export function faireSol(q: Quartier): Sol {
     carte(chemins, parcelles) {
       points.fill(0)
       const moi = new Set(parcelles)
-      for (let y = 0; y < TAILLE; y++) for (let x = 0; x < TAILLE; x++) {
-        const i = y * TAILLE + x, a = moi.has(Math.floor(y / PARCELLE) * PARCELLES + Math.floor(x / PARCELLE)), c = chemins[i] ?? (!a && surRoute(x, y) ? 1 : 0)
+      for (let y = 0; y < cote; y++) for (let x = 0; x < cote; x++) {
+        const i = y * cote + x, a = moi.has(Math.floor(y / PARCELLE) * PARCELLES + Math.floor(x / PARCELLE)), c = chemins[i] ?? (!a && surRoute(x, y) ? 1 : 0)
         if (c) points[i * 4 + c - 1] = 255
         if (a) points[i * 4 + 3] = 255
       }
@@ -105,16 +105,19 @@ export const RIEN = 0, OUI = 1, NON = 2, INTERDIT = 3, CHOISI = 4
 /** Repères posés au sol en un seul dessin : cases permises, refusées (hachurées), zone interdite, et quelques cercles. */
 export class Reperes {
   readonly objet: Mesh<PlaneGeometry, ShaderMaterial>
-  private readonly cases = new Uint8Array(COTE * COTE)
+  private readonly cases: Uint8Array<ArrayBuffer>
+  private readonly cote: number
   private readonly image: DataTexture
   private readonly u: Record<string, { value: unknown }>
-  constructor() {
+  constructor(cote = TAILLE) {
+    const COTE = cote + 2 * MARGE
+    this.cote = cote; this.cases = new Uint8Array(COTE * COTE)
     this.image = new DataTexture(this.cases, COTE, COTE, RedFormat, UnsignedByteType)
     this.image.magFilter = this.image.minFilter = NearestFilter
     this.image.unpackAlignment = 1
     this.u = { uCases: { value: this.image }, uCercles: { value: Array.from({ length: 6 }, () => new Vector4()) }, uTemps: { value: 0 }, uForce: { value: 1 } }
     const g = new PlaneGeometry(COTE, COTE)
-    g.rotateX(-Math.PI / 2); g.translate(TAILLE / 2, 0.03, TAILLE / 2)
+    g.rotateX(-Math.PI / 2); g.translate(cote / 2, 0.03, cote / 2)
     this.objet = new Mesh(g, new ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false,
       vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
@@ -138,9 +141,10 @@ export class Reperes {
   }
   /** Efface les cases puis pose celles-ci, en coordonnées du terrain. */
   montrer(l: readonly [number, number, number][], fond?: Uint8Array) {
+    const N = this.cote, COTE = N + 2 * MARGE
     this.cases.fill(RIEN)
     if (fond) for (let i = 0; i < fond.length; i++) if (fond[i]) this.cases[i] = INTERDIT
-    for (const [x, y, v] of l) { const i = (y + MARGE) * COTE + x + MARGE; if (x >= -MARGE && y >= -MARGE && x < TAILLE + MARGE && y < TAILLE + MARGE) this.cases[i] = v }
+    for (const [x, y, v] of l) { const i = (y + MARGE) * COTE + x + MARGE; if (x >= -MARGE && y >= -MARGE && x < N + MARGE && y < N + MARGE) this.cases[i] = v }
     this.image.needsUpdate = true
     this.pleines = l.length > 0 || !!fond
     this.voir()

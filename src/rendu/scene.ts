@@ -8,10 +8,12 @@ import { HAUTEUR, REMPLIS, sculpter, type Modele, type Sculpture } from './batim
 import { Vue } from './camera.ts'
 import { eclairer, matiereVolumes, TEMPS } from './formes.ts'
 import { ecouter } from './gestes.ts'
-import { colonnesDe, ELEVATION, PLANCHE, type Villageois } from './images.ts'
+import { Foule } from './gens.ts'
+import { ELEVATION, type Villageois } from './images.ts'
 import { Masse } from './masse.ts'
 import { prendreMoteur, rendreMoteur, type Moteur } from './moteur.ts'
-import { faireBulles, faireGrains, fairePersonnages, planche, rangPastille, type Panneaux, type Pastille } from './panneaux.ts'
+import type { Corps } from './mouvements.ts'
+import { faireBulles, faireGrains, rangPastille, type Pastille } from './panneaux.ts'
 import { faireSol, milieuRiviere, Reperes, RIVIERE, type Quartier, type Sol } from './sol.ts'
 
 /** Un objet à dessiner. `x, y` : son coin, en cases ; `n` : son côté (0 : `x, y` est son milieu). */
@@ -94,13 +96,19 @@ const LUMIERES: Record<Quartier, Ambiance> = {
   bureau: chez('#e2ecee', '#6b6f6a', '#fff0cf', 2.4), canapeville: chez('#dcc6f5', '#6a4a72', '#ffb98a', 2.3, 0.2),
 }
 const memoire = new Map<string, [number, number, number]>()
+/** Une personne mesure 1,72 m debout ; au village, un peu moins d'une case et demie. */
+export const GENS = 0.8
+/** Les bâtiments n'occupent pas toute leur place : l'air passe entre eux. */
+const AIR = 0.9
 export const reduit = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Le terrain à l'écran : sol, bâtiments, personnages, effets, doigts. Un seul par écran, sur le moteur commun. */
 export class Terrain {
   readonly scene = new Scene()
-  readonly vue = new Vue()
-  readonly reperes = new Reperes()
+  readonly vue: Vue
+  readonly reperes: Reperes
+  /** Côté du terrain, en cases. */
+  readonly cote: number
   readonly mobiles: Lots
   /** Appelé avant chaque image, avec le temps écoulé en secondes. */
   avant: ((dt: number) => void) | null = null
@@ -119,7 +127,7 @@ export class Terrain {
   private readonly desordre: boolean
   private lumiere: Ambiance
   private saisonPosee: Saison | -1 = -1
-  private readonly troupes = new Map<Personnage, Panneaux | null>()
+  private readonly foule = new Foule(this.scene)
   private readonly bulles = faireBulles(260)
   private readonly grainsAir = faireGrains(700)
   private readonly grainsSol = faireGrains(420, true)
@@ -146,20 +154,24 @@ export class Terrain {
   private readonly nom: string
   private readonly calme = reduit()
   detruit = false
+  private arrete = false
+  /** Rien ne se dessine tant qu'une page couvre le terrain : c'est de la batterie gagnée. */
+  set pause(v: boolean) { this.arrete = v; this.veiller() }
+  private readonly veiller = () => { if (document.hidden || this.arrete) { cancelAnimationFrame(this.image); this.image = 0 } else if (!this.image && !this.detruit) { this.dernier = performance.now(); this.sale = true; this.image = requestAnimationFrame(this.tour) } }
   /** Cadre tout le terrain, tant que le doigt n'a pas bougé la vue. */
   private tout: boolean
   mesures = { images: 0, temps: 0, appels: 0, triangles: 0, ecart: 0 }
 
-  constructor(el: HTMLElement, reactions: Reactions, { quartier = 'maison' as Quartier, nom = 'base', graine = 7, desordre = false, tout = false } = {}) {
-    this.tout = tout
+  constructor(el: HTMLElement, reactions: Reactions, { quartier = 'maison' as Quartier, nom = 'base', graine = 7, desordre = false, tout = false, cote = TAILLE } = {}) {
+    this.tout = tout; this.cote = cote; this.vue = new Vue(cote); this.reperes = new Reperes(cote)
     this.el = el; this.nom = nom
     this.moteur = prendreMoteur()
     this.fixes = new Masse(this.scene, matiere, true, 60_000); this.tetes = new Lots(this.scene, true); this.decor = new Masse(this.scene, matiere, true, 24_000); this.mobiles = new Lots(this.scene, false)
-    this.sol = faireSol(quartier); this.quartier = quartier; this.graine = graine; this.desordre = desordre; this.lumiere = LUMIERES[quartier]
-    const s = this.soleil, m = TAILLE / 2
-    s.position.set(m - 14, 26, m + 20); s.target.position.set(m, 0, m)
+    this.sol = faireSol(quartier, cote); this.quartier = quartier; this.graine = graine; this.desordre = desordre; this.lumiere = LUMIERES[quartier]
+    const s = this.soleil, m = cote / 2, b = cote * 0.94
+    s.position.set(m - 21, 39, m + 30); s.target.position.set(m, 0, m)
     s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.autoUpdate = false; s.shadow.normalBias = 0.05; s.shadow.bias = -0.0006; s.shadow.intensity = 0.72
-    Object.assign(s.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 2, far: 75 })
+    Object.assign(s.shadow.camera, { left: -b, right: b, top: b * 0.92, bottom: -b * 0.92, near: 2, far: 110 })
     this.scene.add(this.ciel, s, s.target, this.sol.objet, this.reperes.objet, this.bulles.objet, this.grainsAir.objet, this.grainsSol.objet)
     this.eclairage(this.lumiere)
 
@@ -184,7 +196,7 @@ export class Terrain {
       tirer: (x, y) => { reactions.tirer?.(lieu(x, y)); this.reveiller() },
       lacher: (x, y, a) => reactions.lacher?.(lieu(x, y), a),
     }))
-    const visible = () => { if (document.hidden) { cancelAnimationFrame(this.image); this.image = 0 } else if (!this.image && !this.detruit) { this.dernier = performance.now(); this.sale = true; this.image = requestAnimationFrame(this.tour) } }
+    const visible = this.veiller
     document.addEventListener('visibilitychange', visible)
     this.nettoyer.push(() => document.removeEventListener('visibilitychange', visible))
     this.dernier = performance.now()
@@ -222,7 +234,7 @@ export class Terrain {
     const d = this.parId.get(id)
     return d ? this.vue.ecran(d.x + d.n / 2, this.hauteur(d), d.y + d.n / 2) : null
   }
-  hauteur(d: Dessin): number { return d.ruine ? 0.4 : HAUTEUR[d.modele] ?? 1 }
+  hauteur(d: Dessin): number { return d.ruine ? 0.4 : (HAUTEUR[d.modele] ?? 1) * (d.n > 1 ? AIR : 1) }
 
   /** Bulle sous le doigt : elle passe avant les bâtiments. */
   bulleSous(px: number, py: number): number | null {
@@ -246,21 +258,16 @@ export class Terrain {
   }
 
   /* Personnages, tirs et effets, à remplir dans `avant` */
-  /** Charge les planches utiles. */
-  preparer(l: readonly Personnage[]) {
-    for (const t of new Set(l)) {
-      if (this.troupes.has(t)) continue
-      this.troupes.set(t, null)
-      void planche(t).then((image) => { if (this.detruit) return; const p = fairePersonnages(image, 100, colonnesDe(t)); this.troupes.set(t, p); this.scene.add(p.objet); this.sale = true }).catch(() => this.troupes.delete(t))
-    }
-  }
-  viderTroupes() { for (const p of this.troupes.values()) p?.vider(); this.mobiles.vider() }
-  poserTroupes() { for (const p of this.troupes.values()) p?.poser(); this.mobiles.poser(); this.sale = true }
-  /** `colonne` : image de la planche. `dx, dy` : direction du regard sur le terrain. */
-  personnage(t: Personnage, x: number, h: number, z: number, dx: number, dy: number, colonne: number, taille = 1, eclat = 0, alpha = 1, r = 1, v = 1, b = 1) {
-    const a = Math.atan2((dx - dy) * Math.SQRT1_2, (dx + dy) * Math.SQRT1_2), d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8
-    this.troupes.get(t)?.ajouter(x, h, z, taille, Math.min(colonne, colonnesDe(t) - 1), d, eclat, alpha, r, v, b)
-    this.ombre(x, z, 0.36 * taille, 0.42 * alpha)
+  /** Charge les personnages utiles. */
+  preparer(l: readonly Personnage[]) { this.foule.preparer(l, () => { this.sale = true }) }
+  /** Le joueur vient de changer la tenue d'un héros. */
+  rhabiller(t: Personnage) { this.foule.oublier(t); this.preparer([t]) }
+  viderTroupes() { this.foule.vider(); this.mobiles.vider() }
+  poserTroupes() { this.foule.poser(); this.mobiles.poser(); this.sale = true }
+  /** `c` : son corps, déjà tourné et animé. `r, v, b` : teinte. */
+  personnage(t: Personnage, c: Corps, x: number, h: number, z: number, taille = 1, r = 1, v = 1, b = 1) {
+    this.foule.ajouter(t, c, x, h, z, taille * GENS, r, v, b)
+    this.ombre(x, z, 0.36 * taille, 0.42)
   }
   private ombres: [number, number, number, number][] = []
   ombre(x: number, z: number, r: number, a: number) { this.ombres.push([x, z, r, a]) }
@@ -284,7 +291,7 @@ export class Terrain {
 
   /** Alentours : forêt, buissons, rochers, touffes, et le désordre de La Flemme chez elle. Au village, la rivière et la route restent libres. */
   private paysage(saison: Saison) {
-    const h = hasard(this.graine * 97 + 13), T_ = TAILLE, D = this.decor, village = this.quartier === 'maison', n = saison + 1
+    const h = hasard(this.graine * 97 + 13), T_ = this.cote, D = this.decor, village = this.quartier === 'maison', n = saison + 1
     let cle = 0
     const place = (min: number, d: number): [number, number] | null => {
       const c = h.entier(0, 3), k = -6 + h() * (T_ + 12), e = min + h() * d, [x, z] = (c === 0 ? [k, -e] : c === 1 ? [k, T_ + e] : c === 2 ? [-e, k] : [T_ + e, k]) as [number, number]
@@ -294,7 +301,8 @@ export class Terrain {
       for (let i = 0; i < combien; i++) { const p = place(min, d), ry = h() * 6, k = k0 + h() * k1; if (p) D.poser(cle++, forme(m, niveau, 0, i % variantes).g, p[0], 0, p[1], ry, k) }
     }
     D.debut()
-    semer(74, 1.6, 12, 'arbre', n, 3, 0.85, 0.6); semer(46, 2.4, 13, 'sapin', 1, 2, 0.9, 0.7); semer(60, 0.7, 10, 'buisson', n, 1, 0.7, 0.7); semer(24, 0.7, 9, 'rocher', 1, 1, 0.7, 1); semer(70, 0.5, 8, 'epi', 1, 1, 0.8, 0.8)
+    const q = (n_: number) => Math.round((n_ * T_) / 28)
+    semer(q(74), 1.6, 12, 'arbre', n, 3, 0.85, 0.6); semer(q(46), 2.4, 13, 'sapin', 1, 2, 0.9, 0.7); semer(q(60), 0.7, 10, 'buisson', n, 1, 0.7, 0.7); semer(q(24), 0.7, 9, 'rocher', 1, 1, 0.7, 1); semer(q(70), 0.5, 8, 'epi', 1, 1, 0.8, 0.8)
     if (this.desordre) semer(24, 0.8, 2.6, 'oreiller', 1, 1, 0.9, 0.5)
     if (village) { D.poser(cle++, forme('pont', 1).g, RIVIERE.route, 0, RIVIERE.z); for (const [x, z] of [[-1.3, 3.4], [1.3, -3.6]] as const) D.poser(cle++, forme('lampadaire', 1).g, RIVIERE.route + x, 0, RIVIERE.z + z) }
     D.fin()
@@ -308,7 +316,7 @@ export class Terrain {
       if (d.cache) continue
       const { n } = d, x = d.x + n / 2, z = d.y + n / 2, cle = d.id * 2
       if (d.ruine) { if (n > 1) F.poser(cle, forme('ruine', n).g, x, 0, z); continue }
-      const s = this.sauts.get(d.id), tenu = d.id === this.leve, e = this.souleve, k = d.k ?? 1
+      const s = this.sauts.get(d.id), tenu = d.id === this.leve, e = this.souleve, k = (d.k ?? 1) * (n > 1 ? AIR : 1)
       let y = tenu ? 0.32 * this.elastique(e * 0.5) : 0, sx = k, sy = k, dx = 0
       if (s) { const q = s.t; if (s.genre === 'secousse') dx = Math.sin(q * 60) * 0.06 * Math.max(0, 1 - q * 4); else { const b = this.elastique(q); if (s.genre === 'pose') { y += Math.max(0, 0.5 - q * 3); sy *= b; sx *= 2 - b > 1 ? 1 + (1 - b) * 0.25 : 1 } else { sy *= 1 + (b - 1) * 0.5; sx *= 1 - (b - 1) * 0.25 } } }
       if (d.part !== undefined) {
@@ -318,7 +326,7 @@ export class Terrain {
       const f = forme(d.modele, d.niveau, REMPLIS.has(d.modele) ? d.plein ?? 0 : 0, d.variante ?? 0), force = tenu ? 1.22 : 1
       F.poser(cle, f.g, x + dx, y, z, d.ry ?? 0, sx, sy, sx, force)
       if (d.tete) H.ajouter(d.tete, d.niveau, 0, x + dx, y, z, d.angle ?? 0.6, sx, sy, sx, '#ffffff', force)
-      if (this.lumiere.nuit && !d.neuf) for (const [a, b, portee, brille] of f.lampes) lampes.push([x + a, z + b, portee, brille])
+      if (this.lumiere.nuit && !d.neuf) for (const [a, b, portee, brille] of f.lampes) lampes.push([x + a * k, z + b * k, portee, brille])
     }
     H.poser()
     if (F.fin() || this.tetes.presents) this.soleil.shadow.needsUpdate = true
@@ -413,7 +421,7 @@ export class Terrain {
     this.reveiller()
   }
   /** Montre tout le terrain. */
-  cadrer(zoom = Math.min(this.vue.largeur / (this.vue.hauteur > this.vue.largeur ? 31 : 38), (this.vue.hauteur - 60) / 20)) { this.vue.cible.set(TAILLE / 2 + 0.6, 0, TAILLE / 2 + 0.6); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
+  cadrer(zoom = Math.min(this.vue.largeur / (this.cote * (this.vue.hauteur > this.vue.largeur ? 1.1 : 1.36)), (this.vue.hauteur - 60) / (this.cote * 0.72))) { this.vue.cible.set(this.cote / 2 + 0.6, 0, this.cote / 2 + 0.6); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
 
   liberer() {
     this.detruit = true
@@ -421,18 +429,11 @@ export class Terrain {
     memoire.set(this.nom, [this.vue.cible.x, this.vue.cible.z, this.vue.zoom])
     this.nettoyer.forEach((f) => f())
     for (const l of [this.fixes, this.tetes, this.decor, this.mobiles]) l.liberer()
-    for (const p of this.troupes.values()) p?.liberer()
+    this.foule.liberer()
     for (const p of [this.bulles, this.grainsAir, this.grainsSol]) p.liberer()
     this.sol.liberer(); this.reperes.objet.geometry.dispose(); this.reperes.objet.material.dispose()
     this.soleil.shadow.dispose()
     if (this.moteur.r.domElement.parentElement === this.el) this.moteur.r.domElement.remove()
     rendreMoteur()
   }
-}
-/** Colonne de la planche selon ce que fait le personnage. `t` : secondes depuis le début du geste. */
-export const COLONNE = {
-  marche: (t: number, vitesse = 2) => Math.floor(t * 3.1 * Math.max(0.6, vitesse)) % PLANCHE.marche,
-  coup: (t: number) => (t > 0.42 ? PLANCHE.marche + PLANCHE.coup : PLANCHE.marche + Math.min(PLANCHE.coup - 1, Math.floor(t / 0.11))),
-  pause: () => PLANCHE.marche + PLANCHE.coup,
-  chute: (t: number) => PLANCHE.marche + PLANCHE.coup + PLANCHE.pause + Math.min(PLANCHE.chute - 1, Math.floor(t / 0.12)),
 }

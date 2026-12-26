@@ -18,7 +18,7 @@ function partie(jour: number): Partie {
   return p
 }
 Object.assign(window, {
-  async rendre({ jour = 0, heure = 15, mois = 6, zoom = 0, x = 14, z = 14, l = 844, h = 390, attendre = 1500, quartier = 'maison', bulles = true }: Demande) {
+  async rendre({ jour = 0, heure = 15, mois = 6, zoom = 0, x = 21, z = 21, l = 844, h = 390, attendre = 1500, quartier = 'maison', bulles = true }: Demande) {
     terrain?.liberer()
     const el = document.getElementById('v')!, p = partie(jour), a = ambiance(new Date(2026, mois - 1, 25, Math.floor(heure), (heure % 1) * 60))
     Object.assign(el.style, { width: `${l}px`, height: `${h}px` })
@@ -28,7 +28,9 @@ Object.assign(window, {
     if (bulles) T.bullesDe(p.batiments.flatMap((b) => { const r = aRamasser(p, b); return r ? [{ id: b.id, genre: r.bien, plein: r.plein }] : [] }))
     if (zoom) { T.vue.cible.set(x, 0, z); T.vue.zoom = zoom; T.vue.appliquer() }
     T.avant = (dt) => v.avancer(dt, new Set())
-    await new Promise((s) => setTimeout(s, attendre))
+    await new Promise((s) => setTimeout(s, attendre / 2))
+    if (zoom) { T.vue.cible.set(x, 0, z); T.vue.zoom = zoom; T.vue.appliquer() }
+    await new Promise((s) => setTimeout(s, attendre / 2))
     document.title = JSON.stringify({ ...T.mesures, batiments: p.batiments.length, nature: p.nature.length })
     return ''
   },

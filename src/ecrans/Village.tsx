@@ -252,6 +252,7 @@ export function Village() {
     changerMode({ m: 'pose', type, x: l[0], y: l[1] })
     if (T.vue.zoom < 24) T.viser(l[0] + n / 2, l[1] + n / 2, 30)
   }, [pathname])
+  useEffect(() => { if (terrain.current) terrain.current.pause = pathname !== '/' }, [pathname])
   useEffect(() => () => changerMode(LIBRE), [])
   useEffect(() => { if (!parole) { suivi.current.g = null; return } const t = setTimeout(() => setParole(null), 5200); return () => clearTimeout(t) }, [parole])
 

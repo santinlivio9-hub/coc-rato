@@ -1,6 +1,6 @@
 import { BATIMENTS, type Famille, type TypeBatiment } from '../../catalogue/batiments.ts'
 import { DEFENSES, PIEGES, type FicheDefense } from '../../catalogue/defenses.ts'
-import { TAILLE } from '../../catalogue/economie.ts'
+import { CHAMP } from '../../catalogue/economie.ts'
 import { AIDES, COMBATTANTS, FORCE, HEROS, POUVOIR, type Cible, type FicheCombattant, type TypeAide, type TypeCombattant, type TypeHeros } from '../../catalogue/equipiers.ts'
 import { hasard, type Hasard } from '../hasard.ts'
 import { casier, COTE, dansChamp, MARGE, PLEIN, tracer, VIDE, type Champ } from './chemins.ts'
@@ -418,4 +418,4 @@ export function rejouer(config: Config, actions: readonly Action[]): Bilan {
   while (!r.combat.fini) r.pas()
   return r.combat.bilan()
 }
-export const TERRAIN = { min: -MARGE, max: TAILLE + MARGE }
+export const TERRAIN = { min: -MARGE, max: CHAMP + MARGE }

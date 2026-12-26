@@ -2,7 +2,10 @@ import type { Bien } from './biens.ts'
 
 /** Valeurs communes de l'économie. Une case par niveau, de 1 à 6. Tout réglage se fait ici. */
 export const NIVEAU_MAX = 6
-export const TAILLE = 28
+/** Côté du village, en cases. */
+export const TAILLE = 42
+/** Côté d'un village à piller : plus petit, on le voit d'un coup d'œil. */
+export const CHAMP = 28
 
 export const DEPART = { pieces: 400, medailles: 20, stock: { lait: 10, bois: 40 } as Partial<Record<Bien, number>> }
 
@@ -15,7 +18,7 @@ export const DUREE_BASE = [10, 5 * 60, 45 * 60, 3 * 3600, 8 * 3600, 18 * 3600]
 export const COUT_SALLE = [0, 1_500, 9_000, 38_000, 110_000, 260_000]
 export const BOIS_SALLE = [0, 60, 220, 600, 1_200, 2_200]
 export const FONTE_SALLE = [0, 0, 100, 350, 900, 1_800]
-export const DUREE_SALLE = [0, 5 * 60, 3600, 5 * 3600, 12 * 3600, 24 * 3600]
+export const DUREE_SALLE = [0, 5 * 60, 3600, 5 * 3600, 12 * 3600, 20 * 3600]
 /** Ce qu'il faut réunir avant d'agrandir la Grande Salle : des habitants et des commandes livrées. */
 export const BESOIN_HABITANTS = [0, 8, 16, 28, 44, 64]
 export const BESOIN_COMMANDES = [0, 2, 10, 24, 45, 75]
@@ -57,7 +60,7 @@ export const COURS = { bas: 0.55, haut: 0.85, achat: 2 }
 export const HABITANTS = [4, 5, 8, 10, 13, 16]
 export const HABITANTS_SALLE = 2
 /** Bonheur, sur 100 : le départ, puis ce que chaque chose peut ajouter au plus. */
-export const BONHEUR = { depart: 30, charme: 30, services: 30, repas: 20, /** Le même plat deux fois de suite plaît moins. */ repete: 12, /** Charme attendu par habitant. */ parHabitant: 1.2 }
+export const BONHEUR = { depart: 30, charme: 30, services: 30, repas: 20, /** Le même plat deux fois de suite plaît moins. */ repete: 12, /** Charme attendu par habitant. */ parHabitant: 0.95 }
 export const SERVICE = [4, 6, 8]
 export const HEURES_REPAS = 8
 /** Vitesse du village selon le bonheur : de 0,8 à 1,2. */
@@ -71,14 +74,16 @@ export const RELIE = 0.1
 /** Chaque trophée posé au village accélère quelque chose. */
 export const TROPHEE = 0.05
 
-/** Terrain : 16 parcelles de 7 cases, les quatre du milieu au départ. */
+/** Terrain : 36 parcelles de 7 cases, les quatre du milieu au départ. */
 export const PARCELLE = 7
-export const PARCELLES = 4
-export const PARCELLES_DEPART = [5, 6, 9, 10]
+export const PARCELLES = 6
+export const PARCELLES_DEPART = [14, 15, 20, 21]
 /** Colonne de la route : elle descend du nord et entre au village par là. */
-export const ROUTE = 13
-export const PRIX_PARCELLE = [200, 600, 1_800, 4_000, 8_000, 13_000, 22_000, 32_000, 46_000, 62_000, 85_000, 120_000]
-export const PARCELLES_MAX = [6, 8, 10, 12, 14, 16]
+export const ROUTE = 20
+/** La route descend jusqu'à cette ligne : au-delà, c'est le village. */
+export const FIN_ROUTE = 14
+export const PRIX_PARCELLE = [200, 600, 1_800, 4_000, 8_000, 13_000, 22_000, 32_000, 46_000, 62_000, 85_000, 120_000, 150_000, 185_000, 225_000, 270_000, 320_000, 380_000, 440_000, 510_000, 590_000, 680_000, 780_000, 890_000, 1_010_000, 1_140_000, 1_280_000, 1_430_000, 1_590_000, 1_760_000, 1_940_000, 2_130_000]
+export const PARCELLES_MAX = [6, 9, 12, 16, 20, 25]
 export type TypeNature = 'arbre' | 'sapin' | 'souche' | 'rocher' | 'cartons'
 export const NATURE: Record<TypeNature, { nom: string; cout: number; gain: Partial<Record<Bien, number>>; pieces?: number; charme: number; verbe: string }> = {
   arbre: { nom: 'Arbre', cout: 10, gain: { bois: 10 }, charme: 0.5, verbe: 'Couper' },

@@ -4,17 +4,18 @@ import { AIDES, COMBATTANTS, HEROS, TYPES_AIDES, TYPES_EQUIPIERS, TYPES_HEROS, t
 import { garderCombat } from '../db/base.ts'
 import { Combat as Moteur, DUREE, PAS, Relecture, REPERAGE } from '../domaine/combat/moteur.ts'
 import type { Bilan } from '../domaine/combat/types.ts'
-import { finirRaid, raidLibre, type Gains } from '../domaine/raid.ts'
-import { nombre } from '../domaine/temps.ts'
+import { finirRaid, phrasePerdu, type Gains } from '../domaine/raid.ts'
+import { BATIMENTS } from '../catalogue/batiments.ts'
+import { CHAMP } from '../catalogue/economie.ts'
 import { lire, poser, sauver } from '../etat/jeu.ts'
 import { lirePrevu, prevoir, type Prevu } from '../etat/combat.ts'
 import { SceneCombat } from '../rendu/combat.ts'
 import { Terrain } from '../rendu/scene.ts'
 import { annoncer } from '../ui/Annonces.tsx'
-import { Bouton, BoutonIcone, Disques, Portrait, Prix } from '../ui/base.tsx'
+import { Bouton, BoutonIcone, Disques, Objet, Portrait, Somme } from '../ui/base.tsx'
 import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
-import { jourCivil } from '../domaine/temps.ts'
+import { jourCivil, nombre } from '../domaine/temps.ts'
 
 type Choix = TypeCombattant | TypeAide
 const estAide = (c: Choix): c is TypeAide => c in AIDES
@@ -54,9 +55,9 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
     fini.current = true
     const bilan = combat.bilan()
     if (revoir) { setTimeout(() => setFin({ bilan, gains: null }), 700); return }
-    const { partie, gains } = finirRaid(lire(), bilan, jourCivil(Date.now()), prevu.base), compte = partie !== lire()
+    const { partie, gains } = finirRaid(lire(), bilan, jourCivil(Date.now()), prevu.lieu, prevu.bien), compte = partie !== lire()
     poser(partie, 0); void sauver()
-    if (compte) void garderCombat({ quand: Date.now(), genre: prevu.genre, nom: prevu.nom, config: prevu.config, actions: [...combat.actions], bilan, vu: true }).catch(() => {})
+    if (compte) void garderCombat({ quand: Date.now(), genre: prevu.lieu.genre, nom: prevu.nom, config: prevu.config, actions: [...combat.actions], bilan, gains: { pieces: gains.pieces, lots: gains.lots.map((l) => [l.bien, l.n]) } }).catch(() => {})
     setTimeout(() => { jouer(bilan.disques ? 'victoire' : 'defaite'); setFin({ bilan, gains }) }, compte ? 1100 : 0)
   })
 
@@ -75,9 +76,9 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
       },
       tirer: (l) => { doigt = l },
       lacher: () => clearInterval(verse),
-    }, { quartier: prevu.quartier, nom: 'combat', graine: prevu.config.graine, desordre: prevu.genre !== 'defense', tout: true })
+    }, { quartier: prevu.quartier, nom: 'combat', graine: prevu.config.graine, desordre: prevu.lieu.genre === 'campagne', tout: true, cote: CHAMP })
     terrain.current = T
-    const S = new SceneCombat(T, combat, () => { if (relecture) relecture.pas(); else combat.pas() }, prevu.genre !== 'defense')
+    const S = new SceneCombat(T, combat, () => { if (relecture) relecture.pas(); else combat.pas() }, prevu.lieu.genre === 'campagne')
     scene.current = S
     S.lance = !!revoir
     if (!revoir) interdit.current()
@@ -95,10 +96,9 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
   useEffect(() => { if (scene.current) scene.current.vitesse = vitesse }, [vitesse])
 
   const b = combat.bilan(), reste = (DUREE - combat.t) / PAS
-  const quitter = () => { prevoir(null); nav(prevu.genre === 'defense' || revoir ? '/journal' : '/', { replace: true }) }
-  const suivante = () => { const essai = (prevu.essai ?? 0) + 1; prevoir({ ...prevu, essai, config: raidLibre(lire(), essai) }); recommencer() }
+  const quitter = () => { prevoir(null); nav(revoir ? '/journal' : '/', { replace: true }) }
   return (
-    <div className="ecran" data-univers={prevu.genre === 'defense' ? 'amis' : 'muscu'}>
+    <div className="ecran" data-univers="muscu">
       <h1 className="sr-only">{revoir ? 'Combat revu' : 'Raid'} : {prevu.nom}</h1>
       <div ref={boite} className="absolute inset-0" />
       <div className="dessus">
@@ -107,7 +107,7 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
             {revoir ? <BoutonIcone icone="retour" nom="Quitter" className="verre-fort" onClick={quitter} />
               : !lance ? <Bouton className="verre-fort px-4!" icone="retour" onClick={quitter}>Partir</Bouton>
                 : <Bouton className="verre-fort px-4!" onClick={() => { combat.jouer({ a: 'arret' }) }} disabled={combat.fini}>Arrêter</Bouton>}
-            <div className="verre-fort flex min-h-12 items-center gap-3 rounded-full px-4 text-[15px] max-sm:hidden"><span className="sr-only">Butin : </span><Prix r="fonte" n={lance ? b.butin.fonte : prevu.config.base.butin.fonte} /><Prix r="proteines" n={lance ? b.butin.proteines : prevu.config.base.butin.proteines} /></div>
+            <div className="verre-fort flex min-h-12 items-center gap-3 rounded-full px-4 text-[15px] font-bold max-sm:hidden"><span className="sr-only">Butin : </span><Somme quoi="pieces" n={lance ? b.butin.pieces : prevu.config.base.butin.pieces} /><span className="tab inline-flex items-center gap-1"><Icone nom="colis" taille={20} className="text-or" />{lance ? b.butin.caisses : prevu.config.base.butin.caisses}<span className="sr-only"> caisses</span></span></div>
           </div>
           <div className="verre-fort flex min-h-12 items-center gap-3 rounded-full px-4">
             {lance ? <><Disques n={b.disques} taille={22} /><span className="chiffres text-[18px]">{b.pourcent} %</span><span className={`tab font-bold ${reste < 20 ? 'text-alerte' : 'text-encre-2'}`} aria-label={`Temps restant ${minutes(reste)}`}>{minutes(reste)}</span></> : <span className="font-semibold">Repérage <span className="tab">{Math.max(0, reperage)} s</span></span>}
@@ -116,52 +116,55 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
         <div className="flex items-start justify-center pt-2">{!lance && <p className="verre-fort max-w-[46ch] rounded-m px-4 py-2 text-center text-[15px] font-semibold">{prevu.idee ?? 'Touche le sol hors de la zone rouge pour lâcher un équipier. Doigt tenu : ils sortent à la suite.'}</p>}</div>
         {!fin && (revoir
           ? <div className="flex justify-center"><div className="verre-fort flex items-center gap-1 rounded-full p-1.5" role="radiogroup" aria-label="Vitesse">{[1, 2, 4].map((v) => <button key={v} type="button" role="radio" aria-checked={v === vitesse} onClick={() => setVitesse(v)} className={`min-h-12 min-w-14 rounded-full px-4 font-bold ${v === vitesse ? 'plein' : ''}`}>× {v}</button>)}</div></div>
-          : <Plateau combat={combat} choix={choix} setChoix={setChoix} pouvoir={(h) => { if (combat.jouer({ a: 'pouvoir', type: h })) redire((n) => n + 1) }} suivante={!lance && prevu.genre === 'libre' ? suivante : null} />)}
+          : <Plateau combat={combat} choix={choix} setChoix={setChoix} pouvoir={(h) => { if (combat.jouer({ a: 'pouvoir', type: h })) redire((n) => n + 1) }} />)}
       </div>
-      {fin && <Fin prevu={prevu} bilan={fin.bilan} gains={fin.gains} quitter={quitter} revoirEncore={revoir ? recommencer : null} />}
+      {fin && <Fin bilan={fin.bilan} gains={fin.gains} quitter={quitter} revoirEncore={revoir ? recommencer : null} />}
     </div>
   )
 }
 
 /** Les équipiers à poser, les aides et le pouvoir de chaque héros. */
-function Plateau({ combat, choix, setChoix, pouvoir, suivante }: { combat: Moteur; choix: Choix | null; setChoix: (c: Choix) => void; pouvoir: (h: TypeHeros) => void; suivante: (() => void) | null }) {
+function Plateau({ combat, choix, setChoix, pouvoir }: { combat: Moteur; choix: Choix | null; setChoix: (c: Choix) => void; pouvoir: (h: TypeHeros) => void }) {
   const depart = combat.config.attaquant, carte = 'relative grid h-[66px] w-[58px] shrink-0 place-items-center rounded-[16px] touche disabled:opacity-35'
   const actif = 'outline-3 outline-accent -translate-y-1 bg-surface-3!'
   return (
     <div className="flex justify-center gap-2">
       <div className="verre-fort defile flex max-w-full gap-1.5 rounded-[22px] p-1.5 pb-1.5!" data-son="autre">
         {depart.troupes.map((t) => { const n = combat.reserve[t.type] ?? 0; return (
-          <button key={t.type} type="button" disabled={!n} aria-pressed={choix === t.type} aria-label={`${COMBATTANTS[t.type].nom}, ${n} à poser`} onClick={() => setChoix(t.type)} className={`${carte} ${n ? '' : 'order-last'} ${choix === t.type && n ? actif : ''}`}><Portrait type={t.type} taille={48} buste /><span className="chiffres absolute right-1 bottom-0.5 text-[16px] [text-shadow:0_1px_3px_var(--fond),0_0_2px_var(--fond)]">{n}</span></button>
+          <button key={t.type} type="button" disabled={!n} aria-pressed={choix === t.type} aria-label={`${COMBATTANTS[t.type].nom}, ${n} à poser`} onClick={() => setChoix(t.type)} className={`${carte} ${n ? '' : 'order-last'} ${choix === t.type && n ? actif : ''}`}><Portrait type={t.type} taille={48} /><span className="chiffres absolute right-1 bottom-0.5 text-[16px] [text-shadow:0_1px_3px_var(--fond),0_0_2px_var(--fond)]">{n}</span></button>
         ) })}
         {depart.heros.map(({ type }) => {
           const u = combat.heros(type), pris = combat.pouvoirPris.has(type)
           return u
-            ? <button key={type} type="button" disabled={!u.vivant || pris} aria-label={`${HEROS[type].pouvoir} de ${HEROS[type].nom}${pris ? ', déjà lancé' : ''}`} onClick={() => pouvoir(type)} className={`${carte} ${u.vivant && !pris ? 'plein!' : ''}`}><Portrait type={type} taille={48} buste /><Icone nom="eclair" taille={20} className="absolute right-0.5 bottom-0.5" /><span className="jauge absolute inset-x-1.5 top-1 h-1.5!"><span style={{ width: `${(u.pv / u.max) * 100}%`, background: '#38d68d' }} /></span></button>
-            : <button key={type} type="button" aria-pressed={choix === type} aria-label={`${HEROS[type].nom}, à poser`} onClick={() => setChoix(type)} className={`${carte} ${choix === type ? actif : ''}`}><Portrait type={type} taille={48} buste /><Icone nom="couronne" taille={17} className="absolute right-1 bottom-1 text-or" /></button>
+            ? <button key={type} type="button" disabled={!u.vivant || pris} aria-label={`${HEROS[type].pouvoir} de ${HEROS[type].nom}${pris ? ', déjà lancé' : ''}`} onClick={() => pouvoir(type)} className={`${carte} ${u.vivant && !pris ? 'plein!' : ''}`}><Portrait type={type} taille={48} /><Icone nom="eclair" taille={20} className="absolute right-0.5 bottom-0.5" /><span className="jauge absolute inset-x-1.5 top-1 h-1.5!"><span style={{ width: `${(u.pv / u.max) * 100}%`, background: '#38d68d' }} /></span></button>
+            : <button key={type} type="button" aria-pressed={choix === type} aria-label={`${HEROS[type].nom}, à poser`} onClick={() => setChoix(type)} className={`${carte} ${choix === type ? actif : ''}`}><Portrait type={type} taille={48} /><Icone nom="couronne" taille={17} className="absolute right-1 bottom-1 text-or" /></button>
         })}
         {TYPES_AIDES.filter((a) => depart.aides[a]).map((a) => { const n = combat.sac[a] ?? 0; return (
           <button key={a} type="button" disabled={!n} aria-pressed={choix === a} aria-label={`${AIDES[a].nom}, ${n}`} onClick={() => setChoix(a)} className={`${carte} ${choix === a ? actif : ''}`}><Icone nom={a === 'shaker' ? 'shaker' : 'musique'} taille={32} className={a === 'shaker' ? 'text-vert' : 'text-violet'} /><span className="chiffres absolute right-1 bottom-0.5 text-[16px]">{n}</span></button>
         ) })}
       </div>
-      {suivante && <Bouton className="verre-fort self-center" icone="echange" onClick={suivante}>Autre</Bouton>}
     </div>
   )
 }
 
-function Fin({ prevu, bilan, gains, quitter, revoirEncore }: { prevu: Prevu; bilan: Bilan; gains: Gains | null; quitter: () => void; revoirEncore: (() => void) | null }) {
-  const ref = useRef<HTMLDialogElement>(null), defense = prevu.genre === 'defense', bien = defense ? bilan.disques === 0 : bilan.disques > 0
+function Fin({ bilan, gains, quitter, revoirEncore }: { bilan: Bilan; gains: Gains | null; quitter: () => void; revoirEncore: (() => void) | null }) {
+  const ref = useRef<HTMLDialogElement>(null), bien = bilan.disques > 0
   useEffect(() => { ref.current?.showModal(); ref.current?.focus() }, [])
-  const titre = defense ? (bien ? 'La Flemme est repartie se coucher' : 'La Flemme s’est installée') : ['Raté. La Flemme ricane', 'Quartier secoué', 'Belle série', 'Tout par terre'][bilan.disques]!
+  const titre = ['Raté. Ils ricanent encore', 'Village secoué', 'Belle série', 'Tout par terre'][bilan.disques]!
   return (
     <dialog ref={ref} tabIndex={-1} aria-labelledby="fin" onCancel={(e) => { e.preventDefault(); quitter() }} className="fin">
       <img src={`${import.meta.env.BASE_URL}images/rato-${bien ? 'fete' : 'mechant'}.webp`} alt="" className="fin-image" />
       <div className="min-w-0">
         <h2 id="fin" className="text-[26px]">{titre}</h2>
         <div className="mt-2 flex items-center gap-3"><Disques n={bilan.disques} taille={34} /><span className="chiffres text-[24px]">{bilan.pourcent} %</span></div>
-        {gains && <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[19px]"><Prix r="fonte" n={gains.fonte} taille={22} /><Prix r="proteines" n={gains.proteines} taille={22} />{gains.medailles > 0 && <span className="inline-flex items-center gap-1"><Icone nom="medaille" taille={22} className="text-or" /><span className="chiffres">+{gains.medailles}</span><span className="text-[15px] text-encre-2">victoire du jour</span></span>}</p>}
-        {!gains && <p className="mt-3 flex flex-wrap gap-x-4 text-[17px]"><span className="text-encre-2">{defense ? 'Perdu :' : 'Butin :'}</span><Prix r="fonte" n={bilan.butin.fonte} /><Prix r="proteines" n={bilan.butin.proteines} /></p>}
-        {gains && gains.perdu > 0 && <p className="mt-1 text-[15px] text-encre-2">{nombre(gains.perdu)} laissés sur place : tes réserves sont pleines.</p>}
-        {!bien && !defense && <p className="mt-2 text-[15px] text-encre-2">Un disque se gagne à 50 % détruits, ou en faisant tomber le canapé géant.</p>}
+        <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[19px]">
+          <li><Somme quoi="pieces" n={gains ? gains.pieces : bilan.butin.pieces} plus taille={30} /></li>
+          {gains?.lots.map((l) => <li key={l.bien} className="inline-flex items-center gap-1"><Objet quoi={l.bien} taille={32} /><span className="chiffres">+{nombre(l.n)}</span></li>)}
+          {gains && gains.medailles > 0 && <li className="inline-flex items-center gap-1.5"><Somme quoi="medailles" n={gains.medailles} plus taille={28} /><span className="text-[15px] text-encre-2">première victoire du jour</span></li>}
+        </ul>
+        {gains?.trophee && <p className="mt-2 flex items-center gap-2 font-bold text-or"><Icone nom="couronne" />Trophée : {BATIMENTS[gains.trophee].nom}, à poser dans ton village</p>}
+        {gains && gains.perdu.length > 0 && <p className="mt-1 text-[15px] text-encre-2">{phrasePerdu(gains.perdu)}</p>}
+        {!bien && <p className="mt-2 text-[15px] text-encre-2">Un disque se gagne à 50 % détruits, ou en faisant tomber la Grande Salle.</p>}
         <div className="mt-4 flex flex-wrap gap-2">{revoirEncore && <Bouton icone="retablir" onClick={revoirEncore}>Revoir</Bouton>}<Bouton variante="principal" className="min-w-40" onClick={quitter}>{revoirEncore ? 'Fermer' : 'Rentrer'}</Bouton></div>
       </div>
     </dialog>

@@ -6,7 +6,8 @@ import { occupation } from '../domaine/terrain.ts'
 import type { Batiment, Partie } from '../domaine/types.ts'
 import { vendu, village } from '../domaine/village.ts'
 import { aller, ENTREE, sols, type Pas } from './marche.ts'
-import { COLONNE, forme, reduit, type Personnage, type Terrain } from './scene.ts'
+import { Corps, type Geste } from './mouvements.ts'
+import { forme, GENS as TAILLE_GENS, reduit, type Personnage, type Terrain } from './scene.ts'
 import { milieuRiviere, RIVIERE } from './sol.ts'
 
 /** Quelqu'un du village. `rang` : son numéro d'habitant ; −1 pour un visiteur, −2 pour le livreur, −3 et −4 pour Livio et Rato. */
@@ -17,13 +18,31 @@ export interface Passant {
   attend: number; t: number; vitesse: number; travail: number | null; maison: number | null
   /** Suite d'étapes prévues (visiteurs, livreur). */
   suite: (() => void)[]; fini?: boolean; pousse?: boolean
+  corps: Corps
+  /** Son geste quand il ne marche pas, commencé à l'instant `des` (sur son horloge `t`). */
+  geste: Geste; des: number
+  /** Il emporte une caisse. */
+  porte?: boolean
+  /** Assis sur ce banc. */
+  banc?: Batiment
 }
-const METIERS: Partial<Record<TypeBatiment, Personnage>> = {
+export const METIERS: Partial<Record<TypeBatiment, Personnage>> = {
   champ: 'fermier', etable: 'fermier', poulailler: 'fermier', coton: 'fermier', serre: 'fermier', scierie: 'bucheron', bar: 'cuisinier', cuisine: 'cuisinier',
   forge: 'ouvrier', fonderie: 'ouvrier', menuiserie: 'bucheron', couture: 'couturiere', boutique: 'vendeur', quai: 'vendeur', marche: 'vendeur',
 }
-const SANS: readonly Personnage[] = ['etudiant', 'ancien', 'couturiere', 'pyjama', 'randonneur'], VISITEURS: readonly Personnage[] = ['randonneur', 'etudiant', 'ancien']
-const SORTIES: readonly TypeBatiment[] = ['boutique', 'marche', 'parc', 'fontaine', 'kiosque', 'sauna', 'salle', 'statue', 'bar', 'arche']
+/** Ce qu'on fait devant son lieu de travail. */
+const TRAVAIL: Partial<Record<TypeBatiment, Geste>> = {
+  champ: 'fourche', etable: 'fourche', poulailler: 'fourche', coton: 'fourche', serre: 'fourche', scierie: 'hache', menuiserie: 'hache', bar: 'poele', cuisine: 'poele',
+  forge: 'marteau', fonderie: 'marteau', couture: 'couture', boutique: 'vend', quai: 'vend', marche: 'vend',
+}
+/** Ce qu'on fait en sortie, selon l'endroit. */
+const LOISIRS: Partial<Record<TypeBatiment, readonly Geste[]>> = {
+  parc: ['squat', 'jack', 'pompes', 'etire'], kiosque: ['danse', 'danse', 'coucou'], salle: ['squat', 'etire', 'jack', 'pause'], fontaine: ['parle', 'pause'], arche: ['etire', 'fete'], sauna: ['etire', 'pause'],
+}
+const SPORT: readonly Geste[] = ['squat', 'pompes', 'jack', 'curl', 'etire', 'danse', 'coucou']
+export const SANS: readonly Personnage[] = ['etudiant', 'ancien', 'couturiere', 'pyjama', 'randonneur']
+const VISITEURS: readonly Personnage[] = ['randonneur', 'etudiant', 'ancien']
+const SORTIES: readonly TypeBatiment[] = ['boutique', 'marche', 'parc', 'fontaine', 'kiosque', 'sauna', 'salle', 'statue', 'bar', 'arche', 'bancpublic', 'bancpublic']
 /** Au plus autant de promeneurs à l'écran. */
 const FOULE = 22, VISITES = 6, PORTE = RIVIERE.route
 const hasard = (a: number, b: number): number => a + Math.random() * (b - a), un = <T,>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)]!
@@ -40,6 +59,7 @@ export class Vie {
   private t = 0
   private souffle = 0
   private prochain = 3
+  private readonly ouvriers = new Map<number, Corps>()
   private readonly calme = reduit()
   private readonly terrain: Terrain
   constructor(terrain: Terrain) { this.terrain = terrain; terrain.preparer(['livio', 'rato', 'ouvrier']) }
@@ -71,7 +91,7 @@ export class Vie {
     let c = this.proche(d.x + n / 2 + (m ? 0 : rang === -3 ? -1 : 1), d.y + n + 0.5)
     // Au premier affichage, le village est déjà en route : tout le monde ne sort pas de chez soi en même temps.
     if (debut && rang >= 0) { const libres: number[] = []; for (let k = 0; k < this.sol.length; k++) if (this.sol[k] === 1) libres.push(k); if (libres.length) { const k = libres[(rang * 37 + 11) % libres.length]!; c = [(k % TAILLE) + 0.5, Math.floor(k / TAILLE) + 0.5] } }
-    return { rang, qui, x: c[0], y: c[1], dx: 0.7, dy: 0.7, chemin: [], fait: 'pause', attend: debut ? (Math.abs(rang) * 0.37) % 2.5 : 1, t: rang, vitesse: 1.1 + ((Math.abs(rang) * 7) % 5) * 0.07, travail, maison, suite: [] }
+    return { rang, qui, x: c[0], y: c[1], dx: 0.7, dy: 0.7, chemin: [], fait: 'pause', attend: debut ? (Math.abs(rang) * 0.37) % 2.5 : 1, t: rang, vitesse: 1.1 + ((Math.abs(rang) * 7) % 5) * 0.07, travail, maison, suite: [], corps: new Corps(), geste: 'pause', des: 0 }
   }
   private proche(x: number, y: number): Pas {
     let m: Pas = [PORTE, 0.5], d = Infinity
@@ -86,18 +106,32 @@ export class Vie {
     return true
   }
   private regarder(g: Passant, b: Batiment) { const n = BATIMENTS[b.type].taille, dx = b.x + n / 2 - g.x, dy = b.y + n / 2 - g.y; if (Math.abs(dx) > Math.abs(dy)) { g.dx = Math.sign(dx); g.dy = 0 } else { g.dx = 0; g.dy = Math.sign(dy) } }
+  private faire(g: Passant, geste: Geste, attend: number, fait: 'pause' | 'travail' = 'pause') { g.fait = fait; g.attend = attend; g.geste = geste; g.des = g.t }
   /** Que faire maintenant ? Travailler souvent, sortir parfois, rentrer un peu ; la nuit, surtout rentrer. */
   private decider(g: Passant) {
+    if (g.banc) { const c = this.proche(g.x, g.y); g.x = c[0]; g.y = c[1]; delete g.banc }
     if (g.suite.length) { g.suite.shift()!(); return }
+    g.porte = false
     if (g.rang === -1 || g.rang === -2) { g.fini = true; return }
     const nuit = this.terrain.nuit > 0.6, r = Math.random(), travail = g.travail !== null ? this.batiments.get(g.travail) : undefined, maison = g.maison !== null ? this.batiments.get(g.maison) : undefined
-    const poste = (b: Batiment) => { if (!this.vers(g, b)) return false; g.suite = [() => { this.regarder(g, b); g.fait = 'travail'; g.attend = hasard(9, 20) }]; return true }
+    const poste = (b: Batiment) => { if (!this.vers(g, b)) return false; g.suite = [() => { this.regarder(g, b); this.faire(g, TRAVAIL[b.type] ?? 'pause', hasard(9, 20), 'travail') }, () => { g.porte = Math.random() < 0.6; this.sortir(g) }]; return true }
     if (travail && r < (nuit ? 0.25 : 0.55) && poste(travail)) return
     if (maison && r < (nuit ? 0.85 : 0.68) && this.vers(g, maison)) { g.suite = [() => { g.fait = 'dedans'; g.attend = nuit ? hasard(15, 45) : hasard(5, 12) }]; return }
-    const l = this.partie!.batiments.filter((b) => b.niveau && SORTIES.includes(b.type))
-    if (l.length && r < 0.92) { const b = un(l); if (this.vers(g, b)) { g.suite = [() => { this.regarder(g, b); g.fait = 'pause'; g.attend = hasard(2, 6) }]; return } }
+    // Livio et Rato s'entraînent où ils se trouvent.
+    if (g.rang < -2 && r < 0.4) { this.faire(g, un(SPORT), hasard(4, 8)); g.dx = g.dy = 0.7; return }
+    this.sortir(g)
+  }
+  private sortir(g: Passant) {
+    const r = Math.random(), l = this.partie!.batiments.filter((b) => b.niveau && SORTIES.includes(b.type))
+    if (l.length && r < 0.92) { const b = un(l); if (this.vers(g, b)) { g.suite = [() => { 
+      g.porte = false
+      if (b.type === 'bancpublic' && !this.gens.some((q) => q.banc === b)) { g.banc = b; g.x = b.x + 0.5; g.y = b.y + 0.5; g.dx = 0; g.dy = 1; this.faire(g, 'assis', hasard(8, 18)); return }
+      this.regarder(g, b)
+      const voisin = this.gens.find((q) => q !== g && q.fait === 'pause' && !q.banc && Math.abs(q.x - g.x) + Math.abs(q.y - g.y) < 2.2)
+      if (voisin) { g.dx = voisin.x - g.x; g.dy = voisin.y - g.y; voisin.dx = -g.dx; voisin.dy = -g.dy; this.faire(voisin, 'parle', 5); this.faire(g, 'parle', 5) } else this.faire(g, un(LOISIRS[b.type] ?? ['pause']), hasard(3, 8))
+    }]; return } }
     const x = Math.floor(g.x + hasard(-5, 5)), y = Math.floor(g.y + hasard(-5, 5)), c = aller(this.sol, g.x, g.y, (k) => k === y * TAILLE + x || (Math.abs((k % TAILLE) - x) + Math.abs(Math.floor(k / TAILLE) - y) < 2 && this.sol[k] === 1))
-    if (c?.length) { g.chemin = c; g.fait = 'marche'; g.suite = [() => { g.fait = 'pause'; g.attend = hasard(1, 4) }] } else { g.fait = 'pause'; g.attend = hasard(1, 3) }
+    if (c?.length) { g.chemin = c; g.fait = 'marche'; g.suite = [() => this.faire(g, 'pause', hasard(1, 4))] } else this.faire(g, 'pause', hasard(1, 3))
   }
   /** Quelqu'un arrive par la route, passe à la boutique ou au marché, et repart. */
   private visiter() {
@@ -105,7 +139,7 @@ export class Vie {
     if (!l.length || !this.sol[ENTREE]) return
     const b = un(l), g: Passant = { ...this.naitre(-1, un(VISITEURS), null, null, false), x: PORTE, y: RIVIERE.z - 6, fait: 'marche', chemin: [[PORTE, 0.5]], vitesse: hasard(1.15, 1.45), t: Math.random() * 5 }
     const repartir = () => { const c = aller(this.sol, g.x, g.y, (k) => k === ENTREE); if (!c) { g.fini = true; return } g.chemin = [...c, [PORTE, RIVIERE.z - 6]]; g.fait = 'marche' }
-    g.suite = [() => { if (!this.vers(g, b)) repartir() }, () => { this.regarder(g, b); g.fait = 'pause'; g.attend = hasard(2.5, 5) }, () => { if (b.type === 'boutique') this.terrain.eclats(b.x + 1.5, 1.6, b.y + 2.4, 5, ['#ffcb45', '#ffe9a0'], 0.5, 0.1); repartir() }]
+    g.suite = [() => { if (!this.vers(g, b)) repartir() }, () => { this.regarder(g, b); this.faire(g, 'parle', hasard(2.5, 5)) }, () => { if (b.type === 'boutique') this.terrain.eclats(b.x + 1.5, 1.6, b.y + 2.4, 5, ['#ffcb45', '#ffe9a0'], 0.5, 0.1); g.porte = true; repartir() }]
     this.terrain.preparer([g.qui])
     this.gens.push(g)
   }
@@ -126,7 +160,7 @@ export class Vie {
     return m
   }
   /** Arrête quelqu'un un moment : il se tourne vers nous. */
-  arreter(g: Passant, s = 4) { g.fait = 'pause'; g.dx = g.dy = 0.7; if (g.chemin.length) { const c = g.chemin; g.chemin = []; g.suite.unshift(() => { g.chemin = c; g.fait = 'marche' }) } g.attend = s }
+  arreter(g: Passant, s = 4) { if (!g.banc) this.faire(g, 'coucou', s); g.dx = g.dy = 0.7; if (g.chemin.length) { const c = g.chemin; g.chemin = []; g.suite.unshift(() => { g.chemin = c; g.fait = 'marche' }) } g.attend = s }
 
   avancer(dt: number, cache: ReadonlySet<number>) {
     const T = this.terrain, p = this.partie
@@ -139,13 +173,19 @@ export class Vie {
       this.prochain = hasard(4, 11) / Math.max(0.4, v.affluence)
       if (this.gens.filter((g) => g.rang === -1).length < VISITES && T.nuit < 0.8) this.visiter()
     }
+    const avant = this.gens.map((g) => [g.x, g.y] as const)
     for (const g of this.gens) this.bouger(g, dt)
+    this.gens.forEach((g, i) => {
+      const marche = g.fait === 'marche', [x, y] = avant[i]!, geste: Geste = marche ? (g.pousse ? 'pousse' : g.porte ? 'porte' : 'marche') : g.fait === 'dedans' ? 'pause' : g.geste
+      g.corps.tourner(g.dx, g.dy, dt)
+      g.corps.animer(geste, g.t - (marche ? 0 : g.des), dt, marche ? Math.hypot(g.x - x, g.y - y) : 0, TAILLE_GENS)
+    })
     if (this.gens.some((g) => g.fini)) this.gens = this.gens.filter((g) => !g.fini)
     for (const g of this.gens) {
       if (g.fait === 'dedans') continue
-      const geste = g.t % 1.15, h = Math.abs(g.y - RIVIERE.z) < 2.6 && Math.abs(g.x - PORTE) < 1 ? 0.12 + (0.25 - ((g.y - RIVIERE.z) / 5.2) ** 2) * 1.1 : 0
-      T.personnage(g.qui, g.x, h, g.y, g.dx, g.dy, g.fait === 'marche' ? COLONNE.marche(g.t, g.vitesse) : g.fait === 'travail' && geste < 0.44 ? COLONNE.coup(geste) : COLONNE.pause())
-      if (g.pousse) T.mobiles.ajouter('chariot', 1, 0, g.x + g.dx * 0.95, h, g.y + g.dy * 0.95, Math.atan2(g.dx, g.dy))
+      const h = Math.abs(g.y - RIVIERE.z) < 2.6 && Math.abs(g.x - PORTE) < 1 ? 0.12 + (0.25 - ((g.y - RIVIERE.z) / 5.2) ** 2) * 1.1 : 0
+      T.personnage(g.qui, g.corps, g.x, h, g.y)
+      if (g.pousse) T.mobiles.ajouter('chariot', 1, 0, g.x + Math.sin(g.corps.angle) * 0.95, h, g.y + Math.cos(g.corps.angle) * 0.95, g.corps.angle)
     }
     for (const q of this.poules) this.picorer(q, dt)
     this.fumer(p, cache, dt)
@@ -180,18 +220,22 @@ export class Vie {
       if (cache.has(b.id)) continue
       const n = BATIMENTS[b.type].taille
       if (b.chantier) for (const [k, x, y, dx, dy] of [[0, b.x + n + 0.25, b.y + n * 0.5, -1, 0], [1, b.x + n * 0.5, b.y + n + 0.25, 0, -1]] as const) {
-        const t = (this.t + k * 0.37 + b.id) % 0.8
-        T.personnage('ouvrier', x, 0, y, dx, dy, COLONNE.coup(t))
-        if (!this.calme && t < dt) T.eclats(x + dx * 0.5, 0.6, y + dy * 0.5, 3, ['#ffd25a', '#ff9b3d'], 0.5, 0.09)
+        const t = this.t + k * 0.47 + b.id, cle = b.id * 2 + k
+        let c = this.ouvriers.get(cle)
+        if (!c) this.ouvriers.set(cle, (c = new Corps()))
+        c.tourner(dx, dy, dt, true); c.animer('marteau', t, dt)
+        T.personnage('ouvrier', c, x, 0, y)
+        const coup = (t + 0.5) % 1.1
+        if (!this.calme && coup < dt) T.eclats(x + dx * 0.5, 0.6, y + dy * 0.5, 3, ['#ffd25a', '#ff9b3d'], 0.5, 0.09)
       } else if (souffle && b.niveau && !b.pause && (b.type !== 'maison' || (b.id + Math.floor(this.t / 20)) % 3 === 0)) for (const [x, y, z] of forme(b.type, b.niveau).fumees)
         T.grain({ x: b.x + n / 2 + x, y, z: b.y + n / 2 + z, vy: 0.5, vx: 0.16, vz: -0.05, max: 2.4, taille: b.type === 'maison' ? 0.2 : 0.28, gonfle: 0.3, c: '#dcd3cc', a: 0.32, durete: 0 })
       if (!this.calme && b.type === 'fontaine' && b.niveau && !b.chantier && Math.random() < dt * 26) { const a = Math.random() * 6.3; T.grain({ x: b.x + n / 2, y: 1.15, z: b.y + n / 2, vx: Math.cos(a) * 0.5, vz: Math.sin(a) * 0.5, vy: 1.5, g: 5, max: 0.62, taille: 0.1, c: '#bfeaff', a: 0.85, durete: 0.4 }) }
     }
     if (souffle && Math.random() < 0.5) {
-      const x = hasard(4, 24), z = hasard(4, 24), nuit = T.nuit > 0.5
+      const x = hasard(8, TAILLE - 8), z = hasard(8, TAILLE - 8), nuit = T.nuit > 0.5
       T.grain(nuit ? { x, y: hasard(0.4, 1.4), z, vx: hasard(-0.3, 0.3), vz: hasard(-0.3, 0.3), vy: 0.08, max: hasard(1.4, 2.6), taille: 0.12, c: '#e6ff8a', durete: 0.2 } : { x, y: hasard(0.5, 1.2), z, vx: hasard(-0.6, 0.6), vz: hasard(-0.6, 0.6), vy: hasard(0, 0.25), max: 3, taille: 0.13, forme: 1, angle: 0.8, va: 9, c: un(['#ffffff', '#ffd25a', '#ff9ac0', '#9ad0ff']) })
     }
     // Reflets qui filent sur la rivière
-    if (souffle) { const x = hasard(4, 24); T.grain({ x, y: 0.05, z: milieuRiviere(x) + hasard(-0.8, 0.8), vx: 0.7, max: 1.6, taille: 0.16, sol: true, c: '#e8fbff', a: 0.5, durete: 0.1 }) }
+    if (souffle) { const x = hasard(8, TAILLE - 8); T.grain({ x, y: 0.05, z: milieuRiviere(x) + hasard(-0.8, 0.8), vx: 0.7, max: 1.6, taille: 0.16, sol: true, c: '#e8fbff', a: 0.5, durete: 0.1 }) }
   }
 }

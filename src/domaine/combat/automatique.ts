@@ -1,5 +1,5 @@
 import { DEFENSES } from '../../catalogue/defenses.ts'
-import { TAILLE } from '../../catalogue/economie.ts'
+import { CHAMP } from '../../catalogue/economie.ts'
 import { COMBATTANTS, type TypeCombattant } from '../../catalogue/equipiers.ts'
 import { Combat, PAS } from './moteur.ts'
 import type { Config } from './types.ts'
@@ -16,7 +16,7 @@ export class Pilote {
   private readonly file: { t: number; type: TypeCombattant; x: number; y: number }[] = []
   constructor(combat: Combat) {
     this.combat = combat
-    const m = TAILLE / 2, cotes: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]]
+    const m = CHAMP / 2, cotes: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]]
     const peine = cotes.map(([dx, dy]) => combat.edifices.reduce((s, e) => { const f = DEFENSES[e.type]; return s + (f ? f.degats[e.niveau - 1]! * Math.max(0, ((e.x - m) * dx + (e.y - m) * dy) / m + 0.8) : 0) }, 0))
     const [dx, dy] = cotes[peine.indexOf(Math.min(...peine))]!
     for (const [types, debut] of VAGUES) for (const type of types) {
@@ -32,8 +32,8 @@ export class Pilote {
   /** Premier point posable en venant de l'extérieur jusqu'à toucher la base, à `l` cases du milieu. */
   private bord(dx: number, dy: number, l: number): [number, number] | null {
     let p: [number, number] | null = null
-    for (let d = TAILLE / 2 + 3; d > 2; d -= 0.5) {
-      const x = TAILLE / 2 + dx * d + dy * l, y = TAILLE / 2 + dy * d + dx * l
+    for (let d = CHAMP / 2 + 3; d > 2; d -= 0.5) {
+      const x = CHAMP / 2 + dx * d + dy * l, y = CHAMP / 2 + dy * d + dx * l
       if (this.combat.posable(x, y)) p = [x, y]; else if (p) return p
     }
     return p

@@ -4,6 +4,7 @@ import { article, COUTURES, type Look, type Morceau, type Perso, type Rayon } fr
 import { lireForme, refleter, type Forme } from './lecture.ts'
 import { HORLOGE, matiere } from './matieres.ts'
 import { AXE_BRAS, CRANE_C, CRANE_R, L_AVANT, L_BRAS, OS, PARENT, REPOS, type Os, type V3 } from './os.ts'
+import { plier } from './squelette.ts'
 import { POSES, VISAGES, type Bras, type NomPose, type NomVisage, type Visage } from './poses.ts'
 
 const cleDe = (l: Look) => JSON.stringify([l.perso, l.habits])
@@ -31,10 +32,6 @@ function zone(x: number, y: number): number {
 /** Une forme faite sur place n'a pas de creux mesurés : tout y est dégagé. */
 const degager = (g: BufferGeometry) => g.setAttribute('creux', new BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1))
 const v3 = (v: V3) => new Vector3(...v)
-const repereMain = (d: Vector3, n: Vector3) => {
-  const y = d.clone().normalize(), z = n.clone().addScaledVector(y, -n.dot(y)).normalize()
-  return new Matrix4().makeBasis(y.clone().cross(z), y, z)
-}
 
 export class Mascotte {
   readonly groupe = new Group()
@@ -104,6 +101,8 @@ export class Mascotte {
   }
 
   porteDeja(look: Look): boolean { return this.porte === cleDe(look) }
+  /** Position de sculpture : tous les os droits, pour la refondre (`fondre.ts`). */
+  redresser() { for (const o of OS) { this.os[o].quaternion.identity(); const p = PARENT[o]; this.os[o].position.copy(v3(REPOS[o])); if (p) this.os[o].position.sub(v3(REPOS[p])) } this.groupe.position.set(0, 0, 0); this.groupe.rotation.set(0, 0, 0); this.groupe.scale.set(1, 1, 1) }
 
   /** Habille la mascotte. Rend faux si une autre tenue a été demandée entre-temps. */
   async vetir(look: Look): Promise<boolean> {
@@ -347,28 +346,9 @@ export class Mascotte {
     const q = this.leve && (p === 'repos' || p === 'hanches') ? { ...base, D: POSES.tient.D } : base
     this.mainsVues = [q.G.main, q.D.main]
     this.montrerMains()
-    const deg = (v: V3 = [0, 0, 0]) => new Quaternion().setFromRotationMatrix(new Matrix4().makeRotationFromEuler(new Bone().rotation.set(...(v.map((a) => (a * Math.PI) / 180) as V3))))
-    this.cible.torse.copy(deg(q.buste))
-    this.cible.tete.copy(deg(q.tete))
-    for (const c of ['G', 'D'] as const) {
-      const s = c === 'G' ? 1 : -1, b = q[c]
-      const e = v3(REPOS[`bras${c}`]), cib = v3(b.p), axe = new Vector3(AXE_BRAS[0] * s, AXE_BRAS[1], 0)
-      const u = cib.clone().sub(e), L = u.length(), k = Math.min(1.45, Math.max(1, L / ((L_BRAS + L_AVANT) * 0.992)))
-      const a = L_BRAS * k, f = L_AVANT * k, D = Math.min(L, (a + f) * 0.999)
-      u.normalize()
-      const cos = Math.min(1, Math.max(-1, (a * a + D * D - f * f) / (2 * a * D)))
-      const pole = v3(b.c).sub(e)
-      pole.addScaledVector(u, -pole.dot(u)).normalize()
-      const d1 = u.clone().multiplyScalar(cos).addScaledVector(pole, Math.sqrt(1 - cos * cos))
-      const coude = e.clone().addScaledVector(d1, a), d2 = e.clone().addScaledVector(u, D).sub(coude).normalize()
-      const q1 = new Quaternion().setFromUnitVectors(axe, d1), q2 = new Quaternion().setFromUnitVectors(d1, d2).multiply(q1)
-      const paume = new Vector3(-Math.cos((40 * Math.PI) / 180) * s, -Math.sin((40 * Math.PI) / 180), 0)
-      const q3 = new Quaternion().setFromRotationMatrix(repereMain(v3(b.d), v3(b.n)).multiply(repereMain(axe, paume).invert()))
-      this.cible[`bras${c}`].copy(q1)
-      this.cible[`avant${c}`].copy(q1).invert().multiply(q2)
-      this.cible[`main${c}`].copy(q2).invert().multiply(q3)
-      this.etire[c] = k
-    }
+    const { q: voulu, etire } = plier(q)
+    for (const o of ['torse', 'tete', 'brasG', 'avantG', 'mainG', 'brasD', 'avantD', 'mainD'] as const) this.cible[o].copy(voulu[o])
+    this.etire = etire
     if (direct) for (const o of OS) this.os[o].quaternion.copy(this.cible[o])
     if (direct) this.allonger(1)
   }

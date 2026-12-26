@@ -4,8 +4,11 @@ import { Combat, PAS, type Unite } from '../domaine/combat/moteur.ts'
 import type { Evenement } from '../domaine/combat/types.ts'
 import { jouer } from '../ui/son.ts'
 import { TETES } from './batiments.ts'
-import { COLONNE, reduit, type Dessin, type Personnage, type Terrain } from './scene.ts'
+import { Corps, type Geste } from './mouvements.ts'
+import { GENS, reduit, type Dessin, type Personnage, type Terrain } from './scene.ts'
 
+/** Le geste de chacun quand il s'attaque à un bâtiment. */
+const FRAPPES: Partial<Record<TypeCombattant, Geste>> = { basketteur: 'lance', haltero: 'souleve', sorcier: 'sort', ange: 'sort', ouvrier: 'marteau' }
 const FEUX = ['#ffb347', '#ff7a1c', '#ffd25a'], GRAVATS = ['#8c8078', '#b57a45', '#5b5158', '#c3ced9'], FLEMMARD = (t: TypeCombattant): t is keyof typeof FLEMMES => t in FLEMMES
 
 /** Montre un combat : lit son état à chaque image, entre deux pas, et change les évènements en effets et en sons. */
@@ -18,7 +21,9 @@ export class SceneCombat {
   private readonly terrain: Terrain
   private readonly dessins: Dessin[]
   private reste = 0
+  private readonly corps = new Map<number, Corps>()
   private readonly calme = reduit()
+  private dt = 0
   /** `flemme` : la base attaquée est celle de La Flemme, sa Grande Salle est un canapé géant. */
   constructor(terrain: Terrain, combat: Combat, avancer: () => void, flemme: boolean) {
     this.terrain = terrain; this.combat = combat; this.avancerCombat = avancer
@@ -32,6 +37,7 @@ export class SceneCombat {
   private decors(): Dessin[] { return this.combat.config.base.batiments.filter((b) => BATIMENTS[b.type].famille === 'decor').map((b, i) => ({ id: 10_000 + i, modele: b.type, n: BATIMENTS[b.type].taille, x: b.x, y: b.y, niveau: Math.max(1, b.niveau), muet: true })) }
 
   private image(dt: number) {
+    this.dt = dt
     const c = this.combat
     if (this.lance && !c.fini) {
       this.reste += dt * this.vitesse
@@ -69,7 +75,7 @@ export class SceneCombat {
   private unite(u: Unite, t: number, a: number) {
     const T = this.terrain, x = u.px + (u.x - u.px) * a, z = u.py + (u.y - u.py) * a, g = u.f.gabarit ?? 1, depuis = (t - u.mort) / PAS
     if (!u.vivant && depuis > 1.6) return
-    const s = t / PAS, elan = t < u.elan, coup = (t - u.coup) / PAS, tombe = t < u.glisse, alpha = u.vivant ? 1 : Math.min(1, (1.6 - depuis) * 2.5)
+    const s = t / PAS, elan = t < u.elan, coup = (t - u.coup) / PAS, tombe = t < u.glisse
     if (FLEMMARD(u.type)) {
       const ry = Math.atan2(u.dx, u.dy), marche = u.etat === 'marche'
       const saut = u.vivant ? (marche ? Math.abs(Math.sin(s * 9 + u.id)) * 0.16 : coup < 0.2 ? 0.28 - coup : 0) : 0, k = u.vivant ? 1 : Math.max(0.05, 1 - depuis / 0.5)
@@ -77,8 +83,12 @@ export class SceneCombat {
       T.ombre(x, z, 0.42 * g, 0.4)
     } else {
       const vole = u.f.vole && u.vivant ? 1.05 + Math.sin(s * 3 + u.id) * 0.1 : 0
-      const col = !u.vivant ? COLONNE.chute(depuis) : tombe ? COLONNE.chute(0.3) : u.etat === 'marche' ? COLONNE.marche(s + u.id * 0.13, u.f.vitesse) : coup < 0.6 ? COLONNE.coup(coup) : COLONNE.pause()
-      T.personnage(u.type, x, vole, z, u.dx, u.dy, col, g, 0, alpha, elan ? 1.25 : t < u.freine ? 0.75 : 1, elan ? 1.1 : t < u.freine ? 0.9 : 1, t < u.freine ? 1.25 : 1)
+      const marche = u.etat === 'marche', geste: Geste = !u.vivant || tombe ? 'tombe' : marche ? (u.f.vitesse > 2.4 ? 'court' : 'marche') : coup < 1.2 ? FRAPPES[u.type] ?? 'bagarre' : this.combat.fini ? 'fete' : 'pause'
+      let k = this.corps.get(u.id)
+      if (!k) { this.corps.set(u.id, (k = new Corps())); k.tourner(u.dx, u.dy, 0, true) }
+      const vif = this.dt * (this.lance ? this.vitesse : 1)
+      k.tourner(u.dx, u.dy, vif); k.animer(geste, !u.vivant ? depuis : tombe ? 0.4 : s + u.id * 0.13, vif, marche && u.vivant ? Math.hypot(u.x - u.px, u.y - u.py) * vif * PAS : 0, g * GENS)
+      T.personnage(u.type, k, x, vole - (u.vivant ? 0 : Math.max(0, depuis - 1.1) * 0.9), z, g, elan ? 1.25 : t < u.freine ? 0.75 : 1, elan ? 1.1 : t < u.freine ? 0.9 : 1, t < u.freine ? 1.25 : 1)
       if (elan && !this.calme && Math.random() < 0.14) T.grain({ x: x + (Math.random() - 0.5) * 0.5, y: 0.2 + Math.random() * 0.8, z, vy: 1.3, max: 0.4, taille: 0.12, forme: 1, angle: 0.7, c: '#ffd25a' })
     }
     const chef = TYPES_HEROS.includes(u.type as never)
@@ -103,4 +113,4 @@ export class SceneCombat {
     }
   }
 }
-export const PLANCHES: readonly Personnage[] = [...TYPES_EQUIPIERS, ...TYPES_HEROS]
+export const ALLURES: readonly Personnage[] = [...TYPES_EQUIPIERS, ...TYPES_HEROS]

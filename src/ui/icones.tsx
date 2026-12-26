@@ -5,6 +5,8 @@ const CREUX = { ...TRAIT, stroke: '#000' } as const
 
 /** Les objets : des formes pleines, dessinées ici. `t` : ce qu'on y creuse, par un masque. */
 const PLEINS = {
+  // Caisse de butin, en planches
+  colis: { p: <rect x="2.600" y="4" width="18.800" height="16.400" rx="2.400" />, t: <path {...CREUX} strokeWidth="1.700" d="M2 9.200h20M2 15.200h20M7.500 9.400l9 5.600" /> },
   // Onglets
   accueil: { p: <path d="M10.700 3.100a2 2 0 0 1 2.600 0l8 6.900c.9.8.4 2.200-.8 2.200H20v6.900a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6.900h-.5c-1.200 0-1.700-1.400-.8-2.200z" />, t: <path d="M9.700 22v-5.600a2.300 2.300 0 0 1 4.600 0V22z" /> },
   // Carnet à spirale : la routine s'y écrit.

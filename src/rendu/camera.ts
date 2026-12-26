@@ -7,20 +7,22 @@ const RAC = Math.SQRT1_2, RECUL = 60
 export class Vue {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 1, 160)
   /** Point du sol au milieu de l'écran. */
-  readonly cible = new Vector3(TAILLE / 2, 0, TAILLE / 2)
+  readonly cible = new Vector3()
   zoom = 26
   largeur = 1
   hauteur = 1
   private readonly bord: number
-  constructor(bord = 3) { this.bord = bord }
+  /** Côté du terrain montré. */
+  readonly cote: number
+  constructor(cote = TAILLE, bord = 3) { this.cote = cote; this.bord = bord; this.cible.set(cote / 2, 0, cote / 2) }
 
-  get zoomMin(): number { return Math.min(22, Math.max(8, Math.min(this.largeur / 42, this.hauteur / 23))) }
+  get zoomMin(): number { return Math.min(22, Math.max(8, Math.min(this.largeur / (this.cote * 1.5), this.hauteur / (this.cote * 0.82)))) }
   readonly zoomMax = 84
   taille(l: number, h: number) { this.largeur = l; this.hauteur = h; this.appliquer() }
   appliquer() {
     this.zoom = Math.min(this.zoomMax, Math.max(this.zoomMin, this.zoom))
     const c = this.camera, b = this.bord
-    this.cible.x = Math.min(TAILLE + b, Math.max(-b, this.cible.x)); this.cible.z = Math.min(TAILLE + b, Math.max(-b, this.cible.z))
+    this.cible.x = Math.min(this.cote + b, Math.max(-b, this.cible.x)); this.cible.z = Math.min(this.cote + b, Math.max(-b, this.cible.z))
     c.left = -this.largeur / 2 / this.zoom; c.right = -c.left; c.top = this.hauteur / 2 / this.zoom; c.bottom = -c.top
     const e = Math.cos(ELEVATION) * RECUL * RAC
     c.position.set(this.cible.x + e, Math.sin(ELEVATION) * RECUL, this.cible.z + e)

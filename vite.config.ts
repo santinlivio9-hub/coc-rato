@@ -28,7 +28,7 @@ export default defineConfig({
         id: `${base}?rato-fort`,
         name: 'Rato Fort',
         short_name: 'Rato Fort',
-        description: 'Bâtis ta salle, repousse La Flemme, reprends les quartiers.',
+        description: 'Bâtis ton village, habille Livio et Rato, pille La Flemme.',
         lang: 'fr',
         start_url: base,
         scope: base,

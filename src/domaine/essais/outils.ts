@@ -13,11 +13,11 @@ export const de = (p: Partie, t: TypeBatiment): Batiment => p.batiments.find((b)
 /** Village riche, à la Grande Salle voulue, avec tout le terrain. */
 export function riche(niveau = 1, stock = 200): Partie {
   const p = depart(), biens: Bien[] = ['avoine', 'lait', 'oeufs', 'bois', 'fonte', 'coton', 'bananes', 'shaker']
-  return { ...p, pieces: 1e7, medailles: 1000, nature: [], parcelles: Array.from({ length: 16 }, (_, i) => i), stock: Object.fromEntries(biens.map((b) => [b, stock])), batiments: p.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau } : b)) }
+  return { ...p, pieces: 1e7, medailles: 1000, nature: [], parcelles: Array.from({ length: 36 }, (_, i) => i), stock: Object.fromEntries(biens.map((b) => [b, stock])), batiments: p.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau } : b)) }
 }
 /** Ajoute un bâtiment déjà bâti, sans rien payer. */
 export function avec(p: Partie, type: TypeBatiment, niveau = 1): Partie {
-  const [x, y] = placeChezMoi(p, type, 13, 13)!, b: Batiment = { id: p.suivant, type, x, y, niveau }
+  const [x, y] = placeChezMoi(p, type, 21, 21)!, b: Batiment = { id: p.suivant, type, x, y, niveau }
   if (['champ', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton'].includes(type)) b.plein = { depuis: p.t, reste: 0 }
   if (['bar', 'cuisine', 'forge', 'menuiserie', 'couture'].includes(type)) b.file = []
   if (type === 'boutique') b.vente = { depuis: p.t, caisse: 0, rayons: [] }

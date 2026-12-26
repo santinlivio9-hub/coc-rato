@@ -25,10 +25,15 @@ export function obstacle(p: Partie, type: TypeBatiment, x: number, y: number, sa
   for (let j = y; j < y + n; j++) for (let i = x; i < x + n; i++) vus.add(dedans(i, j) ? o[j * E.TAILLE + i]! : PAS_A_MOI)
   return vus.has(PAS_A_MOI) ? 'Cette parcelle n’est pas à toi.' : [...vus].some((v) => v > 0) ? 'La place est prise.' : 'Il faut d’abord dégager la place.'
 }
-export const placeChezMoi = (p: Partie, type: TypeBatiment, x: number, y: number): [number, number] | null => placeLibre(occupation(p), type, x, y)
+/** Place libre la plus proche. On garde si possible une case de vide autour des bâtiments : le village respire. */
+export function placeChezMoi(p: Partie, type: TypeBatiment, x: number, y: number, large = false): [number, number] | null {
+  const o = occupation(p), aere = new Int32Array(o)
+  if (taille(type) > 1) for (const b of p.batiments) { const n = taille(b.type); if (n > 1) for (let j = b.y - 1; j <= b.y + n; j++) for (let i = b.x - 1; i <= b.x + n; i++) if (dedans(i, j)) aere[j * E.TAILLE + i] ||= b.id }
+  return placeLibre(aere, type, x, y) ?? (large ? null : placeLibre(o, type, x, y))
+}
 
 /** La route du nord, avant le village : rien n'y pousse, et on y passe même sans posséder la parcelle. */
-export const surRoute = (x: number, y: number): boolean => x === E.ROUTE && y < E.PARCELLE
+export const surRoute = (x: number, y: number): boolean => x === E.ROUTE && y < E.FIN_ROUTE
 /** Arbres, rochers et cartons d'un village neuf. Peu au milieu, davantage sur les parcelles à acheter. */
 export function semer(naissance: number, occupees: readonly Pose[]): Nature[] {
   const h = hasard(naissance * 131 + 17), o = occuper(occupees.map((b, i) => ({ ...b, id: i + 1 }))), l: Nature[] = [], pris = new Set<number>()
@@ -76,10 +81,11 @@ export function acheterParcelle(p0: Partie, i: number): Resultat {
   const q = payer(solder(p0), 'pieces', prixParcelle(p0))
   if (!q.ok) return q
   const r: Partie = { ...q.partie, parcelles: [...q.partie.parcelles, i] }
-  if (i !== parcelleDe(E.ROUTE, 0)) return oui(r)
+  const y0 = Math.floor(i / E.PARCELLES) * E.PARCELLE
+  if (i % E.PARCELLES !== Math.floor(E.ROUTE / E.PARCELLE) || y0 >= E.FIN_ROUTE) return oui(r)
   // La route qui traversait la parcelle vient avec.
   const o = occupation(r), chemins = { ...r.chemins }
-  for (let y = 0; y < E.PARCELLE; y++) { const c = y * E.TAILLE + E.ROUTE; if (!o[c]) chemins[c] ??= 1 }
+  for (let y = y0; y < y0 + E.PARCELLE; y++) { const c = y * E.TAILLE + E.ROUTE; if (!o[c]) chemins[c] ??= 1 }
   return oui({ ...r, chemins })
 }
 

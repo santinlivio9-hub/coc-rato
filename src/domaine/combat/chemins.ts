@@ -1,11 +1,11 @@
-import { TAILLE } from '../../catalogue/economie.ts'
+import { CHAMP } from '../../catalogue/economie.ts'
 
 /** Le terrain et une bordure d'où l'on arrive. */
 export const MARGE = 4
-export const COTE = TAILLE + 2 * MARGE
+export const COTE = CHAMP + 2 * MARGE
 export const VIDE = 0, PLEIN = 1
 export const casier = (x: number, y: number): number => (Math.floor(y) + MARGE) * COTE + Math.floor(x) + MARGE
-export const dansChamp = (x: number, y: number): boolean => x >= -MARGE && y >= -MARGE && x < TAILLE + MARGE && y < TAILLE + MARGE
+export const dansChamp = (x: number, y: number): boolean => x >= -MARGE && y >= -MARGE && x < CHAMP + MARGE && y < CHAMP + MARGE
 
 /** Traverser un bâtiment « coûte » autant qu'un détour de cette longueur (en dixièmes de case) : plus court, on contourne ; plus long, on le démolit. */
 const PRIX_PLEIN = 260

@@ -1,65 +1,73 @@
 import { expect, test } from '@playwright/test'
 import { bouton, ou, ouvrir, partie } from './outils.ts'
 
-test('les premières minutes : récolter, poser une défense, gagner un raid, et tout retrouver après', async ({ page }) => {
+test('les premières minutes : récolter, fabriquer, vendre, bâtir', async ({ page }) => {
   const erreurs = await ouvrir(page)
-  await expect(page.getByText('touche une bulle')).toBeVisible()
-  await bouton(page, 'Tout récolter').click()
-  await expect(page.getByText('Pose un lance-disques')).toBeVisible()
+  await expect(page.getByText('Première récolte')).toBeVisible()
+  const p = await partie(page), id = (t: string) => p.batiments.find((b) => b.type === t)!.id
+  const [x, y] = await page.evaluate((i) => window.fort.terrain.hautDe(i)!, id('champ'))
+  await page.mouse.click(x, y)
+  await expect.poll(async () => (await partie(page)).stock.avoine ?? 0).toBeGreaterThan(p.stock.avoine ?? 0)
+  await page.getByRole('button', { name: 'Prendre', exact: true }).click()
+  await expect(page.getByText('Secoue-moi ça')).toBeVisible()
+
+  await page.goto(`/#/batiment/${id('bar')}`)
+  await bouton(page, /^Faire/).click()
+  expect((await partie(page)).batiments.find((b) => b.type === 'bar')!.file).toHaveLength(1)
+  await bouton(page, /^Finir/).click()
+  await bouton(page, /^Ramasser/).click()
+  expect((await partie(page)).stock.shaker ?? 0).toBeGreaterThan(p.stock.shaker ?? 0)
+  await bouton(page, 'Fermer').click()
+
+  await page.goto(`/#/batiment/${id('boutique')}`)
+  await bouton(page, 'Garnir tout seul').click()
+  expect((await partie(page)).batiments.find((b) => b.type === 'boutique')!.vente!.rayons.filter(Boolean).length).toBeGreaterThan(0)
+  await bouton(page, 'Fermer').click()
+
   await bouton(page, 'Construire').click()
-  await page.getByRole('radio', { name: 'Défense' }).click()
-  await bouton(page, /Lance-disques/).click()
+  await bouton(page, /^Scierie|Scierie/).click()
   await bouton(page, /^Poser ici/).click()
-  await expect(page.getByText('première base')).toBeVisible()
-  expect((await partie(page)).batiments.some((b) => b.type === 'disques')).toBe(true)
-
-  await bouton(page, 'Attaquer').click()
-  await bouton(page, /^Attaquer « La sieste/).click()
-  await page.waitForFunction(() => window.fort.combat)
-  await page.waitForTimeout(500)
-  // Doigt tenu au sud de la base : ils sortent à la suite.
-  for (const nom of [/^Débutant/, /^Basketteur/]) {
-    await bouton(page, nom).click()
-    const [x, y] = await ou(page, 7, 21)
-    await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(3200); await page.mouse.up()
-  }
-  await page.evaluate(() => { window.fort.scene.vitesse = 12 })
-  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60_000 })
-  await bouton(page, 'Rentrer').click()
-  await expect(page.getByText('Premier quartier secoué')).toBeVisible()
-  await bouton(page, 'Compris').click()
-  const p = await partie(page)
-  expect(p.campagne.s1).toBeGreaterThan(0)
-  expect(p.equipe.debutant ?? 0).toBeLessThan(12)
-
+  await expect.poll(async () => (await partie(page)).batiments.some((b) => b.type === 'scierie')).toBe(true)
+  const q = await partie(page)
   await page.waitForTimeout(1200)
   await page.reload(); await page.waitForFunction(() => window.fort)
+  expect((await partie(page)).batiments.length).toBe(q.batiments.length)
+  expect(erreurs).toEqual([])
+})
+
+test('piller un voisin, rentrer, et le revoir dans le journal', async ({ page }) => {
+  const erreurs = await ouvrir(page, { equipe: { debutant: 20 } })
+  const p = await partie(page)
+  await bouton(page, 'Piller').click()
+  await bouton(page, 'Y aller').click()
+  await page.waitForFunction(() => window.fort.combat)
+  await page.waitForTimeout(500)
+  // Doigt tenu au bord du village : ils sortent à la suite.
+  const [x, y] = await ou(page, 7, 24)
+  await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(3600); await page.mouse.up()
+  expect(await page.evaluate(() => window.fort.combat.t)).toBeGreaterThan(0)
+  // Le reste de l'équipe, tout autour, sans dépendre de la vitesse de la machine d'essai.
+  await page.evaluate(() => { const c = window.fort.combat as unknown as { jouer: (a: object) => boolean }; for (let i = 0; i < 60; i++) c.jouer({ a: 'pose', type: 'debutant', x: i % 2 ? 2 : 26, y: 4 + ((i * 3) % 20) }); window.fort.scene.vitesse = 12 })
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60_000 })
+  const score = /\d+ %/.exec((await page.getByRole('dialog').textContent())!)![0]
+  await bouton(page, 'Rentrer').click()
   const q = await partie(page)
-  expect(q.campagne).toEqual(p.campagne)
-  expect(q.batiments.length).toBe(p.batiments.length)
-  await expect(page.getByText('Compris')).toHaveCount(0)
+  expect(q.pieces).toBeGreaterThan(p.pieces)
+  expect(q.equipe.debutant ?? 0).toBeLessThan(20)
+  expect(q.compteurs.raids).toBe(1)
   await page.goto('/#/journal')
   await bouton(page, /^Revoir/).click()
   await page.getByRole('radio', { name: '× 4' }).click()
   await page.evaluate(() => { window.fort.scene.vitesse = 14 })
-  await expect(page.getByRole('dialog')).toContainText(`${await page.evaluate(() => (window.fort.combat as unknown as { bilan: () => { pourcent: number } }).bilan().pourcent)}`, { timeout: 60_000 })
+  await expect(page.getByRole('dialog')).toContainText(score, { timeout: 60_000 })
   expect(erreurs).toEqual([])
 })
-
-test('toucher la bulle récolte', async ({ page }) => {
-  await ouvrir(page, { guide: 99 })
-  const p = await partie(page), f = p.batiments.find((b) => b.type === 'fonderie')!
-  const [x, y] = await page.evaluate((id) => window.fort.terrain.hautDe(id)!, f.id)
-  await page.mouse.click(x, y)
-  expect((await partie(page)).fonte).toBeGreaterThan(p.fonte)
-})
 test('partir pendant le repérage ne coûte rien', async ({ page }) => {
-  await ouvrir(page, { guide: 99 })
-  const p = await partie(page)
-  await bouton(page, 'Attaquer').click()
-  await bouton(page, 'Raid libre').click()
-  await bouton(page, 'Autre').click()
+  await ouvrir(page, { equipe: { debutant: 6 } })
+  await bouton(page, 'Piller').click()
+  await page.getByRole('radio', { name: /^Le Salon/ }).click()
+  await bouton(page, 'Libérer').click()
   await bouton(page, 'Partir').click()
   await expect(bouton(page, 'Construire')).toBeVisible()
-  expect((await partie(page)).equipe).toEqual(p.equipe)
+  expect((await partie(page)).equipe).toEqual({ debutant: 6 })
 })

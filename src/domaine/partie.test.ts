@@ -33,7 +33,7 @@ describe('catalogue', () => {
 })
 describe('chantiers', () => {
   test('bâtir paie, occupe un ouvrier, efface le chemin dessous et finit à l’heure', () => {
-    const p = riche(1), x = 18, y = 16
+    const p = riche(1), x = 25, y = 23
     const q = ok(P.construire({ ...p, chemins: { ...p.chemins, [y * E.TAILLE + x]: 2 } }, 'scierie', x, y)), f = BATIMENTS.scierie
     expect(p.pieces - q.pieces).toBe(f.cout[0]); expect(enStock(p, 'bois') - enStock(q, 'bois')).toBe(f.bois[0])
     expect(P.ouvriersLibres(q)).toBe(P.ouvriers(q) - 1)
@@ -44,14 +44,14 @@ describe('chantiers', () => {
   })
   test('refus clairs : place, terrain, nombre, ouvriers, moyens', () => {
     const p = depart()
-    expect(raison(P.construire(p, 'scierie', 12, 12))).toMatch(/place/)
+    expect(raison(P.construire(p, 'scierie', 20, 20))).toMatch(/place/)
     expect(raison(P.construire(p, 'scierie', 0, 0))).toMatch(/parcelle/)
-    expect(raison(P.construire(p, 'forge', 18, 16))).toMatch(/Grande Salle 3/)
-    expect(raison(P.construire({ ...p, nature: [{ x: 18, y: 17, g: 'arbre' }] }, 'scierie', 18, 16))).toMatch(/dégager/)
-    expect(raison(P.construire({ ...p, pieces: 5, stock: {}, nature: [] }, 'scierie', 18, 16))).toMatch(/Il manque \d+ pièces et \d+ bois/)
-    expect(raison(P.construire(p, 'canapedor', 18, 16))).toMatch(/gagne/)
+    expect(raison(P.construire(p, 'forge', 25, 23))).toMatch(/Grande Salle 3/)
+    expect(raison(P.construire({ ...p, nature: [{ x: 25, y: 24, g: 'arbre' }] }, 'scierie', 25, 23))).toMatch(/dégager/)
+    expect(raison(P.construire({ ...p, pieces: 5, stock: {}, nature: [] }, 'scierie', 25, 23))).toMatch(/Il manque \d+ pièces et \d+ bois/)
+    expect(raison(P.construire(p, 'canapedor', 25, 23))).toMatch(/gagne/)
     let q = riche(1); for (const [x, y] of [[1, 1], [5, 1]] as const) q = ok(P.construire(q, 'champ', x, y).ok ? P.construire(q, 'champ', x, y) : P.construire(q, 'maison', x, y))
-    expect(raison(P.construire(q, 'scierie', 20, 20))).toMatch(/ouvriers/)
+    expect(raison(P.construire(q, 'scierie', 30, 30))).toMatch(/ouvriers/)
   })
   test('améliorer attend la Grande Salle, qui attend des habitants et des commandes ; finir coûte des médailles', () => {
     let p = riche(1)

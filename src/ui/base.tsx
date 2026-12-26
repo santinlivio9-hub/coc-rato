@@ -5,7 +5,7 @@ import { BIENS } from '../catalogue/biens.ts'
 import { nombre } from '../domaine/temps.ts'
 import type { Partie } from '../domaine/types.ts'
 import { enStock } from '../domaine/village.ts'
-import { colonnesDe, PLANCHE, VILLAGEOIS, type Image } from '../rendu/images.ts'
+import type { Image } from '../rendu/images.ts'
 import { Icone, type NomIcone } from './icones.tsx'
 import { calme, styleObjet } from './objets.ts'
 
@@ -15,30 +15,31 @@ const STYLES: Record<Variante, string> = {
 }
 export function Bouton({ variante = 'second', icone, children, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; icone?: NomIcone }) {
   return (
-    <button type="button" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-center leading-tight ${STYLES[variante]} ${className}`} {...p}>
+    <button type="button" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-[18px] px-5 text-center leading-tight ${STYLES[variante]} ${className}`} {...p}>
       {icone && <Icone nom={icone} taille={22} />}
       {children}
     </button>
   )
 }
 export function BoutonIcone({ icone, nom, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { icone: NomIcone; nom: string }) {
-  return <button type="button" aria-label={nom} className={`touche grid size-12 shrink-0 place-items-center rounded-full ${className}`} {...p}><Icone nom={icone} /></button>
+  return <button type="button" aria-label={nom} className={`touche grid size-12 shrink-0 place-items-center rounded-[16px] ${className}`} {...p}><Icone nom={icone} /></button>
 }
 
 /** Panneau posé sur le terrain : à droite en paysage, en bas en portrait. On le referme d'un appui à côté, par la croix ou par Retour. */
-export function Panneau({ titre, children, pied, large, droite, onFermer }: { titre: string; children: ReactNode; pied?: ReactNode; large?: boolean; droite?: ReactNode; onFermer?: () => void }) {
+export function Panneau({ titre, children, pied, large, plein, droite, onglets, onFermer }: { titre: string; children: ReactNode; pied?: ReactNode; large?: boolean; /** Toute la page. */ plein?: boolean; /** Rayons, à côté du titre en paysage et dessous en portrait. */ onglets?: ReactNode; droite?: ReactNode; onFermer?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId(), nav = useNavigate()
   const fermer = onFermer ?? (() => nav('/', { replace: true }))
   useEffect(() => { const d = ref.current; if (d && !d.open) { d.showModal(); d.focus() } return () => d?.close() }, [])
   return (
-    <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === ref.current) fermer() }} className={`panneau ${large ? 'panneau-large' : ''}`}>
-      <div className="flex items-center gap-2 pt-3 pr-3 pb-2 pl-5">
-        <h2 id={id} className="min-w-0 flex-1 text-[22px]">{titre}</h2>
+    <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === ref.current) fermer() }} className={`panneau ${large ? 'panneau-large' : ''} ${plein ? 'panneau-plein' : ''}`}>
+      <div className="panneau-tete flex items-center gap-3 pt-4 pr-4 pb-3 pl-6">
+        <h2 id={id} className="min-w-0 text-[25px]">{titre}</h2>
+        <div className="panneau-onglets">{onglets}</div>
         {droite}
         <BoutonIcone icone="croix" nom="Fermer" onClick={fermer} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
-      {pied && <div className="flex gap-2 border-t border-trait px-4 py-3">{pied}</div>}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 panneau-corps">{children}</div>
+      {pied && <div className="panneau-pied flex gap-3 border-t border-trait px-5 pt-3 pb-4">{pied}</div>}
     </dialog>
   )
 }
@@ -82,16 +83,14 @@ export function Vignette({ type, niveau = 1, taille = 64, className = '' }: { ty
   const n = type in BATIMENTS ? BATIMENTS[type as keyof typeof BATIMENTS].cout.length : type === 'canape-geant' ? 6 : 1, k = Math.min(n, Math.max(1, niveau)) - 1
   return <span aria-hidden="true" className={`block shrink-0 ${className}`} style={{ width: taille, height: taille, backgroundImage: `url(${import.meta.env.BASE_URL}vignettes/${type}.webp)`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${n > 1 ? (k * 100) / (n - 1) : 0}% 0` }} />
 }
-/** Portrait d'un équipier, d'un héros ou d'un habitant, pris dans sa planche ; les troupes de La Flemme ont leur image. */
-export function Portrait({ type, taille = 64, buste, className = '' }: { type: string; taille?: number; buste?: boolean; className?: string }) {
+/** Portrait d'un équipier, d'un héros ou d'un habitant ; les troupes de La Flemme ont leur image. */
+export function Portrait({ type, taille = 64, className = '' }: { type: string; taille?: number; className?: string }) {
   if (['canape', 'couette', 'reveil'].includes(type)) return <Vignette type={type} taille={taille} className={className} />
-  // La pause : juste avant la chute, ou en dernier chez les habitants, qui ne tombent pas.
-  const h = buste ? taille * 1.75 : taille, l = (h * PLANCHE.l) / PLANCHE.h, n = colonnesDe(type), c = type in VILLAGEOIS ? n - 1 : PLANCHE.marche + PLANCHE.coup
-  return (
-    <span aria-hidden="true" className={`block shrink-0 overflow-hidden ${className}`} style={{ width: taille, height: taille }}>
-      <span className="block" style={{ width: l, height: h, marginLeft: (taille - l) / 2, marginTop: buste ? -h * 0.1 : 0, backgroundImage: `url(${import.meta.env.BASE_URL}planches/${type}.webp)`, backgroundSize: `${n * l}px ${PLANCHE.directions * h}px`, backgroundPosition: `${-c * l}px 0` }} />
-    </span>
-  )
+  return <img src={`${import.meta.env.BASE_URL}portraits/${type}.webp`} alt="" width={taille} height={taille} className={`block shrink-0 ${className}`} />
+}
+/** Choix de rayon en haut d'une page. */
+export function Onglets<V extends string>({ valeur, options, onChange, nom }: { valeur: V; options: { v: V; nom: ReactNode }[]; onChange: (v: V) => void; nom: string }) {
+  return <div role="radiogroup" aria-label={nom} className="onglets">{options.map((o) => <button key={o.v} type="button" role="radio" aria-checked={o.v === valeur} onClick={() => onChange(o.v)} className={o.v === valeur ? 'plein' : 'touche'}>{o.nom}</button>)}</div>
 }
 export const Jauge = ({ part, ton = 'accent', nom, className = '' }: { part: number; ton?: 'accent' | 'vert' | 'alerte'; nom?: string; className?: string }) => (
   <span role={nom ? 'progressbar' : undefined} aria-label={nom} aria-valuenow={nom ? Math.round(part * 100) : undefined} aria-hidden={nom ? undefined : true} className={`jauge ${className}`}>

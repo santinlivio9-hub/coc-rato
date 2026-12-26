@@ -16,7 +16,8 @@ const table = (v: unknown): v is Brut => typeof v === 'object' && v !== null && 
 const V1 = { base: [150, 600, 2_500, 9_000, 28_000, 75_000], mur: [0, 30, 120, 450, 1_400, 3_700] }
 /** De la base au village : murs, pièges et défenses remboursés, le reste gardé à sa place, et les bâtiments qui manquent ajoutés. */
 function village(p: Brut): Brut {
-  const l = (p.batiments as Batiment[]).filter((b) => table(b)), garde = new Set<string>(['salle', 'fonderie', 'bar', 'depot', 'frigo', 'vestiaire', 'entrainement', 'coach', 'podium', 'plante', 'neon', 'statue'])
+  // L'ancien terrain, plus petit, se retrouve au milieu du nouveau.
+  const l = (p.batiments as Batiment[]).filter((b) => table(b)).map((b) => ({ ...b, x: b.x + 7, y: b.y + 7 })), garde = new Set<string>(['salle', 'fonderie', 'bar', 'depot', 'frigo', 'vestiaire', 'entrainement', 'coach', 'podium', 'plante', 'neon', 'statue'])
   let pieces = Math.floor((Number(p.fonte) + Number(p.proteines)) / 2), suivant = Math.max(0, ...l.map((b) => b.id)) + 1
   for (const b of l) if (!garde.has(b.type)) pieces += ((b.type as string) === 'mur' ? V1.mur : V1.base).slice(0, b.niveau).reduce((s, n) => s + n, 0)
   // Bars, fonderies et réserves en trop deviennent ce qu'il manque au village : même taille, même niveau, même place.
@@ -28,7 +29,7 @@ function village(p: Brut): Brut {
   })
   const batiments = l.filter((b) => garde.has(b.type)).map((b) => neuf({ ...b, type: change(b) }))
   for (const type of [...manque, 'maison', 'maison'] as TypeBatiment[]) {
-    const q = placeLibre(occuper(batiments), type, 13, 13)
+    const q = placeLibre(occuper(batiments), type, 21, 21)
     if (q) batiments.push(neuf({ id: suivant++, type, x: q[0], y: q[1], niveau: 1 }))
   }
   const o = occuper(batiments), chemins: Record<string, number> = {}

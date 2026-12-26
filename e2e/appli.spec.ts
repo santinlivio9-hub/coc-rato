@@ -2,25 +2,25 @@ import { expect, test } from '@playwright/test'
 import { bouton, ouvrir, partie } from './outils.ts'
 
 test('sans réseau, le jeu s’ouvre quand même', async ({ page, context }) => {
-  await ouvrir(page, { guide: 99, fonte: 1234 })
+  await ouvrir(page, { pieces: 1234 })
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return r?.active?.state === 'activated' })
   await page.waitForTimeout(1200)
   await context.setOffline(true)
   await page.reload()
   await page.waitForFunction(() => window.fort)
-  expect((await partie(page)).fonte).toBeGreaterThanOrEqual(1234)
+  expect((await partie(page)).pieces).toBeGreaterThanOrEqual(1234)
   await page.goto('/#/heros/rato')
   await expect(page.locator('.heros-3d canvas')).toBeVisible()
   await expect(page.locator('.heros-3d > span')).toHaveCount(0, { timeout: 40_000 })
 })
 test('réglages : thème, export, import, effacer', async ({ page }) => {
-  await ouvrir(page, { guide: 99, medailles: 77 })
+  await ouvrir(page, { medailles: 77 })
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }) })
   await page.goto('/#/reglages')
   await page.getByRole('radio', { name: 'Clair' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'clair')
-  await page.getByRole('switch', { name: 'Sons' }).click()
+  await page.getByRole('switch', { name: 'Sons', exact: true }).click()
   const d = page.waitForEvent('download')
   await bouton(page, 'Exporter').click()
   const fichier = await (await d).path()
@@ -33,12 +33,12 @@ test('réglages : thème, export, import, effacer', async ({ page }) => {
   await expect.poll(async () => (await partie(page)).medailles).toBe(77)
   await page.reload(); await page.waitForFunction(() => window.fort)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'clair')
-  await expect(page.getByRole('switch', { name: 'Sons' })).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByRole('switch', { name: 'Sons', exact: true })).toHaveAttribute('aria-checked', 'false')
   expect((await partie(page)).medailles).toBe(77)
 })
 test('chaque adresse s’ouvre, sans erreur, et se ferme', async ({ page }) => {
-  const erreurs = await ouvrir(page, { guide: 99 })
-  for (const h of ['construire', 'batiment/1', 'chantiers', 'menu', 'batiments', 'plans', 'attaquer', 'equipe', 'coach', 'journal', 'succes', 'reglages']) {
+  const erreurs = await ouvrir(page)
+  for (const h of ['construire', 'batiment/1', 'batiment/5', 'batiment/6', 'reserve', 'marche', 'commandes', 'habitants', 'comptes', 'missions', 'chantiers', 'menu', 'batiments', 'piller', 'equipe', 'coach', 'journal', 'reglages']) {
     await page.goto(`/#/${h}`)
     await expect(page.getByRole('dialog'), h).toBeVisible()
     await bouton(page, 'Fermer').click()

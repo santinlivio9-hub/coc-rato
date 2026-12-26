@@ -1,9 +1,7 @@
-import { CanvasTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import { CanvasTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace } from 'three'
 import type { Bien } from '../catalogue/biens.ts'
-import type { TypeEquipier, TypeHeros } from '../catalogue/equipiers.ts'
 import { DROITE, HAUT } from './camera.ts'
-import { CARTE_LAMPES, LIRE_LAMPES, NEIGE, NUIT, TEINTE } from './formes.ts'
-import { COLONNES_BIENS, IMAGES, PLANCHE, rangImage, type Villageois } from './images.ts'
+import { COLONNES_BIENS, IMAGES, rangImage } from './images.ts'
 
 /** Un rectangle face caméra par instance. `a` : lieu et taille ; `b` : quatre nombres libres pour le dessin. */
 export class Panneaux {
@@ -44,32 +42,6 @@ const SOMMET = `attribute vec4 a, b, c; varying vec2 vUv; varying vec4 vB, vC; u
     gl_Position.z -= .0058; }`
 const axes = () => ({ uDroite: { value: DROITE }, uHaut: { value: HAUT } })
 
-const planches = new Map<string, Promise<Texture>>()
-/** Planche d'un personnage, chargée une fois et gardée. */
-export function planche(t: TypeEquipier | TypeHeros | Villageois): Promise<Texture> {
-  let p = planches.get(t)
-  if (!p) {
-    p = new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}planches/${t}.webp`).then((x) => { x.colorSpace = SRGBColorSpace; x.anisotropy = 1; x.generateMipmaps = true; return x })
-    p.catch(() => planches.delete(t))
-    planches.set(t, p)
-  }
-  return p
-}
-export const HAUT_PERSO = 1.62
-/** Tous les gens d'une même planche, en un dessin. b : colonne, ligne, éclat blanc, transparence ; c : teinte. La nuit les bleuit, les lampes les réchauffent. */
-export function fairePersonnages(image: Texture, max: number, colonnes: number): Panneaux {
-  const l = (HAUT_PERSO * PLANCHE.l) / PLANCHE.h
-  return new Panneaux(max, new ShaderMaterial({
-    uniforms: { ...axes(), uImage: { value: image }, uTeinte: TEINTE, uLampes: CARTE_LAMPES, uNuit: NUIT, uNeige: NEIGE }, transparent: true,
-    vertexShader: SOMMET.replace('uniform vec3', `varying vec3 vLampe; ${LIRE_LAMPES} uniform vec3`).replace('vC = c;', 'vC = c; vLampe = lampe(a.xz);'),
-    fragmentShader: `varying vec2 vUv; varying vec4 vB, vC; varying vec3 vLampe; uniform sampler2D uImage; uniform vec3 uTeinte;
-      void main(){ vec2 q = vec2((vB.x + clamp(vUv.x, .01, .99)) / ${colonnes}., 1. - (vB.y + 1. - clamp(vUv.y, .01, .99)) / ${PLANCHE.directions}.);
-        vec4 t = texture2D(uImage, q); if (t.a < .35) discard;
-        gl_FragColor = vec4(mix(t.rgb * vC.rgb * (uTeinte + vLampe * 1.1), vec3(1.), vB.z), t.a * vB.w);
-        #include <colorspace_fragment>
-      }`,
-  }), l, HAUT_PERSO, HAUT_PERSO / 2 - (PLANCHE.pied / PLANCHE.metres) * HAUT_PERSO)
-}
 
 /** Une bulle montre un bien, ou un petit signe. */
 export type Pastille = Bien | 'pieces' | 'chantier' | 'dodo' | 'vide' | 'monte' | 'coeur' | 'commande'

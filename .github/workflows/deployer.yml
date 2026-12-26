@@ -1,4 +1,4 @@
-# Vérifie, construit et publie sur GitHub Pages. Lancement à la main seulement, tant que Livio n'a pas dit oui à la mise en ligne.
+# Vérifie, construit et publie sur GitHub Pages. Lancement à la main, à la fin de chaque phase.
 name: Vérifier et publier
 on:
   workflow_dispatch:

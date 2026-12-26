@@ -97,14 +97,17 @@ function acheter(p: Partie): Partie | null {
 function lancer(p: Partie, a: Achat): Partie | null {
   for (const b of ['bois', 'fonte'] as const) { const m = a.cout[b] - enStock(p, b); if (m > 0) { if (p.pieces < a.cout.pieces + m * BIENS[b].valeur * E.COURS.achat) return null; p = si(p, acheterBien(p, b, m)) } }
   if (a.id) { const r = ameliorer(p, a.id); return r.ok ? r.partie : null }
-  let place = placeChezMoi(p, a.type, 13, 13)
-  if (!place) { for (const n of p.nature) if (p.parcelles.includes(parcelleDe(n.x, n.y))) p = si(p, degager(p, n.x, n.y)); place = placeChezMoi(p, a.type, 13, 13) }
-  if (!place) { p = agrandir(p); place = placeChezMoi(p, a.type, 13, 13) }
+  // Il prend du terrain plutôt que de tout serrer.
+  let place = placeChezMoi(p, a.type, 21, 21, true)
+  if (!place && prixParcelle(p) && prixParcelle(p) < p.pieces * 0.35) { p = agrandir(p); place = placeChezMoi(p, a.type, 21, 21, true) }
+  if (!place) place = placeChezMoi(p, a.type, 21, 21)
+  if (!place) { for (const n of p.nature) if (p.parcelles.includes(parcelleDe(n.x, n.y))) p = si(p, degager(p, n.x, n.y)); place = placeChezMoi(p, a.type, 21, 21) }
+  if (!place) { p = agrandir(p); place = placeChezMoi(p, a.type, 21, 21) }
   const r = place ? construire(p, a.type, ...place) : null
   return r?.ok ? r.partie : null
 }
 function agrandir(p: Partie): Partie {
-  for (let i = 0; i < 16; i++) if (!parcelleFermee(p, i)) { const r = acheterParcelle(p, i); if (r.ok) return r.partie }
+  for (let i = 0; i < E.PARCELLES ** 2; i++) if (!parcelleFermee(p, i)) { const r = acheterParcelle(p, i); if (r.ok) return r.partie }
   return p
 }
 /** Un peu de décor quand il manque du charme et que ça ne coûte presque rien, une parcelle quand on peut. */
@@ -113,7 +116,7 @@ function embellir(p: Partie): Partie {
   for (const t of MIENS) {
     const f = BATIMENTS[t]
     while (f.famille === 'decor' && !f.medailles && village(p).charme < village(p).charmeVoulu && compte(p, t) < permis(p, t) && f.cout[0]! < p.pieces * 0.05) {
-      const l = placeChezMoi(p, t, 2, 13), r = l && construire(p, t, ...l)
+      const l = placeChezMoi(p, t, 15, 21), r = l && construire(p, t, ...l)
       if (!r || !r.ok) break
       p = r.partie
     }

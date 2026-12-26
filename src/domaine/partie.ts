@@ -22,10 +22,10 @@ export function nouvellePartie(horloge: number, graine = 1): Partie {
   let id = 0
   const b = (type: TypeBatiment, x: number, y: number, reste = 0): Batiment => garni({ id: ++id, type, x, y, niveau: 1 }, 0, reste)
   // Les fermes démarrent garnies : il y a tout de suite quelque chose à récolter.
-  const batiments = [b('salle', 12, 12), b('maison', 9, 9), b('champ', 16, 8, 40), b('etable', 17, 12, 30), b('bar', 12, 17), b('boutique', 8, 12)]
+  const batiments = [b('salle', 19, 18), b('maison', 16, 15), b('champ', 23, 14, 40), b('etable', 25, 18, 30), b('bar', 19, 24), b('boutique', 14, 18)]
   const chemins: Partie['chemins'] = {}
   for (const c of contour(batiments[0]!)) chemins[c] = 1
-  for (const [x, y] of [[11, 11], [16, 11], [11, 16], [16, 16], [10, 11], [E.ROUTE, 7], [E.ROUTE, 8], [E.ROUTE, 9], [E.ROUTE, 10]] as const) chemins[y * E.TAILLE + x] = 1
+  for (const [x, y] of [[18, 17], [23, 17], [18, 22], [23, 22], [17, 17], [17, 19], [24, 19], [20, 23], [E.ROUTE, 14], [E.ROUTE, 15], [E.ROUTE, 16]] as const) chemins[y * E.TAILLE + x] = 1
   const p: Partie = {
     version: VERSION_PARTIE, nom: NOM_DEPART, t: 0, horloge, suivant: id + 1, naissance: graine, graine, pieces: E.DEPART.pieces, medailles: E.DEPART.medailles, stock: { ...E.DEPART.stock },
     batiments, chemins, parcelles: [...E.PARCELLES_DEPART], nature: semer(graine, batiments).filter((n) => !chemins[n.y * E.TAILLE + n.x]), repas: null, dernierPlat: null, quai: [], dormeurs: { liste: [], prochain: 60 },
