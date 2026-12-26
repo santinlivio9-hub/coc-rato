@@ -22,6 +22,7 @@ export const ETAPES: Etape[] = [
   { id: 'piller', qui: 'rato', dit: { ici: 'Piller : La Flemme a tout volé dans la vallée, on ira le reprendre. D’abord, un vestiaire et des volontaires.' }, bouton: 'Compris' },
   { id: 'fin', qui: 'livio', dit: { ici: 'Tu ne sais pas quoi faire ? La mission est toujours ici. À toi de jouer.' }, bouton: 'C’est parti' },
 ]
+export const DIT_ENTRER = 'Bien visé. Maintenant, entre.'
 export const DIT_FERMER = 'Ferme la fenêtre pour revenir au village.'
 /** Moins de missions que ça : on n'a pas encore vraiment commencé, le tutoriel se propose aussi aux parties d'avant. */
 export const MISSIONS_CONNU = 3

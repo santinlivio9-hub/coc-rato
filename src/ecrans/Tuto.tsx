@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import type { TypeBatiment } from '../catalogue/batiments.ts'
 import { BATIMENTS } from '../catalogue/batiments.ts'
-import { DIT_FERMER, ETAPES, type Etape } from '../catalogue/tuto.ts'
+import { DIT_ENTRER, DIT_FERMER, ETAPES, type Etape } from '../catalogue/tuto.ts'
 import { importer } from '../db/base.ts'
 import { etapeFaite, etapeTuto, suivreTuto } from '../domaine/tuto.ts'
 import type { Partie } from '../domaine/types.ts'
@@ -22,7 +22,7 @@ const guide = (n: string) => `[data-guide=${n}]`, repereDe = (n: string) => `dia
 function cibler(p: Partie, e: Etape, chemin: string, m: Mode): Cible {
   const d = e.dit, bat = (t: TypeBatiment) => p.batiments.find((b) => b.type === t), chez = (t: TypeBatiment) => chemin === `/batiment/${bat(t)?.id}`
   // Un bâtiment du terrain : on le touche, et s'il n'est que choisi, son bouton l'ouvre.
-  const entrer = (t: TypeBatiment): Cible => { const b = bat(t); return chemin !== '/' ? { sel: repereDe('fermer'), dit: DIT_FERMER } : m.m === 'libre' && b && m.choisi === b.id ? { sel: repereDe('entrer'), dit: d.ici } : { sol: t, dit: d.ici } }
+  const entrer = (t: TypeBatiment): Cible => { const b = bat(t); return chemin !== '/' ? { sel: repereDe('fermer'), dit: DIT_FERMER } : m.m === 'libre' && b && m.choisi === b.id ? { sel: repereDe('entrer'), dit: DIT_ENTRER } : { sol: t, dit: d.ici } }
   if (e.id === 'fabriquer' && chez('bar')) {
     const f = bat('bar')!.file ?? []
     return !f.length ? { sel: repereDe('fabriquer'), dit: d.lancer! } : f.some((x) => x.fin <= p.t) ? { sel: repereDe('ramasser'), dit: d.ramasser! } : { sel: repereDe('finir'), dit: d.finir! }

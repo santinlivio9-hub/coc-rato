@@ -2,17 +2,19 @@ import { expect, test } from '@playwright/test'
 import { bouton, ouvrir, partie } from './outils.ts'
 
 test('sans réseau, le jeu s’ouvre quand même', async ({ page, context }) => {
+  test.setTimeout(180_000)
   await ouvrir(page, { pieces: 1234 })
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return r?.active?.state === 'activated' })
-  await page.waitForTimeout(1200)
+  // Les vêtements en 3D se mettent de côté vingt secondes après l'ouverture : avant, sans réseau, on ne voit qu'un portrait.
+  const manque = () => page.evaluate(async () => { const l = await (await fetch('/garde.json')).json() as string[], k = (await caches.keys()).find((e) => e.startsWith('rato-fort-garde-')); return k ? l.length - (await (await caches.open(k)).keys()).length : l.length })
+  await expect.poll(manque, { timeout: 90_000, intervals: [2000] }).toBeLessThanOrEqual(0)
   await context.setOffline(true)
   await page.reload()
   await page.waitForFunction(() => window.fort)
   expect((await partie(page)).pieces).toBeGreaterThanOrEqual(1234)
   await page.goto('/#/heros/rato')
-  await expect(page.locator('.heros-3d canvas')).toBeVisible({ timeout: 40_000 })
-  await expect(page.locator('.heros-3d > span')).toHaveCount(0, { timeout: 40_000 })
+  await expect(page.locator('.heros-3d [data-pret=true]')).toBeVisible({ timeout: 40_000 })
 })
 test('réglages : thème, export, import, effacer', async ({ page }) => {
   await ouvrir(page, { medailles: 77 })
