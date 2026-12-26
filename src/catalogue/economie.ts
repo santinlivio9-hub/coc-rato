@@ -1,43 +1,113 @@
+import type { Bien } from './biens.ts'
+
 /** Valeurs communes de l'économie. Une case par niveau, de 1 à 6. Tout réglage se fait ici. */
 export const NIVEAU_MAX = 6
-export type Ressource = 'fonte' | 'proteines'
-
-export const DEPART = { fonte: 750, proteines: 750, medailles: 20 }
 export const TAILLE = 28
 
-export const COUT_BASE = [150, 600, 2_500, 9_000, 28_000, 75_000]
-/** En secondes. */
-export const DUREE_BASE = [10, 5 * 60, 45 * 60, 3 * 3600, 8 * 3600, 20 * 3600]
-export const PRODUCTION = [200, 400, 800, 1_500, 2_600, 4_000]
-export const COUT_SALLE = [0, 1_000, 5_000, 22_000, 75_000, 200_000]
-export const DUREE_SALLE = [0, 5 * 60, 3600, 5 * 3600, 14 * 3600, 30 * 3600]
-/** Prix pour amener un mur à ce niveau. La pose, au niveau 1, est gratuite : seul le nombre limite. */
-export const COUT_MUR = [0, 30, 120, 450, 1_400, 3_700]
-export const COUT_PIEGE = [0, 0, 400, 900, 1_800, 3_000]
+export const DEPART = { pieces: 400, medailles: 20, stock: { lait: 10, bois: 40 } as Partial<Record<Bien, number>> }
 
-/** Un producteur se remplit en 10 h, puis s'arrête. */
-export const HEURES_PLEIN = 10
+/** Prix d'un bâtiment moyen, en pièces, puis en bois et en fonte. Chaque fiche le multiplie. */
+export const COUT_BASE = [120, 800, 3_200, 9_500, 21_000, 40_000]
+export const BOIS_BASE = [12, 40, 110, 260, 520, 900]
+export const FONTE_BASE = [0, 12, 50, 140, 320, 600]
+/** En secondes. */
+export const DUREE_BASE = [10, 5 * 60, 45 * 60, 3 * 3600, 8 * 3600, 18 * 3600]
+export const COUT_SALLE = [0, 1_500, 9_000, 38_000, 110_000, 260_000]
+export const BOIS_SALLE = [0, 60, 220, 600, 1_200, 2_200]
+export const FONTE_SALLE = [0, 0, 100, 350, 900, 1_800]
+export const DUREE_SALLE = [0, 5 * 60, 3600, 5 * 3600, 12 * 3600, 24 * 3600]
+/** Ce qu'il faut réunir avant d'agrandir la Grande Salle : des habitants et des commandes livrées. */
+export const BESOIN_HABITANTS = [0, 8, 16, 28, 44, 64]
+export const BESOIN_COMMANDES = [0, 2, 10, 24, 45, 75]
 export const OUVRIERS = [2, 2, 3, 3, 4, 4]
 
-/** La Grande Salle garde de quoi payer n'importe quel achat de son niveau, dépôts ou pas (testé). Les dépôts s'ajoutent. */
-export const RESERVE_SALLE = [2_000, 7_000, 27_000, 90_000, 240_000, 240_000]
-export const RESERVE_DEPOT = [1_500, 4_000, 12_000, 30_000, 70_000, 130_000]
+/** Producteurs et ateliers vont plus vite à chaque niveau. */
+export const ELAN = [1, 1.6, 2.5, 3.8, 5.6, 8]
+/** Un producteur se remplit en 8 h, puis s'arrête. */
+export const HEURES_PLEIN = 8
+/** Les ateliers fabriquent tant de pièces de valeur par heure : un sac de frappe prend plus longtemps qu'un shaker. */
+export const RYTHME_ATELIER = [3_000, 3_600, 4_500, 6_000, 9_000, 13_000]
+export const PLACES_ATELIER = [2, 3, 3, 4, 4, 5]
+export const FOURNEE = [20, 30, 45, 60, 80, 110]
 
-/** Places dans l'équipe : le vestiaire le plus haut compte sur la première ligne, le suivant sur la deuxième, etc. */
+/** Ce que le village garde de chaque bien. Les réserves s'ajoutent, chacune pour sa famille. */
+export const RESERVE_SALLE = [300, 700, 1_300, 2_200, 3_600, 5_500]
+export const RESERVE_DEPOT = [400, 800, 1_500, 2_600, 4_200, 6_500]
+
+/** Boutique : rayons, pièces encaissées par heure et par rayon, et heures de vente dans un rayon plein. */
+export const RAYONS = [2, 3, 3, 4, 4, 5]
+export const DEBIT = [240, 400, 650, 1_000, 1_500, 2_200]
+export const HEURES_RAYON = 6
+export const PRIX = [
+  { nom: 'Soldé', prix: 0.8, elan: 1.6 },
+  { nom: 'Normal', prix: 1, elan: 1 },
+  { nom: 'Cher', prix: 1.25, elan: 0.55 },
+] as const
+
+/** Quai : commandes en attente, valeur moyenne d'une commande, et ce qu'elle rapporte en plus. */
+export const PLACES_QUAI = [3, 3, 4, 4, 5, 6]
+export const VALEUR_COMMANDE = [80, 260, 700, 1_700, 3_600, 7_000]
+export const PRIME = 1.5
+export const RETOUR = { livree: 3 * 60, refusee: 10 * 60 }
+
+/** Marché : on y vend tout, tout de suite, sous le prix. On y achète les matières au double. */
+export const COURS = { bas: 0.55, haut: 0.85, achat: 2 }
+
+/** Habitants par maison. Livio et Rato logent à la Grande Salle. */
+export const HABITANTS = [4, 5, 8, 10, 13, 16]
+export const HABITANTS_SALLE = 2
+/** Bonheur, sur 100 : le départ, puis ce que chaque chose peut ajouter au plus. */
+export const BONHEUR = { depart: 30, charme: 30, services: 30, repas: 20, /** Le même plat deux fois de suite plaît moins. */ repete: 12, /** Charme attendu par habitant. */ parHabitant: 1.2 }
+export const SERVICE = [4, 6, 8]
+export const HEURES_REPAS = 8
+/** Vitesse du village selon le bonheur : de 0,8 à 1,2. */
+export const HUMEUR = { bas: 0.8, haut: 1.2 }
+/** Clients de la boutique selon le charme : de 0,8 à 1,2. */
+export const AFFLUENCE = { bas: 0.8, haut: 1.2 }
+/** Vitesse gardée quand presque personne ne travaille. */
+export const MAIN_MIN = 0.25
+/** Un bâtiment relié à la Grande Salle par un chemin va plus vite. */
+export const RELIE = 0.1
+/** Chaque trophée posé au village accélère quelque chose. */
+export const TROPHEE = 0.05
+
+/** Terrain : 16 parcelles de 7 cases, les quatre du milieu au départ. */
+export const PARCELLE = 7
+export const PARCELLES = 4
+export const PARCELLES_DEPART = [5, 6, 9, 10]
+export const PRIX_PARCELLE = [200, 600, 1_800, 4_000, 8_000, 13_000, 22_000, 32_000, 46_000, 62_000, 85_000, 120_000]
+export const PARCELLES_MAX = [6, 8, 10, 12, 14, 16]
+export type TypeNature = 'arbre' | 'sapin' | 'souche' | 'rocher' | 'cartons'
+export const NATURE: Record<TypeNature, { nom: string; cout: number; gain: Partial<Record<Bien, number>>; pieces?: number; charme: number; verbe: string }> = {
+  arbre: { nom: 'Arbre', cout: 10, gain: { bois: 10 }, charme: 0.5, verbe: 'Couper' },
+  sapin: { nom: 'Sapin', cout: 10, gain: { bois: 12 }, charme: 0.5, verbe: 'Couper' },
+  souche: { nom: 'Souche', cout: 5, gain: { bois: 6 }, charme: 0, verbe: 'Arracher' },
+  rocher: { nom: 'Rocher', cout: 20, gain: { fonte: 8 }, charme: 0, verbe: 'Casser' },
+  cartons: { nom: 'Cartons oubliés', cout: 0, gain: {}, pieces: 40, charme: 0, verbe: 'Ouvrir' },
+}
+export type Revetement = 1 | 2 | 3
+export const REVETEMENTS: Record<Revetement, { nom: string; cout: number; charme: number }> = {
+  1: { nom: 'Terre', cout: 0, charme: 0 }, 2: { nom: 'Pavés', cout: 8, charme: 0.1 }, 3: { nom: 'Piste', cout: 25, charme: 0.25 },
+}
+
+/** Flemmards venus dormir au village : on les réveille d'un doigt, ils laissent la monnaie tombée de leurs poches. */
+export const DORMEURS = { max: 3, attente: [90 * 60, 4 * 3600] as const, pieces: [30, 90, 240, 600, 1_300, 2_500] }
+
+/** Places dans l'équipe : le vestiaire le plus haut compte sur la première ligne, le suivant sur la deuxième. */
 export const PLACES_VESTIAIRE = [
-  [20, 25, 25, 26, 28, 30],
-  [6, 10, 15, 24, 26, 30],
-  [4, 8, 12, 16, 21, 30],
+  [20, 28, 36, 46, 52, 60],
+  [6, 10, 16, 24, 26, 30],
 ]
 
 /** Médailles pour finir un chantier : une par tranche de 20 min entamée. */
 export const MINUTES_PAR_MEDAILLE = 20
 export const MEDAILLES_VICTOIRE_DU_JOUR = 3
-
 /** Un héros battu se repose 10 min. */
 export const REPOS_HEROS = 10 * 60
 
-/** Butin d'un raid libre, par niveau de Grande Salle, si tout est pris. */
-export const BUTIN = [600, 1_700, 6_000, 17_000, 42_000, 70_000]
-
-export const FLEMME = { joursDeCalme: 3, parJour: 2, perteMax: 0.1, /** Absence minimale, en heures, pour une attaque. */ absence: 4 }
+/** Pillage : pièces d'un village à piller, nombre de caisses, et valeur de chaque caisse, selon la Grande Salle. */
+export const BUTIN = [260, 900, 3_000, 8_000, 17_000, 30_000]
+export const CAISSES = [3, 4, 5, 6, 8, 10]
+export const VALEUR_CAISSE = [40, 120, 320, 750, 1_300, 2_000]
+/** Un village voisin refait ses réserves en 10 h. */
+export const HEURES_VOISIN = 10

@@ -1,4 +1,4 @@
-import { DEBLOQUE, EQUIPIERS, AIDES_MAX, HEROS, TYPES_HEROS, type TypeEquipier, type TypeFlemme } from '../../catalogue/equipiers.ts'
+import { DEBLOQUE, EQUIPIERS, AIDES_MAX, HEROS, TYPES_HEROS, type TypeEquipier } from '../../catalogue/equipiers.ts'
 import { PLACES_VESTIAIRE } from '../../catalogue/economie.ts'
 import { BATIMENTS } from '../../catalogue/batiments.ts'
 import type { Attaquant } from './types.ts'
@@ -6,11 +6,11 @@ import type { Attaquant } from './types.ts'
 /** Équipe équilibrée, en parts de places, selon la Grande Salle. Sert au joueur automatique et au bouton « Équipe conseillée ». */
 export const CONSEIL: Partial<Record<TypeEquipier, number>>[] = [
   { debutant: 0.65, basketteur: 0.35 },
-  { debutant: 0.5, basketteur: 0.3, ouvrier: 0.2 },
-  { haltero: 0.38, boxeur: 0.15, ouvrier: 0.15, basketteur: 0.32 },
-  { haltero: 0.3, sorcier: 0.32, ouvrier: 0.12, boxeur: 0.12, basketteur: 0.14 },
-  { haltero: 0.27, sorcier: 0.32, ange: 0.08, ouvrier: 0.11, boxeur: 0.12, basketteur: 0.1 },
-  { haltero: 0.28, sorcier: 0.32, ange: 0.13, ouvrier: 0.09, boxeur: 0.1, basketteur: 0.08 },
+  { debutant: 0.5, basketteur: 0.35, coureur: 0.15 },
+  { haltero: 0.42, boxeur: 0.2, ouvrier: 0.08, basketteur: 0.3 },
+  { haltero: 0.3, sorcier: 0.32, ouvrier: 0.08, boxeur: 0.14, basketteur: 0.16 },
+  { haltero: 0.27, sorcier: 0.32, ange: 0.08, ouvrier: 0.07, boxeur: 0.14, basketteur: 0.12 },
+  { haltero: 0.28, sorcier: 0.32, ange: 0.13, ouvrier: 0.06, boxeur: 0.12, basketteur: 0.09 },
 ]
 export const placesDe = (salle: number): number => Array.from({ length: BATIMENTS.vestiaire.nombre[salle - 1]! }, (_, i) => PLACES_VESTIAIRE[i]![salle - 1]!).reduce((a, b) => a + b, 0)
 
@@ -34,10 +34,4 @@ export function attaquantType(salle: number): Attaquant {
     heros: TYPES_HEROS.filter((h) => salle >= HEROS[h].salle).map((type) => ({ type, niveau })),
     aides: { shaker: Math.ceil(AIDES_MAX[salle - 1]! / 2), musique: salle >= 3 ? Math.floor(AIDES_MAX[salle - 1]! / 2) : 0 },
   }
-}
-/** Troupe de La Flemme qui vient tester une base. */
-export function troupeFlemme(salle: number): Attaquant {
-  const total = Math.round(placesDe(salle) * 0.9), canape = salle < 3 ? Math.min(1, salle - 1) : Math.floor((total * 0.5) / 5), reste = total - canape * 5, reveil = Math.floor(reste * 0.3)
-  const l: [TypeFlemme, number][] = [['canape', canape], ['couette', reste - reveil], ['reveil', reveil]]
-  return { troupes: l.filter(([, n]) => n > 0).map(([type, nombre]) => ({ type, niveau: Math.max(1, salle - 1), nombre })), heros: [], aides: {} }
 }

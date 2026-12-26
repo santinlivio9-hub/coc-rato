@@ -1,132 +1,106 @@
 import { describe, expect, test } from 'vitest'
-import { BATIMENTS, TYPES } from '../catalogue/batiments.ts'
-import { DUREE_BASE, PRODUCTION, RESERVE_SALLE } from '../catalogue/economie.ts'
-import { ligne, raccords, rangee } from './grille.ts'
-import { relire } from './migrations.ts'
+import { BATIMENTS, estPlein, MIENS, TYPES } from '../catalogue/batiments.ts'
+import { BIENS, PRODUITS, RECETTES, TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
+import * as E from '../catalogue/economie.ts'
+import { avec, de, depart, H, ok, raison, riche } from './essais/outils.ts'
+import { ligne } from './grille.ts'
 import * as P from './partie.ts'
-import type { Partie, Resultat } from './types.ts'
+import { biensPossibles } from './commerce.ts'
+import { capacite, enStock, village } from './village.ts'
 
-const ok = (r: Resultat): Partie => { if (!r.ok) throw new Error(r.raison); return r.partie }
-const H = 3_600_000
-const depart = () => P.nouvellePartie(1_000_000)
-const monter = (p: Partie, niveau: number): Partie => ({ ...p, batiments: p.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau } : b)), fonte: 1e6, proteines: 1e6 })
-const fonderie = (p: Partie) => p.batiments.find((b) => b.type === 'fonderie')!
-
-describe('temps', () => {
-  test('la production avance appli fermée et s’arrête au bout de 10 h', () => {
-    const p = depart(), q = P.mettreAJour(p, p.horloge + 2 * H)
-    expect(P.contenu(fonderie(q), q.t)).toBeCloseTo(120 + 2 * PRODUCTION[0]!, 3)
-    const r = P.mettreAJour(p, p.horloge + 500 * H)
-    expect(P.contenu(fonderie(r), r.t)).toBe(PRODUCTION[0]! * 10)
+describe('catalogue', () => {
+  test('tarifs complets, croissants, et toujours payables avec la place de la Grande Salle seule', () => {
+    for (const t of MIENS) {
+      const f = BATIMENTS[t]
+      for (const l of [f.bois, f.fonte, f.duree]) expect(l.length, t).toBe(f.cout.length)
+      if (f.medailles || f.famille === 'trophee') continue
+      f.cout.forEach((n, i) => { if (i && t !== 'salle') expect(n, `${t} ${i + 1}`).toBeGreaterThan(f.cout[i - 1]!) })
+      // Le niveau n s'achète au plus tôt à la Grande Salle n (n − 1 pour elle-même).
+      f.cout.forEach((_, i) => { const s = Math.max(0, t === 'salle' ? i - 1 : f.famille === 'service' ? f.nombre.findIndex((n) => n > 0) + i : i); expect(Math.max(f.bois[i]!, f.fonte[i]!), `${t} ${i + 1}`).toBeLessThanOrEqual(E.RESERVE_SALLE[Math.min(5, s)]!) })
+      expect(f.nombre).toEqual([...f.nombre].sort((a, b) => a - b))
+    }
+    for (const t of TYPES) expect(BATIMENTS[t].pv.length, t).toBeGreaterThan(0)
   })
-  test('une horloge qui recule ne donne rien et ne prend rien, puis tout repart', () => {
-    const p = P.mettreAJour(depart(), 1_000_000 + 3 * H), q = P.mettreAJour(p, p.horloge - 50 * H)
-    expect(q.t).toBe(p.t)
-    expect({ ...q, horloge: 0 }).toEqual({ ...p, horloge: 0 })
-    const r = P.mettreAJour(q, q.horloge + H)
-    expect(r.t - p.t).toBeCloseTo(3600, 6)
+  test('fabriquer rapporte toujours plus que vendre brut, et chaque bien se produit', () => {
+    for (const r of PRODUITS) expect(BIENS[r].valeur, r).toBeGreaterThan(1.25 * (Object.entries(RECETTES[r].pour) as [Bien, number][]).reduce((s, [b, n]) => s + BIENS[b].valeur * n, 0))
+    let p = riche(6)
+    for (const t of MIENS) if (estPlein(t) && t !== 'salle' && t !== 'maison') p = avec(p, t, BATIMENTS[t].cout.length)
+    expect(biensPossibles(p).sort()).toEqual([...TOUS_BIENS].sort())
   })
-  test('avancer d’un coup ou par étapes donne la même partie', () => {
-    let a = ok(P.ameliorer({ ...depart(), batiments: depart().batiments.map((b) => (b.type === 'salle' ? { ...b, niveau: 2 } : b)) }, 2)), b = a
-    a = P.mettreAJour(a, a.horloge + 5 * H)
-    for (let i = 1; i <= 50; i++) b = P.mettreAJour(b, 1_000_000 + (i * 5 * H) / 50)
-    expect(fonderie(a).niveau).toBe(2)
-    expect(P.contenu(fonderie(b), b.t)).toBeCloseTo(P.contenu(fonderie(a), a.t), 3)
+  test('la Grande Salle demande ce que le niveau d’avant permet', () => {
+    for (let n = 1; n < 6; n++) expect(E.BESOIN_HABITANTS[n]!, `niveau ${n + 1}`).toBeLessThanOrEqual(E.HABITANTS_SALLE + BATIMENTS.maison.nombre[n - 1]! * E.HABITANTS[n - 1]!)
   })
 })
-
 describe('chantiers', () => {
-  test('construire paie, occupe un ouvrier et finit à l’heure', () => {
-    let p = ok(P.construire(depart(), 'disques', 5, 5))
-    expect(p.fonte).toBe(750 - 150)
-    expect(P.ouvriersLibres(p)).toBe(1)
-    expect(p.batiments.at(-1)!.niveau).toBe(0)
-    p = P.mettreAJour(p, p.horloge + DUREE_BASE[0]! * 800)
-    expect(p.batiments.at(-1)).toMatchObject({ niveau: 1 })
-    expect(P.ouvriersLibres(p)).toBe(2)
+  test('bâtir paie, occupe un ouvrier, efface le chemin dessous et finit à l’heure', () => {
+    const p = riche(1), x = 18, y = 16
+    const q = ok(P.construire({ ...p, chemins: { ...p.chemins, [y * E.TAILLE + x]: 2 } }, 'scierie', x, y)), f = BATIMENTS.scierie
+    expect(p.pieces - q.pieces).toBe(f.cout[0]); expect(enStock(p, 'bois') - enStock(q, 'bois')).toBe(f.bois[0])
+    expect(P.ouvriersLibres(q)).toBe(P.ouvriers(q) - 1)
+    expect(q.chemins[y * E.TAILLE + x]).toBeUndefined()
+    const r = P.mettreAJour(q, q.horloge + f.duree[0]! * 1000)
+    expect(de(r, 'scierie')).toMatchObject({ niveau: 1, plein: { reste: 0 } })
+    expect(de(r, 'scierie').chantier).toBeUndefined()
   })
-  test('refus : place prise, trop de bâtiments, ouvriers, prix, Grande Salle', () => {
+  test('refus clairs : place, terrain, nombre, ouvriers, moyens', () => {
     const p = depart()
-    expect(P.construire(p, 'disques', 12, 12)).toMatchObject({ ok: false, raison: 'La place est prise.' })
-    expect(P.construire(p, 'disques', 27, 5).ok).toBe(false)
-    expect(P.construire(p, 'elastiques', 5, 5)).toMatchObject({ raison: 'Il faut la Grande Salle 2.' })
-    expect(P.construire(p, 'bar', 5, 5)).toMatchObject({ raison: 'Il faut la Grande Salle 2.' })
-    expect(P.construire({ ...p, fonte: 10 }, 'disques', 5, 5).ok).toBe(false)
-    expect(P.ameliorer(p, 2)).toMatchObject({ raison: 'Il faut la Grande Salle 2.' })
-    const q = ok(P.construire(ok(P.construire(p, 'disques', 5, 5)), 'depot', 20, 20))
-    expect(P.construire(q, 'frigo', 1, 1)).toMatchObject({ raison: 'Tous les ouvriers sont occupés.' })
+    expect(raison(P.construire(p, 'scierie', 12, 12))).toMatch(/place/)
+    expect(raison(P.construire(p, 'scierie', 0, 0))).toMatch(/parcelle/)
+    expect(raison(P.construire(p, 'forge', 18, 16))).toMatch(/Grande Salle 3/)
+    expect(raison(P.construire({ ...p, nature: [{ x: 18, y: 17, g: 'arbre' }] }, 'scierie', 18, 16))).toMatch(/dégager/)
+    expect(raison(P.construire({ ...p, pieces: 5, stock: {}, nature: [] }, 'scierie', 18, 16))).toMatch(/Il manque \d+ pièces et \d+ bois/)
+    expect(raison(P.construire(p, 'canapedor', 18, 16))).toMatch(/gagne/)
+    let q = riche(1); for (const [x, y] of [[1, 1], [5, 1]] as const) q = ok(P.construire(q, 'champ', x, y).ok ? P.construire(q, 'champ', x, y) : P.construire(q, 'maison', x, y))
+    expect(raison(P.construire(q, 'scierie', 20, 20))).toMatch(/ouvriers/)
   })
-  test('finir avec des médailles', () => {
-    const p = ok(P.construire(depart(), 'disques', 5, 5)), q = ok(P.terminer(p, p.batiments.at(-1)!.id))
-    expect(q.medailles).toBe(19)
-    expect(q.batiments.at(-1)!.niveau).toBe(1)
+  test('améliorer attend la Grande Salle, qui attend des habitants et des commandes ; finir coûte des médailles', () => {
+    let p = riche(1)
+    expect(raison(P.ameliorer(p, de(p, 'champ').id))).toMatch(/Grande Salle 2/)
+    expect(raison(P.ameliorer(p, de(p, 'salle').id))).toMatch(/Habitants/)
+    p = { ...avec(p, 'maison'), compteurs: { ...p.compteurs, commandes: 9 } }
+    p = ok(P.ameliorer(p, de(p, 'salle').id))
+    const m = p.medailles; p = ok(P.terminer(p, de(p, 'salle').id))
+    expect(de(p, 'salle').niveau).toBe(2); expect(p.medailles).toBe(m - P.medaillesPour(E.DUREE_SALLE[1]!))
   })
-})
-
-test('la réserve contient toujours le prix du prochain achat, même sans dépôt', () => {
-  for (let s = 1; s <= 6; s++) for (const t of TYPES) {
-    const f = BATIMENTS[t]
-    if (f.paie === 'medailles') continue
-    const max = t === 'salle' ? Math.min(6, s + 1) : Math.min(s, f.cout.length)
-    expect(f.cout[max - 1], `${t} à la Grande Salle ${s}`).toBeLessThanOrEqual(RESERVE_SALLE[s - 1]!)
-  }
-})
-test('récolter ne dépasse pas la réserve et laisse le reste', () => {
-  const p = { ...depart(), fonte: RESERVE_SALLE[0]! - 50 }, r = P.recolter(p)
-  expect(r.fonte).toBe(50)
-  expect(P.contenu(fonderie(r.partie), r.partie.t)).toBe(70)
-  expect(r.proteines).toBe(120)
-})
-test('places de l’équipe : le barème de la Grande Salle', () => {
-  const total = [20, 25, 40, 50, 75, 90]
-  for (let s = 1; s <= 6; s++) {
-    const v = Array.from({ length: BATIMENTS.vestiaire.nombre[s - 1]! }, (_, i) => ({ id: 90 + i, type: 'vestiaire' as const, x: 0, y: 0, niveau: s }))
-    expect(P.places({ ...depart(), batiments: [...depart().batiments.filter((b) => b.type !== 'vestiaire'), ...v] })).toBe(total[s - 1])
-  }
-})
-test('équipe : entraîner, renvoyer, reformer', () => {
-  let p: Partie = { ...depart(), equipe: {}, modele: {} }
-  p = ok(P.entrainer(p, 'debutant', 99))
-  expect(p.equipe.debutant).toBe(20)
-  expect(p.proteines).toBe(750 - 200)
-  expect(P.entrainer(p, 'basketteur').ok).toBe(false)
-  expect(ok(P.renvoyer(p, 'debutant', 5)).proteines).toBe(600)
-  expect(ok(P.reformer({ ...p, equipe: {} })).equipe.debutant).toBe(20)
-  expect(P.entrainer(p, 'ange').ok).toBe(false)
-})
-
-describe('murs et aménagement', () => {
-  test('tracé en équerre, sans trou', () => {
-    const l = ligne(2, 3, 6, 5)
-    expect(l).toHaveLength(7)
-    for (let i = 1; i < l.length; i++) expect(Math.abs(l[i]![0] - l[i - 1]![0]) + Math.abs(l[i]![1] - l[i - 1]![1])).toBe(1)
-    expect(l.at(-1)).toEqual([6, 5])
+  test('les services s’ouvrent niveau par niveau et peuvent tous finir', () => {
+    for (const t of ['fontaine', 'sauna', 'kiosque', 'parc'] as const) {
+      const max = [1, 2, 3, 4, 5, 6].map((s) => P.niveauMax(riche(s), { id: 0, type: t, x: 0, y: 0, niveau: 1 }))
+      expect(max[5], t).toBe(3)
+    }
   })
-  test('une rangée se pose et s’améliore d’un coup, dans la limite permise', () => {
-    let p = ok(P.construireMurs(monter(depart(), 2), ligne(1, 1, 25, 1)))
-    expect(P.compte(p, 'mur')).toBe(20)
-    const m = p.batiments.filter((b) => b.type === 'mur')
-    expect(rangee(p.batiments, m[4]!.id)).toHaveLength(20)
-    p = ok(P.ameliorerMurs(p, m.map((b) => b.id)))
-    expect(1e6 - p.fonte).toBe(20 * 30)
-    expect(raccords([{ type: 'mur', x: 1, y: 1 }, { type: 'mur', x: 2, y: 1 }, { type: 'mur', x: 1, y: 2 }])).toEqual([3, 0, 0])
-  })
-  test('déplacer refuse un chevauchement, un plan se garde et se reprend', () => {
-    const p = depart()
-    expect(P.deplacer(p, [{ id: 2, x: 12, y: 12 }]).ok).toBe(false)
-    const g = P.garderPlan(p, 0, 'Plan 1'), q = ok(P.deplacer(g, [{ id: 2, x: 1, y: 1 }, { id: 3, x: 8, y: 11 }]))
-    expect(ok(P.deplacer(q, P.placesDuPlan(q, 0)!)).batiments).toEqual(p.batiments)
-    const plus = ok(P.construire(q, 'disques', 9, 12 + 4))
-    expect(P.placementValable(plus, P.placesDuPlan(plus, 0)!)).toBe(true)
+  test('un décor se retire et rend la moitié', () => {
+    let p = riche(1); p = ok(P.construire(p, 'fleurs', 1, 1))
+    const q = ok(P.enlever(p, de(p, 'fleurs').id))
+    expect(q.pieces - p.pieces).toBe(15); expect(raison(P.enlever(p, de(p, 'bar').id))).toMatch(/décors/)
   })
 })
-
-describe('sauvegarde', () => {
-  test('relit une partie, migre l’ancienne version, refuse le reste', () => {
-    const p = depart()
-    expect(relire(JSON.parse(JSON.stringify(p)))).toEqual(p)
-    const { medailles: _m, plans: _p, ...vieille } = p
-    expect(relire({ ...vieille, version: 0 })).toMatchObject({ version: P.VERSION_PARTIE, medailles: 20, plans: [null, null, null] })
-    for (const faux of [null, 3, {}, { ...p, version: 99 }, { ...p, fonte: -1 }, { ...p, fonte: 'x' }, { ...p, batiments: [] }, { ...p, batiments: [...p.batiments, { ...p.batiments[1]!, id: 77 }] }, { ...p, equipe: { debutant: 'a' } }]) expect(relire(faux)).toBeNull()
-  })
+test('déplacer : jamais l’un sur l’autre, ni hors de chez soi ; deux bâtiments peuvent échanger leur place', () => {
+  const p = riche(1), a = de(p, 'etable'), b = de(p, 'boutique')
+  expect(P.deplacer(p, [{ id: a.id, x: b.x, y: b.y }]).ok).toBe(false)
+  expect(P.deplacer(depart(), [{ id: a.id, x: 0, y: 0 }]).ok).toBe(false)
+  const q = ok(P.deplacer(p, [{ id: a.id, x: b.x, y: b.y }, { id: b.id, x: a.x, y: a.y }]))
+  expect(de(q, 'etable')).toMatchObject({ x: b.x, y: b.y })
+})
+test('flemmards : trois au plus, une récompense pour chacun, jamais sur un bâtiment', () => {
+  const p = P.mettreAJour(depart(), depart().horloge + 60 * H)
+  expect(p.dormeurs.liste).toHaveLength(E.DORMEURS.max)
+  const o = new Set(p.batiments.flatMap((b) => Array.from({ length: BATIMENTS[b.type].taille ** 2 }, (_, i) => `${b.x + (i % BATIMENTS[b.type].taille)},${b.y + Math.floor(i / BATIMENTS[b.type].taille)}`)))
+  for (const d of p.dormeurs.liste) expect(o.has(`${d.x},${d.y}`)).toBe(false)
+  const q = ok(P.reveiller(p, p.dormeurs.liste[0]!.id))
+  expect(q.pieces - p.pieces).toBe(P.gainReveil(p)); expect(q.dormeurs.liste).toHaveLength(2)
+})
+test('habitants et bonheur : tout se lit dans ce qui est posé', () => {
+  const p = depart(), v = village(p)
+  expect(v.habitants).toBe(E.HABITANTS_SALLE + E.HABITANTS[0]!)
+  expect(v.relies.size).toBe(p.batiments.length)
+  expect(village({ ...p, chemins: {} }).relies.size).toBe(1)
+  expect(village(avec(p, 'maison')).habitants).toBe(v.habitants + 4)
+  expect(village(avec(riche(2), 'fontaine')).bonheur).toBeGreaterThan(village(riche(2)).bonheur)
+  let q = riche(1); for (let i = 0; i < 3; i++) q = avec(q, 'cuisine')
+  expect(village(q).main).toBeLessThan(1)
+  expect(capacite(avec(p, 'frigo'), 'lait') - capacite(p, 'lait')).toBe(E.RESERVE_DEPOT[0]); expect(capacite(avec(p, 'frigo'), 'bois')).toBe(capacite(p, 'bois'))
+})
+test('un tracé suit le doigt en équerre', () => {
+  expect(ligne(2, 2, 5, 3)).toEqual([[2, 2], [3, 2], [4, 2], [5, 2], [5, 3]])
+  expect(ligne(4, 4, 4, 4)).toEqual([[4, 4]])
 })

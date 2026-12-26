@@ -14,6 +14,8 @@ export class BaseFort extends Dexie {
     super(nom)
     // Ne jamais modifier une version publiée : en ajouter une.
     this.version(1).stores({ parties: 'id', combats: '++id, quand' })
+    // Le village : les anciens combats, avec leurs murs et leur butin d'alors, ne se lisent plus.
+    this.version(2).stores({}).upgrade((t) => t.table<Rapport>('combats').filter((r) => typeof r.bilan?.butin?.pieces !== 'number').delete())
   }
 }
 export const db = new BaseFort()

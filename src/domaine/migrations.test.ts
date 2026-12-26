@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest'
+import v1 from './essais/partie-v1.json' with { type: 'json' }
+import { avec, depart, H, riche } from './essais/outils.ts'
+import { relire } from './migrations.ts'
+import { mettreAJour, placementValable, VERSION_PARTIE } from './partie.ts'
+import { niveauSalle } from './village.ts'
+
+const copie = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+test('relit une partie telle quelle, au début comme après des heures de jeu', () => {
+  for (const p of [depart(), mettreAJour(avec(avec(riche(3), 'quai', 3), 'cuisine', 2), depart().horloge + 30 * H)]) expect(relire(copie(p))).toEqual(p)
+})
+test('une base fortifiée de la version 1 devient un village, sans perdre ses niveaux', () => {
+  const p = relire(copie(v1))!
+  expect(p).toMatchObject({ version: VERSION_PARTIE, medailles: v1.medailles, campagne: v1.campagne })
+  expect(niveauSalle(p)).toBe(5)
+  expect(placementValable(p, [])).toBe(true)
+  // Les murs et les défenses sont remboursés.
+  expect(p.pieces).toBeGreaterThan((v1.fonte + v1.proteines) / 2)
+  for (const t of ['champ', 'etable', 'scierie', 'boutique', 'quai', 'maison', 'coach', 'podium']) expect(p.batiments.map((b) => b.type), t).toContain(t)
+  expect(p.batiments.filter((b) => b.type === 'bar')).toHaveLength(1)
+  const q = mettreAJour(p, p.horloge + 20 * H)
+  expect(q.batiments.every((b) => b.niveau > 0)).toBe(true); expect(q.quai.length).toBeGreaterThan(0)
+  expect(relire(copie(q))).toEqual(q)
+})
+test('le prototype sans version passe aussi', () => {
+  const { medailles: _m, plans: _p, version: _v, ...vieille } = copie(v1)
+  expect(relire(vieille)).toMatchObject({ version: VERSION_PARTIE, medailles: 20 })
+})
+test('refuse ce qui n’est pas une partie', () => {
+  const p = depart(), c = { ...p.batiments[1]! }
+  const faux: unknown[] = [null, 3, [], {}, { ...p, version: 99 }, { ...p, pieces: -1 }, { ...p, pieces: 'x' }, { ...p, t: undefined }, { ...p, batiments: [] }, { ...p, batiments: [...p.batiments, { ...c, id: 77 }] }, { ...p, batiments: [...p.batiments, { ...c, id: 78, type: 'mur' }] },
+    { ...p, equipe: { debutant: 'a' } }, { ...p, stock: { or: 5 } }, { ...p, chemins: { 9999: 1 } }, { ...p, chemins: { 5: 8 } }, { ...p, parcelles: [44] }, { ...p, nature: [{ x: 1, y: 1, g: 'baobab' }] }, { ...p, nom: 5 }, { ...p, quai: [{ id: 1 }] }, { ...v1, batiments: [] }]
+  for (const f of faux) expect(relire(copie(f ?? null)), JSON.stringify(f)?.slice(0, 80)).toBeNull()
+})

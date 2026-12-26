@@ -1,7 +1,12 @@
-import type { TypeBatiment } from '../catalogue/batiments.ts'
+import type { TypeBatiment, TypeTrophee } from '../catalogue/batiments.ts'
+import type { Bien, Produit } from '../catalogue/biens.ts'
+import type { Revetement, TypeNature } from '../catalogue/economie.ts'
 import type { TypeAide, TypeEquipier, TypeHeros } from '../catalogue/equipiers.ts'
 
 /** Tous les temps sont en secondes de temps de jeu (voir temps.ts). */
+export interface Fournee { recette: Produit; n: number; fin: number; duree: number }
+/** `prix` : 0 soldé, 1 normal, 2 cher. `reste` baisse tout seul, au rythme des ventes. */
+export interface Rayon { bien: Bien; reste: number; prix: 0 | 1 | 2 }
 export interface Batiment {
   id: number
   type: TypeBatiment
@@ -13,24 +18,52 @@ export interface Batiment {
   chantier?: { fin: number; duree: number }
   /** Producteurs : moment depuis lequel la réserve se remplit, et ce qu'elle contenait alors. */
   plein?: { depuis: number; reste: number }
+  /** Ateliers : fournées lancées, dans l'ordre. Celles qui sont finies attendent d'être ramassées. */
+  file?: Fournee[]
+  /** Boutique : rayons et caisse, comptés jusqu'à `depuis`. */
+  vente?: { depuis: number; caisse: number; rayons: (Rayon | null)[] }
+  /** Arrêté par le joueur : il n'occupe plus personne. */
+  pause?: boolean
 }
 export interface Place { id: number; x: number; y: number }
-export interface Plan { nom: string; places: Place[] }
+export interface Nature { x: number; y: number; g: TypeNature }
 export type Equipe = Partial<Record<TypeEquipier, number>>
 export type Aides = Partial<Record<TypeAide, number>>
+export type Stock = Partial<Record<Bien, number>>
+export interface Lot { bien: Bien; n: number }
+export interface Commande { id: number; qui: number; mot: number; lots: Lot[]; pieces: number; medailles: number }
+/** Un flemmard endormi quelque part dans le village. */
+export interface Dormeur { id: number; x: number; y: number; g: 'canape' | 'couette' | 'reveil' }
+export type Source = 'boutique' | 'commandes' | 'marche' | 'pillage' | 'divers'
+export type Compte = { jour: number } & Record<Source, number>
 
 export interface Partie {
   version: number
+  nom: string
   /** Temps de jeu écoulé, et dernière heure lue sur l'horloge (ms). */
   t: number
   horloge: number
   suivant: number
+  /** Graine de naissance du village : terrain, habitants, prix du jour. Ne change jamais. */
+  naissance: number
+  /** Graine des combats et des commandes : avance à chaque raid. */
   graine: number
-  fonte: number
-  proteines: number
+  pieces: number
   medailles: number
+  stock: Stock
   batiments: Batiment[]
-  plans: (Plan | null)[]
+  /** Case (y × 28 + x) → revêtement. */
+  chemins: Record<string, Revetement>
+  parcelles: number[]
+  nature: Nature[]
+  repas: { plat: Bien; fin: number; bonus: number } | null
+  dernierPlat: Bien | null
+  /** Places du quai : une commande, ou l'heure où la suivante arrive. */
+  quai: (Commande | { retour: number })[]
+  dormeurs: { liste: Dormeur[]; prochain: number }
+  /** Missions terminées et payées. */
+  missions: string[]
+  trophees: TypeTrophee[]
   equipe: Equipe
   modele: Equipe
   aides: Aides
@@ -39,15 +72,19 @@ export interface Partie {
   cours: { type: TypeEquipier; fin: number; duree: number } | null
   /** Fin du repos de chaque héros battu. */
   repos: Partial<Record<TypeHeros, number>>
-  /** Meilleurs disques obtenus sur chaque base de campagne. */
+  /** Meilleurs disques obtenus sur chaque village de La Flemme. */
   campagne: Record<string, number>
-  guide: number
+  /** Villages voisins déjà pillés : quand, et la part de réserve qui y restait. */
+  voisins: Record<string, { quand: number; part: number; fois: number }>
   succes: string[]
   compteurs: Compteurs
+  comptes: Compte[]
   /** Dernier jour (AAAA-MM-JJ) où la victoire du jour a été payée. */
   jourVictoire: string
-  /** Attaques de La Flemme : jour de jeu, nombre ce jour-là. */
-  flemme: { jour: number; nombre: number }
 }
-export interface Compteurs { recoltes: number; raids: number; victoires: number; troisDisques: number; butin: number; detruits: number; murs: number; repoussees: number; pouvoirs: number }
+export interface Compteurs {
+  recoltes: number; fabriques: number; ventes: number; commandes: number; marche: number; gagne: number
+  raids: number; victoires: number; troisDisques: number; butin: number; detruits: number; pouvoirs: number
+  reveils: number; degages: number; repas: number; ameliorations: number; garnis: number
+}
 export type Resultat<T = Partie> = { ok: true; partie: T } | { ok: false; raison: string }

@@ -1,70 +1,71 @@
-import { BUTIN, FLEMME, MEDAILLES_VICTOIRE_DU_JOUR, REPOS_HEROS } from '../catalogue/economie.ts'
+import type { TypeTrophee } from '../catalogue/batiments.ts'
+import { BIENS, type Bien } from '../catalogue/biens.ts'
+import { TOUTES } from '../catalogue/campagne.ts'
+import * as E from '../catalogue/economie.ts'
+import { TROPHEE_DE, VOISINS, type Voisin } from '../catalogue/ennemis.ts'
 import { TYPES_EQUIPIERS, type TypeAide, type TypeEquipier } from '../catalogue/equipiers.ts'
-import { jouerAuto } from './combat/automatique.ts'
-import { troupeFlemme } from './combat/equipes.ts'
 import { generer } from './combat/generateur.ts'
 import { VERSION_COMBAT } from './combat/moteur.ts'
-import type { Action, Attaquant, BaseCombat, Bilan, Config } from './combat/types.ts'
-import { capacite, herosPrets, niveauDe, niveauEquipier, niveauSalle } from './partie.ts'
-import { jourDeJeu } from './temps.ts'
-import type { Partie } from './types.ts'
+import type { Attaquant, BaseCombat, Bilan, Config } from './combat/types.ts'
+import { evenement } from './commerce.ts'
+import { gagner } from './comptes.ts'
+import { herosPrets, niveauEquipier } from './equipe.ts'
+import type { Lot, Partie } from './types.ts'
+import { niveauDe, niveauSalle, ranger, solder } from './village.ts'
 
-/** Ce que j'emmène au combat, là, maintenant. */
+/** Ce que j'emmène piller, là, maintenant. */
 export const attaquantDe = (p: Partie): Attaquant => ({
   troupes: TYPES_EQUIPIERS.filter((t) => p.equipe[t]).map((type) => ({ type, niveau: niveauEquipier(p, type), nombre: p.equipe[type]! })),
   heros: herosPrets(p).map((type) => ({ type, niveau: niveauDe(p, 'podium') })), aides: { ...p.aides },
 })
-const config = (p: Partie, base: BaseCombat): Config => ({ version: VERSION_COMBAT, graine: p.graine, base, attaquant: attaquantDe(p) })
-/** Raid libre : une base inventée, à la force du joueur. `essai` : combien il en a passé avant celle-ci. */
-export const raidLibre = (p: Partie, essai = 0): Config => config(p, generer(p.graine * 31 + essai, niveauSalle(p)))
-/** Base de campagne. Une fois les trois disques gagnés, il n'y reste qu'un quart du butin. */
-export function raidCampagne(p: Partie, id: string, base: BaseCombat): Config {
-  const k = p.campagne[id] === 3 ? 0.25 : 1
-  return config(p, { ...base, butin: { fonte: Math.floor(base.butin.fonte * k), proteines: Math.floor(base.butin.proteines * k) } })
-}
+/** Butin d'un village, avec l'événement du jour. `part` : ce qu'il lui reste. */
+const butin = (p: Partie, b: BaseCombat, part: number): BaseCombat['butin'] => ({ pieces: Math.floor(b.butin.pieces * part * (evenement(p).butin ?? 1)), caisses: Math.round(b.butin.caisses * part) })
+const config = (p: Partie, base: BaseCombat, part: number): Config => ({ version: VERSION_COMBAT, graine: p.graine, base: { ...base, butin: butin(p, base, part) }, attaquant: attaquantDe(p) })
 
-export interface Gains { fonte: number; proteines: number; medailles: number; /** Butin resté sur place, faute de réserve. */ perdu: number; record: boolean }
-/** Range le résultat d'un raid : butin, équipiers partis, héros au repos, disques. */
-export function finirRaid(p: Partie, b: Bilan, jour: string, campagne?: string): { partie: Partie; gains: Gains } {
+/** Village de La Flemme. Une fois les trois disques gagnés, il n'y reste qu'un quart du butin. */
+export const partCampagne = (p: Partie, id: string): number => (p.campagne[id] === 3 ? 0.25 : 1)
+export const raidCampagne = (p: Partie, id: string, base: BaseCombat): Config => config(p, base, partCampagne(p, id))
+
+/** Villages voisins : la part de réserve refaite depuis le dernier pillage. */
+export const connus = (p: Partie): Voisin[] => VOISINS.filter((v) => v.salle <= niveauSalle(p))
+export function partVoisin(p: Partie, id: string): number {
+  const v = p.voisins[id]
+  return v ? Math.min(1, v.part + (p.t - v.quand) / 3600 / E.HEURES_VOISIN) : 1
+}
+export const niveauVoisin = (p: Partie, v: Voisin): number => Math.min(E.NIVEAU_MAX, niveauSalle(p) + v.ecart)
+/** Le village se rebâtit autrement après chaque pillage. */
+export const villageVoisin = (p: Partie, v: Voisin): BaseCombat => generer(p.naissance * 31 + VOISINS.indexOf(v) * 1009 + (p.voisins[v.id]?.fois ?? 0) * 7, niveauVoisin(p, v), 0.5, { type: v.special, bien: v.bien })
+export const raidVoisin = (p: Partie, v: Voisin): Config => config(p, villageVoisin(p, v), partVoisin(p, v.id))
+
+/** Contenu des caisses : la spécialité du village pour l'essentiel, et une surprise de temps en temps. */
+export function ouvrir(p: Partie, bien: Bien, caisses: number): Lot[] {
+  const valeur = E.VALEUR_CAISSE[niveauSalle(p) - 1]!, n = (b: Bien, k: number) => Math.max(1, Math.round((valeur * k) / BIENS[b].valeur)), surprise: Bien = bien === 'fonte' ? 'bois' : 'fonte', autres = Math.floor(caisses / 3)
+  return [...(caisses - autres > 0 ? [{ bien, n: n(bien, caisses - autres) }] : []), ...(autres ? [{ bien: surprise, n: n(surprise, autres) }] : [])]
+}
+export interface Gains { pieces: number; lots: Lot[]; /** Laissé sur place, faute de réserve. */ perdu: Bien[]; medailles: number; record: boolean; trophee: TypeTrophee | null }
+export type Lieu = { genre: 'campagne' | 'voisin'; id: string }
+/** Range le résultat d'un pillage : butin, équipiers partis, héros au repos, disques, trophée. */
+export function finirRaid(p0: Partie, b: Bilan, jour: string, lieu: Lieu, bien: Bien): { partie: Partie; gains: Gains } {
   const pose = Object.values(b.poses).some((n) => n! > 0), victoire = b.disques > 0
-  if (!pose && !victoire) return { partie: p, gains: { fonte: 0, proteines: 0, medailles: 0, perdu: 0, record: false } }
-  const equipe = { ...p.equipe }, aides = { ...p.aides }
+  if (!pose && !victoire) return { partie: p0, gains: { pieces: 0, lots: [], perdu: [], medailles: 0, record: false, trophee: null } }
+  const p = solder(p0), equipe = { ...p.equipe }, aides = { ...p.aides }
   for (const t of Object.keys(equipe) as TypeEquipier[]) { const n = equipe[t]! - (b.poses[t] ?? 0); if (n > 0) equipe[t] = n; else delete equipe[t] }
   for (const a of Object.keys(aides) as TypeAide[]) { const n = aides[a]! - (b.aides[a] ?? 0); if (n > 0) aides[a] = n; else delete aides[a] }
-  const entre = (r: 'fonte' | 'proteines') => Math.max(0, Math.min(b.butin[r], Math.floor(capacite(p, r) - p[r])))
-  const fonte = entre('fonte'), proteines = entre('proteines'), duJour = victoire && p.jourVictoire !== jour, medailles = duJour ? MEDAILLES_VICTOIRE_DU_JOUR : 0
-  const avant = campagne ? p.campagne[campagne] ?? 0 : 0, record = !!campagne && b.disques > avant, c = p.compteurs
-  return {
-    gains: { fonte, proteines, medailles, perdu: b.butin.fonte + b.butin.proteines - fonte - proteines, record },
-    partie: {
-      ...p, equipe, aides, fonte: p.fonte + fonte, proteines: p.proteines + proteines, medailles: p.medailles + medailles, graine: (p.graine * 48271 + 11) % 2147483647,
-      repos: { ...p.repos, ...Object.fromEntries(b.battus.map((h) => [h, p.t + REPOS_HEROS])) },
-      campagne: record ? { ...p.campagne, [campagne]: b.disques } : p.campagne, jourVictoire: duJour ? jour : p.jourVictoire,
-      compteurs: { ...c, raids: c.raids + 1, victoires: c.victoires + (victoire ? 1 : 0), troisDisques: c.troisDisques + (b.disques === 3 ? 1 : 0), butin: c.butin + b.butin.fonte + b.butin.proteines, detruits: c.detruits + b.detruits, pouvoirs: c.pouvoirs + b.pouvoirs },
-    },
+  const duJour = victoire && p.jourVictoire !== jour, medailles = duJour ? E.MEDAILLES_VICTOIRE_DU_JOUR : 0
+  const avant = lieu.genre === 'campagne' ? p.campagne[lieu.id] ?? 0 : 0, record = lieu.genre === 'campagne' && b.disques > avant, c = p.compteurs
+  const campagne = record ? { ...p.campagne, [lieu.id]: b.disques } : p.campagne
+  // Le sixième village libéré d'un quartier donne son trophée.
+  const quartier = TOUTES.find((e) => e.id === lieu.id)?.quartier, trophee = record && quartier && TOUTES.every((e) => e.quartier !== quartier || (campagne[e.id] ?? 0) > 0) ? TROPHEE_DE[quartier as keyof typeof TROPHEE_DE] : null
+  const nouveau = trophee && !p.trophees.includes(trophee) ? trophee : null
+  let q: Partie = {
+    ...p, equipe, aides, medailles: p.medailles + medailles, graine: (p.graine * 48271 + 11) % 2147483647, campagne, trophees: nouveau ? [...p.trophees, nouveau] : p.trophees, jourVictoire: duJour ? jour : p.jourVictoire,
+    repos: { ...p.repos, ...Object.fromEntries(b.battus.map((h) => [h, p.t + E.REPOS_HEROS])) },
+    voisins: lieu.genre === 'voisin' ? { ...p.voisins, [lieu.id]: { quand: p.t, part: partVoisin(p, lieu.id) * (1 - b.pourcent / 100), fois: (p.voisins[lieu.id]?.fois ?? 0) + 1 } } : p.voisins,
+    compteurs: { ...c, raids: c.raids + 1, victoires: c.victoires + (victoire ? 1 : 0), troisDisques: c.troisDisques + (b.disques === 3 ? 1 : 0), butin: c.butin + b.butin.pieces, detruits: c.detruits + b.detruits, pouvoirs: c.pouvoirs + b.pouvoirs },
   }
+  const lots: Lot[] = [], perdu: Bien[] = []
+  for (const l of ouvrir(p, bien, b.butin.caisses)) { const r = ranger(q, l.bien, l.n); q = r.partie; if (r.entre) lots.push({ bien: l.bien, n: r.entre }); if (r.entre < l.n) perdu.push(l.bien) }
+  q = gagner(q, 'pillage', b.butin.pieces)
+  return { partie: q, gains: { pieces: b.butin.pieces, lots, perdu, medailles, record, trophee: nouveau } }
 }
-
-/** Ma base, telle que La Flemme la trouve. Ce qui est en chantier tient encore debout ; ce qui n'est pas fini n'y est pas. */
-export const maBase = (p: Partie): BaseCombat => ({
-  batiments: p.batiments.filter((b) => b.niveau > 0).map(({ type, niveau, x, y }) => ({ type, niveau, x, y })),
-  butin: { fonte: Math.floor(p.fonte * FLEMME.perteMax), proteines: Math.floor(p.proteines * FLEMME.perteMax) },
-})
-export interface Attaque { quand: number; config: Config; actions: Action[]; bilan: Bilan }
-/** Attaques reçues pendant une absence : aucune les trois premiers jours, deux par jour au plus, jamais sous les yeux du joueur. */
-export function attaquesSubies(p: Partie, absence: number, horloge: number): { partie: Partie; attaques: Attaque[] } {
-  const jour = jourDeJeu(p.t), h = absence / 3600, deja = p.flemme.jour === jour ? p.flemme.nombre : 0
-  if (p.t < FLEMME.joursDeCalme * 86_400 || h < FLEMME.absence) return { partie: p, attaques: [] }
-  const n = Math.min(FLEMME.parJour - deja, h >= 10 ? 2 : 1), attaques: Attaque[] = []
-  let q = p
-  for (let i = 0; i < n; i++) {
-    // Les deux attaques ne prennent jamais plus de 10 % à elles deux.
-    const base = maBase(p), part = 1 / n
-    base.butin = { fonte: Math.floor(base.butin.fonte * part), proteines: Math.floor(base.butin.proteines * part) }
-    const c: Config = { version: VERSION_COMBAT, graine: q.graine, base, attaquant: troupeFlemme(niveauSalle(p)) }, r = jouerAuto(c), b = r.bilan()
-    attaques.push({ quand: Math.round(horloge - (absence * 1000 * (n - i)) / (n + 1)), config: c, actions: r.actions, bilan: b })
-    q = { ...q, graine: (q.graine * 48271 + 11) % 2147483647, fonte: q.fonte - b.butin.fonte, proteines: q.proteines - b.butin.proteines, compteurs: { ...q.compteurs, repoussees: q.compteurs.repoussees + (b.disques === 0 ? 1 : 0) } }
-  }
-  return { partie: { ...q, flemme: { jour, nombre: deja + n } }, attaques }
-}
-export const butinLibre = (salle: number): number => BUTIN[salle - 1]!
+export const phrasePerdu = (l: readonly Bien[]): string => `Réserves pleines : une partie du butin est restée sur place (${l.map((b) => BIENS[b].plusieurs).join(', ')}).`

@@ -1,18 +1,18 @@
-import { BATIMENTS, type TypeBatiment } from '../../catalogue/batiments.ts'
+import { BATIMENTS, type Famille, type TypeBatiment } from '../../catalogue/batiments.ts'
 import { DEFENSES, PIEGES, type FicheDefense } from '../../catalogue/defenses.ts'
 import { TAILLE } from '../../catalogue/economie.ts'
 import { AIDES, COMBATTANTS, FORCE, HEROS, POUVOIR, type Cible, type FicheCombattant, type TypeAide, type TypeCombattant, type TypeHeros } from '../../catalogue/equipiers.ts'
 import { hasard, type Hasard } from '../hasard.ts'
-import { casier, COTE, dansChamp, MARGE, MUR, PLEIN, tracer, VIDE, type Champ } from './chemins.ts'
+import { casier, COTE, dansChamp, MARGE, PLEIN, tracer, VIDE, type Champ } from './chemins.ts'
 import type { Action, Bilan, Config, Evenement } from './types.ts'
 
 /** À augmenter dès qu'un changement modifie un résultat : les anciens combats ne se revoient plus. */
-export const VERSION_COMBAT = 1
+export const VERSION_COMBAT = 2
 export const PAS = 20
 export const DUREE = 180 * PAS
 export const REPERAGE = 30
 const DT = 1 / PAS
-/** Un champ de chemins périmé sert encore un quart de seconde : casser dix murs d'un coup ne le refait pas dix fois. */
+/** Un champ de chemins périmé sert encore un quart de seconde : trois bâtiments tombés d'un coup ne le refont pas trois fois. */
 const FRAICHEUR = 5
 
 export interface Unite {
@@ -27,7 +27,6 @@ export interface Unite {
   /** Jusqu'à quel pas : arrêté, freiné, accéléré. */
   arret: number; freine: number; elan: number
   frein: number
-  sauts: number
   /** Glissade en cours : vitesse et fin. */
   gx: number; gy: number; gfin: number
   glisse: number; mort: number
@@ -39,7 +38,9 @@ export interface Zone { type: TypeAide; x: number; y: number; rayon: number; fin
 const carre = (a: number) => a * a
 /** Distance au carré d'un point au bord d'un bâtiment. */
 const ecart = (e: Edifice, x: number, y: number): number => carre(Math.max(e.x - x, 0, x - e.x - e.n)) + carre(Math.max(e.y - y, 0, y - e.y - e.n))
-const VISE: Record<Exclude<Cible, 'proche' | 'allies' | 'mur'>, 'ressources' | 'defense'> = { ressources: 'ressources', defense: 'defense' }
+const VISE: Partial<Record<Cible, readonly Famille[]>> = { ressources: ['reserve', 'commerce', 'atelier', 'ferme'], defense: ['defense'] }
+/** Où dorment les pièces, et où sont rangées les caisses. */
+const PIECES: Partial<Record<Famille, number>> = { coeur: 3, commerce: 3, atelier: 1 }, CAISSES: Partial<Record<Famille, number>> = { coeur: 2, reserve: 3, ferme: 1, atelier: 1 }
 
 /** Un combat entier : mêmes configuration et actions, même résultat. Seulement + - × ÷ et racine carrée, pour ne pas dépendre du navigateur. */
 export class Combat {
@@ -80,10 +81,10 @@ export class Combat {
       const f = BATIMENTS[type]
       if (f.famille === 'decor' || niveau < 1) continue
       const max = f.pv[Math.min(niveau, f.pv.length) - 1]!, piege = f.famille === 'piege'
-      const e: Edifice = { id: this.edifices.length, type, niveau, x, y, n: f.taille, pv: max, max, debout: true, recharge: 0, cible: -1, def: DEFENSES[type], compte: !piege && type !== 'mur', vu: !piege, angle: [0, 1], tir: -99, touche: -99 }
+      const e: Edifice = { id: this.edifices.length, type, niveau, x, y, n: f.taille, pv: max, max, debout: true, recharge: 0, cible: -1, def: DEFENSES[type], compte: !piege, vu: !piege, angle: [0, 1], tir: -99, touche: -99 }
       this.edifices.push(e)
       if (piege) { this.pieges.push(e); continue }
-      for (let j = y; j < y + e.n; j++) for (let i = x; i < x + e.n; i++) { const c = casier(i, j); this.sol[c] = type === 'mur' ? MUR : PLEIN; this.qui[c] = e.id + 1 }
+      for (let j = y; j < y + e.n; j++) for (let i = x; i < x + e.n; i++) { const c = casier(i, j); this.sol[c] = PLEIN; this.qui[c] = e.id + 1 }
       for (let j = y - 1; j <= y + e.n; j++) for (let i = x - 1; i <= x + e.n; i++) this.interdit[casier(i, j)] = 1
     }
     this.total = this.edifices.filter((e) => e.compte).length
@@ -115,7 +116,7 @@ export class Combat {
       this.reserve[a.type]!--
       this.posees[a.type] = (this.posees[a.type] ?? 0) + 1
       const f = COMBATTANTS[a.type], niveau = this.niveaux[a.type] ?? 1, max = Math.round(f.pv * FORCE[niveau - 1]!)
-      const u: Unite = { id: this.unites.length, type: a.type, f, niveau, x: a.x, y: a.y, px: a.x, py: a.y, pv: max, max, dx: 0, dy: 1, cible: -1, allie: -1, recharge: 0, vivant: true, etat: 'pause', coup: -99, arret: 0, freine: 0, elan: 0, frein: 1, sauts: a.type === 'rato' ? 1 : 0, gx: 0, gy: 0, gfin: 0, glisse: 0, mort: 0 }
+      const u: Unite = { id: this.unites.length, type: a.type, f, niveau, x: a.x, y: a.y, px: a.x, py: a.y, pv: max, max, dx: 0, dy: 1, cible: -1, allie: -1, recharge: 0, vivant: true, etat: 'pause', coup: -99, arret: 0, freine: 0, elan: 0, frein: 1, gx: 0, gy: 0, gfin: 0, glisse: 0, mort: 0 }
       this.unites.push(u)
       this.evenements.push({ e: 'pose', u: u.id })
       return true
@@ -143,7 +144,6 @@ export class Combat {
         const p = POUVOIR.rato, d = u.f.degats * FORCE[u.niveau - 1]! * p.degats
         for (const e of this.edifices) if (e.debout && e.vu && ecart(e, u.x, u.y) <= carre(p.rayon)) this.abimer(e, d)
         u.pv = Math.min(u.max, u.pv + u.max * 0.25)
-        u.sauts++
         this.evenements.push({ e: 'onde', x: u.x, y: u.y, rayon: p.rayon })
       }
       return true
@@ -197,7 +197,7 @@ export class Combat {
       tete[c] = u.id + 1
     }
   }
-  /** Déplace sans entrer dans un mur ou un bâtiment. */
+  /** Déplace sans entrer dans un bâtiment. */
   private glisser(u: Unite, dx: number, dy: number): boolean {
     const x = u.x + dx, y = u.y + dy
     if (!dansChamp(x, y)) return false
@@ -208,12 +208,10 @@ export class Combat {
 
   private choisir(u: Unite): number {
     let m = -1, d = Infinity
-    const cible = u.f.cible
-    if (cible === 'mur') { const s = this.edifices.find((e) => e.type === 'salle' && e.debout); if (s) return s.id }
-    const v = cible === 'ressources' || cible === 'defense' ? VISE[cible] : null
+    const v = VISE[u.f.cible] ?? null
     for (const veut of v ? [v, null] : [null]) {
       for (const e of this.edifices) {
-        if (!e.debout || !e.compte || (veut && BATIMENTS[e.type].famille !== veut)) continue
+        if (!e.debout || !e.compte || (veut && !veut.includes(BATIMENTS[e.type].famille))) continue
         const q = ecart(e, u.x, u.y)
         if (q < d) { d = q; m = e.id }
       }
@@ -221,12 +219,11 @@ export class Combat {
     }
     return m
   }
-  private champ(e: Edifice, casseur: boolean): Champ {
-    const cle = e.id * 2 + (casseur ? 1 : 0)
-    let c = this.champs.get(cle)
+  private champ(e: Edifice): Champ {
+    let c = this.champs.get(e.id)
     if (!c || (c.version !== this.version && this.t - c.t >= FRAICHEUR)) {
-      c = { ...tracer(this.sol, e.x, e.y, e.n, casseur), version: this.version, t: this.t }
-      this.champs.set(cle, c)
+      c = { ...tracer(this.sol, e.x, e.y, e.n), version: this.version, t: this.t }
+      this.champs.set(e.id, c)
     }
     return c
   }
@@ -241,29 +238,16 @@ export class Combat {
     const e = this.edifices[u.cible]!, portee = u.f.portee + (u.f.portee < 1 ? 0.3 : 0)
     if (ecart(e, u.x, u.y) <= carre(portee)) { this.frapper(u, e); return }
     if (u.f.vole) { this.aller(u, e.x + e.n / 2, e.y + e.n / 2); return }
-    const c = casier(u.x, u.y), s = this.champ(e, u.f.cible === 'mur').suite[c]!
+    const c = casier(u.x, u.y), s = this.champ(e).suite[c]!
     if (s < 0) { u.cible = -1; return }
     const nx = (s % COTE) - MARGE, ny = (s - (s % COTE)) / COTE - MARGE
     if (this.sol[s] !== VIDE && s !== c) {
       const o = this.edifices[this.qui[s]! - 1]!
-      if (o.id !== e.id) {
-        if (u.sauts > 0 && o.type === 'mur' && this.sauter(u, s, c)) return
-        if (ecart(o, u.x, u.y) <= carre(Math.max(portee, 0.9))) { this.frapper(u, o); return }
-      }
+      if (o.id !== e.id && ecart(o, u.x, u.y) <= carre(Math.max(portee, 0.9))) { this.frapper(u, o); return }
     }
     // Chacun vise un point un peu à lui dans la case, pour ne pas marcher en file.
     const b = ((u.id * 7) % 5) - 2, k = ((u.id * 3) % 5) - 2
     this.aller(u, nx + 0.5 + b * 0.11, ny + 0.5 + k * 0.11)
-  }
-  /** Rato passe par-dessus un mur si la case d'après est libre. */
-  private sauter(u: Unite, s: number, c: number): boolean {
-    const dx = (s % COTE) - (c % COTE), dy = (s - (s % COTE)) / COTE - (c - (c % COTE)) / COTE
-    const x = Math.floor(u.x) + 2 * dx, y = Math.floor(u.y) + 2 * dy
-    if (!dansChamp(x, y) || this.sol[casier(x, y)] !== VIDE) return false
-    u.sauts--
-    u.x = x + 0.5; u.y = y + 0.5; u.dx = dx; u.dy = dy
-    this.evenements.push({ e: 'saut', u: u.id })
-    return true
   }
   private allure(u: Unite): number { return (this.t < u.freine ? u.frein : 1) * (this.t < u.elan ? AIDES.musique.elan! : 1) }
   private aller(u: Unite, x: number, y: number) {
@@ -281,7 +265,7 @@ export class Combat {
     if (u.recharge > 0) return
     u.recharge = Math.max(4, Math.round((u.f.cadence * PAS) / (this.t < u.elan ? POUVOIR.livio.cadence : 1)))
     u.coup = this.t
-    const d = u.f.degats * FORCE[u.niveau - 1]! * (e.type === 'mur' ? u.f.murs ?? 1 : 1)
+    const d = u.f.degats * FORCE[u.niveau - 1]! * (u.f.demonte && ['reserve', 'commerce'].includes(BATIMENTS[e.type].famille) ? u.f.demonte : 1)
     if (u.f.portee > 1) this.tirer({ de: u.type, x: u.x, y: u.y, edifice: e.id, bx: e.x + e.n / 2, by: e.y + e.n / 2, v: 11, degats: d, zone: u.f.zone ?? 0, source: -1 })
     else { this.abimer(e, d); this.evenements.push({ e: 'coup', x: u.x + u.dx * 0.6, y: u.y + u.dy * 0.6, fort: d > 60 }) }
   }
@@ -404,14 +388,14 @@ export class Combat {
   }
 
   bilan(): Bilan {
-    const part = (r: 'fonte' | 'proteines') => {
-      const POIDS: Partial<Record<TypeBatiment, number>> = r === 'fonte' ? { fonderie: 1, depot: 3, salle: 3 } : { bar: 1, frigo: 3, salle: 3 }
+    const part = (r: 'pieces' | 'caisses') => {
+      const poids = r === 'pieces' ? PIECES : CAISSES
       let tout = 0, pris = 0
-      for (const e of this.edifices) { const p = POIDS[e.type] ?? 0; tout += p; pris += p * (1 - e.pv / e.max) }
+      for (const e of this.edifices) { const p = poids[BATIMENTS[e.type].famille] ?? 0; tout += p; pris += p * (1 - e.pv / e.max) }
       return tout ? Math.floor((this.config.base.butin[r] * pris) / tout) : 0
     }
     return {
-      pourcent: this.pourcent, disques: this.disques, salle: this.salleTombee, butin: { fonte: part('fonte'), proteines: part('proteines') },
+      pourcent: this.pourcent, disques: this.disques, salle: this.salleTombee, butin: { pieces: part('pieces'), caisses: part('caisses') },
       poses: { ...this.posees }, aides: { ...this.aidesPrises }, battus: (Object.keys(HEROS) as TypeHeros[]).filter((h) => { const u = this.heros(h); return u && !u.vivant }),
       detruits: this.detruits, pouvoirs: this.pouvoirs, duree: this.t,
     }

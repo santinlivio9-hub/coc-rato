@@ -36,7 +36,7 @@ export function placeLibre(o: Occupation, type: TypeBatiment, cx: number, cy: nu
   return m
 }
 /**
- * Murs tracés d'un geste : les cases d'un point à l'autre, en équerre, sans trou ni diagonale.
+ * Chemin tracé d'un geste : les cases d'un point à l'autre, en équerre, sans trou ni diagonale.
  * La grande longueur d'abord : le tracé suit le doigt.
  */
 export function ligne(x0: number, y0: number, x1: number, y1: number): [number, number][] {
@@ -48,21 +48,38 @@ export function ligne(x0: number, y0: number, x1: number, y1: number): [number, 
   if (horizontal) { enX(); enY() } else { enY(); enX() }
   return r
 }
-/** Rangée d'un mur : tous les murs qui le prolongent sans coude, dans le sens le plus long. */
-export function rangee<T extends Pose & { id: number }>(l: readonly T[], id: number): T[] {
-  const murs = new Map(l.filter((b) => b.type === 'mur').map((b) => [b.y * TAILLE + b.x, b]))
-  const m = l.find((b) => b.id === id)
-  if (!m) return []
-  const suite = (dx: number, dy: number) => {
-    const r: T[] = []
-    for (const s of [-1, 1]) for (let k = s; ; k += s) { const x = m.x + dx * k, y = m.y + dy * k, v = dedans(x, y) ? murs.get(y * TAILLE + x) : undefined; if (!v) break; r.push(v) }
-    return [m, ...r]
-  }
-  const h = suite(1, 0), v = suite(0, 1)
-  return h.length >= v.length ? h : v
+/** Les quatre voisines d'une case, sans sortir du terrain. */
+export function voisines(c: number): number[] {
+  const x = c % TAILLE, y = Math.floor(c / TAILLE), r: number[] = []
+  if (x > 0) r.push(c - 1)
+  if (x < TAILLE - 1) r.push(c + 1)
+  if (y > 0) r.push(c - TAILLE)
+  if (y < TAILLE - 1) r.push(c + TAILLE)
+  return r
 }
-/** Côtés où un mur se raccorde : 1 à droite (x + 1), 2 en bas (y + 1). Les deux autres viennent des voisins. */
-export function raccords(l: readonly Pose[]): number[] {
-  const s = new Set(l.map((m) => m.y * TAILLE + m.x))
-  return l.map((m) => (m.x + 1 < TAILLE && s.has(m.y * TAILLE + m.x + 1) ? 1 : 0) + (s.has((m.y + 1) * TAILLE + m.x) ? 2 : 0))
+/** Cases qui touchent un bâtiment par un côté. */
+export function contour(b: Pose): number[] {
+  const n = taille(b.type), r: number[] = []
+  for (let k = 0; k < n; k++) for (const [x, y] of [[b.x + k, b.y - 1], [b.x + k, b.y + n], [b.x - 1, b.y + k], [b.x + n, b.y + k]] as const) if (dedans(x, y)) r.push(y * TAILLE + x)
+  return r
+}
+/** Rues au plus court entre la Grande Salle et chaque bâtiment. Une rue déjà là ne coûte rien : on la suit dès qu'on peut. */
+export function rues(l: readonly Pose[], o: Int32Array, deja: Readonly<Record<string, unknown>> = {}): number[] {
+  const salle = l.find((b) => b.type === 'salle')!, N = TAILLE * TAILLE, avant = new Int32Array(N).fill(-2), dist = new Int32Array(N).fill(1 << 29), r = new Set<number>()
+  let ici = contour(salle).filter((c) => !o[c]), loin: number[] = []
+  for (const c of ici) { dist[c] = deja[c] ? 0 : 1; avant[c] = -1 }
+  ici.sort((a, b) => dist[a]! - dist[b]!)
+  while (ici.length) {
+    for (let k = 0; k < ici.length; k++) {
+      const c = ici[k]!
+      for (const v of voisines(c)) { const d = dist[c]! + (deja[v] ? 0 : 1); if (!o[v] && d < dist[v]!) { dist[v] = d; avant[v] = c; (deja[v] ? ici : loin).push(v) } }
+    }
+    ici = loin; loin = []
+  }
+  for (const b of l) {
+    if (b === salle || ['piege', 'decor', 'trophee'].includes(BATIMENTS[b.type].famille)) continue
+    const depart = contour(b).filter((c) => avant[c] !== -2 && !o[c]).sort((x, y) => dist[x]! - dist[y]!)[0]
+    for (let c = depart ?? -1; c >= 0 && !r.has(c); c = avant[c]!) r.add(c)
+  }
+  return [...r]
 }

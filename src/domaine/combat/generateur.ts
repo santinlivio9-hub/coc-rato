@@ -1,34 +1,28 @@
 import { BATIMENTS, type TypeBatiment } from '../../catalogue/batiments.ts'
-import { BUTIN, TAILLE } from '../../catalogue/economie.ts'
+import type { Bien } from '../../catalogue/biens.ts'
+import { BUTIN, CAISSES, TAILLE } from '../../catalogue/economie.ts'
+import { COMPOSITION } from '../../catalogue/ennemis.ts'
 import { hasard, melanger, type Hasard } from '../hasard.ts'
+import type { Nature } from '../types.ts'
 import type { BaseCombat, BatimentPose } from './types.ts'
 
-export type Rect = [x: number, y: number, l: number, h: number]
-export const PLANS = ['coffre', 'croix', 'deux-cours', 'couloir', 'eventail', 'chicane'] as const
-export type NomPlan = (typeof PLANS)[number]
-
-/** Salles closes de chaque plan, dans un carré de côté `c` centré. Deux salles voisines partagent leur mur. */
-function salles(plan: NomPlan, c: number, h: Hasard): Rect[] {
-  const m = Math.floor((TAILLE - c) / 2), d = c - 1, k = Math.floor(d / 2), petit = Math.max(6, k + 1)
-  if (c < 9 || plan === 'coffre') return [[m, m, c, c]]
-  if (plan === 'croix') return c < 13 ? [[m, m, c, c]] : [[m, m, k + 1, k + 1], [m + k, m, d - k + 1, k + 1], [m, m + k, k + 1, d - k + 1], [m + k, m + k, d - k + 1, d - k + 1]]
-  if (plan === 'deux-cours') return h() < 0.5 ? [[m, m, petit + 1, c], [m + petit, m, c - petit, c]] : [[m, m, c, petit + 1], [m, m + petit, c, c - petit]]
-  if (plan === 'couloir') return [[m - 2, m + 2, c + 4, Math.max(7, c - 4)]]
-  if (plan === 'eventail') return [[m + 1, m + 1, Math.max(7, c - 3), Math.max(7, c - 3)], [m + c - 3, m + 1, 6, 6], [m + 1, m + c - 3, 6, 6]]
-  return [[m, m + 2, c, Math.max(7, c - 4)], [m + 2, m - 3, Math.max(6, c - 5), 6]]
-}
-const tour = ([x, y, l, h]: Rect): [number, number][] => {
-  const r: [number, number][] = []
-  for (let i = x; i < x + l; i++) r.push([i, y], [i, y + h - 1])
-  for (let j = y + 1; j < y + h - 1; j++) r.push([x, j], [x + l - 1, j])
-  return r
+/** Rues d'un village, en suites de points, et le coin de sa Grande Salle. Le reste vient se coller le long des rues. */
+interface Plan { rues: [number, number][][]; salle: [number, number] }
+const carre = (a: number, b: number, c: number, d: number): [number, number][] => [[a, b], [c, b], [c, d], [a, d], [a, b]]
+export const PLANS: Record<string, Plan> = {
+  carrefour: { rues: [[[2, 13], [25, 13]], [[13, 2], [13, 25]]], salle: [14, 14] },
+  rue: { rues: [[[1, 13], [26, 13]], [[5, 6], [5, 20]], [[13, 5], [13, 21]], [[21, 6], [21, 20]]], salle: [14, 9] },
+  place: { rues: [carre(9, 9, 18, 18), [[13, 1], [13, 9]], [[13, 18], [13, 26]], [[1, 13], [9, 13]], [[18, 13], [26, 13]]], salle: [12, 12] },
+  hameaux: { rues: [carre(4, 4, 11, 11), carre(16, 16, 23, 23), [[11, 11], [16, 11], [16, 16]], [[1, 4], [4, 4]], [[23, 23], [26, 23]]], salle: [6, 6] },
+  peigne: { rues: [[[4, 2], [4, 25]], [[4, 6], [24, 6]], [[4, 13], [25, 13]], [[4, 20], [24, 20]]], salle: [11, 9] },
+  escalier: { rues: [[[2, 3], [10, 3], [10, 11], [17, 11], [17, 18], [25, 18], [25, 25]], [[10, 11], [3, 11], [3, 19]], [[17, 11], [23, 11], [23, 5]]], salle: [12, 13] },
 }
 const cle = (x: number, y: number) => y * TAILLE + x
 
-/** Chaque bâtiment doit pouvoir être touché depuis une case où l'on arrive à pied, murs cassés ou non. */
+/** Chaque bâtiment doit pouvoir être touché depuis une case où l'on arrive à pied. */
 export function toutAccessible(l: readonly BatimentPose[]): boolean {
   const plein = new Set<number>(), dehors = TAILLE + 2, id = (x: number, y: number) => (y + 1) * dehors + x + 1
-  const corps = l.filter((b) => !['mur', 'banane', 'tapis'].includes(b.type) && BATIMENTS[b.type].famille !== 'decor')
+  const corps = l.filter((b) => !['piege', 'decor', 'trophee'].includes(BATIMENTS[b.type].famille))
   for (const b of corps) { const n = BATIMENTS[b.type].taille; for (let y = b.y; y < b.y + n; y++) for (let x = b.x; x < b.x + n; x++) plein.add(id(x, y)) }
   const vu = new Set([0]), file = [0]
   while (file.length) {
@@ -38,70 +32,62 @@ export function toutAccessible(l: readonly BatimentPose[]): boolean {
   return corps.every((b) => { const n = BATIMENTS[b.type].taille; for (let k = 0; k < n; k++) for (const [x, y] of [[b.x + k, b.y - 1], [b.x + k, b.y + n], [b.x - 1, b.y + k], [b.x + n, b.y + k]] as const) if (vu.has(id(x, y))) return true; return false })
 }
 
-/** Ce qui mérite d'être derrière les murs, du plus précieux au moins précieux. */
-const DEDANS: TypeBatiment[] = ['catapulte', 'enceinte', 'depot', 'frigo', 'elastiques', 'ventilo', 'disques', 'podium', 'vestiaire', 'coach']
-const DEHORS: TypeBatiment[] = ['fonderie', 'bar', 'entrainement']
+/** Près de la Grande Salle d'abord : ce qui la garde et ce qui a de la valeur. Le reste s'étale vers les champs. */
+const PRES: TypeBatiment[] = ['catapulte', 'enceinte', 'depot', 'elastiques', 'boutique', 'ventilo', 'disques', 'frigo']
+const LOIN: TypeBatiment[] = ['bar', 'cuisine', 'forge', 'marche', 'vestiaire', 'maison', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton', 'champ']
 
-function essai(h: Hasard, salle: number, force: number): BaseCombat | null {
-  const permis = (t: TypeBatiment) => BATIMENTS[t].nombre[salle - 1]!
+function essai(h: Hasard, salle: number, force: number, special?: TypeBatiment): Omit<BaseCombat, 'butin'> | null {
+  const nombre = (t: TypeBatiment) => (COMPOSITION[t]?.[salle - 1] ?? 0) + (t === special ? 2 : 0)
   // Autour de sa force : une part de bâtiments au niveau de la Grande Salle, le reste un cran dessous.
   const niveau = () => Math.max(1, h() < force ? salle : salle - 1)
-  const plan = h.choix(PLANS), murs = new Set<number>(), pieces: Rect[] = []
-  for (let c = 19; c >= 6; c--) {
-    const r = salles(plan, c, h), m = new Set(r.flatMap(tour).map(([x, y]) => cle(x, y)))
-    if (m.size > permis('mur') || r.some(([x, y, l, k]) => x < 1 || y < 1 || x + l > TAILLE - 1 || y + k > TAILLE - 1)) continue
-    if (r.some(([, , l, k]) => l < 6 || k < 6)) continue
-    m.forEach((v) => murs.add(v)); pieces.push(...r)
-    break
+  const plan = PLANS[h.choix(Object.keys(PLANS))]!, tourne = h() < 0.5, mx = h() < 0.5, my = h() < 0.5
+  // Le même plan, tourné ou en miroir, donne huit villages différents.
+  const place = (x: number, y: number, n = 1): [number, number] => { const i = mx ? TAILLE - n - x : x, j = my ? TAILLE - n - y : y; return tourne ? [j, i] : [i, j] }
+  const rues = new Set<number>(), pris = new Set<number>(), l: BatimentPose[] = []
+  for (const r of plan.rues) for (let k = 0; k + 1 < r.length; k++) {
+    const [x0, y0] = r[k]!, [x1, y1] = r[k + 1]!, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))
+    for (let i = 0; i <= n; i++) { const c = cle(...place(x0 + Math.sign(x1 - x0) * i, y0 + Math.sign(y1 - y0) * i)); rues.add(c); pris.add(c) }
   }
-  const pris = new Set(murs), l: BatimentPose[] = []
-  const tient = (x: number, y: number, n: number, bord: number) => {
+  const tient = (x: number, y: number, n: number) => {
     if (x < 1 || y < 1 || x + n > TAILLE - 1 || y + n > TAILLE - 1) return false
-    for (let j = y - bord; j < y + n + bord; j++) for (let i = x - bord; i < x + n + bord; i++) if (pris.has(cle(i, j))) return false
+    for (let j = y; j < y + n; j++) for (let i = x; i < x + n; i++) if (pris.has(cle(i, j))) return false
     return true
   }
+  const borde = (x: number, y: number, n: number) => { for (let k = 0; k < n; k++) if (rues.has(cle(x + k, y - 1)) || rues.has(cle(x + k, y + n)) || rues.has(cle(x - 1, y + k)) || rues.has(cle(x + n, y + k))) return true; return false }
   const poser = (type: TypeBatiment, x: number, y: number, nv = niveau()) => {
     const n = BATIMENTS[type].taille
     for (let j = y; j < y + n; j++) for (let i = x; i < x + n; i++) pris.add(cle(i, j))
     l.push({ type, niveau: Math.min(nv, BATIMENTS[type].cout.length), x, y })
   }
-  const dedans = (type: TypeBatiment, centre: boolean): boolean => {
-    const n = BATIMENTS[type].taille, c: [number, number, number][] = []
-    for (const [x, y, w, k] of pieces) for (let j = y + 1; j <= y + k - 1 - n; j++) for (let i = x + 1; i <= x + w - 1 - n; i++) if (tient(i, j, n, 0)) c.push([i, j, centre ? Math.abs(i + n / 2 - TAILLE / 2) + Math.abs(j + n / 2 - TAILLE / 2) + h() * 3 : h()])
-    if (!c.length) return false
-    const [x, y] = c.reduce((a, b) => (b[2] < a[2] ? b : a))
-    poser(type, x, y, type === 'salle' ? salle : undefined)
-    return true
-  }
-  const dehors = (type: TypeBatiment): boolean => {
+  const [sx, sy] = place(...plan.salle, 4)
+  if (!tient(sx, sy, 4)) return null
+  poser('salle', sx, sy, salle)
+  const loger = (type: TypeBatiment, pres: number): boolean => {
     const n = BATIMENTS[type].taille
     let m: [number, number] | null = null, d = Infinity
-    for (let k = 0; k < 90; k++) {
-      const x = h.entier(1, TAILLE - 1 - n), y = h.entier(1, TAILLE - 1 - n)
-      if (!tient(x, y, n, 1)) continue
-      const e = Math.max(Math.abs(x + n / 2 - TAILLE / 2), Math.abs(y + n / 2 - TAILLE / 2)) + h() * 5
+    for (let y = 1; y < TAILLE - n; y++) for (let x = 1; x < TAILLE - n; x++) {
+      if (!tient(x, y, n)) continue
+      const e = (Math.abs(x + n / 2 - sx - 2) + Math.abs(y + n / 2 - sy - 2)) * pres + h() * 9 + (borde(x, y, n) ? 0 : 30)
       if (e < d) { d = e; m = [x, y] }
     }
-    // Base bien remplie : on accepte que deux bâtiments se touchent. L'accès de chacun est vérifié à la fin.
-    if (!m) for (let y = 1; y < TAILLE - n; y++) for (let x = 1; x < TAILLE - n; x++) if (tient(x, y, n, 0)) { const e = h(); if (e < d) { d = e; m = [x, y] } }
     if (m) poser(type, m[0], m[1])
     return !!m
   }
-  if (!dedans('salle', true) && !dehors('salle')) return null
-  const suite = [...DEDANS.flatMap((t) => Array<TypeBatiment>(permis(t)).fill(t)), ...melanger(DEHORS.flatMap((t) => Array<TypeBatiment>(permis(t)).fill(t)), h)]
-  for (const t of suite) {
-    // Une base trop bien rangée serait la même à chaque fois : un bâtiment sur cinq reste dehors.
-    if (!(DEDANS.includes(t) && h() < 0.82 && dedans(t, false)) && !dehors(t)) return null
-  }
-  for (const v of murs) l.push({ type: 'mur', niveau: niveau(), x: v % TAILLE, y: Math.floor(v / TAILLE) })
-  for (const t of ['banane', 'tapis'] as const) for (let k = 0; k < permis(t); k++) for (let e = 0; e < 40; e++) { const x = h.entier(5, 22), y = h.entier(5, 22); if (tient(x, y, 1, 0)) { poser(t, x, y); break } }
+  const liste = (t: TypeBatiment[]) => t.flatMap((e) => Array<TypeBatiment>(nombre(e)).fill(e))
+  for (const t of liste(PRES)) if (!loger(t, 0.9)) return null
+  for (const t of melanger(liste(LOIN), h)) if (!loger(t, 0.25)) return null
+  for (const t of ['banane', 'tapis'] as const) { const c = melanger([...rues], h).filter((v) => !l.some((b) => cle(b.x, b.y) === v)); for (let k = 0; k < nombre(t); k++) if (c[k] !== undefined) l.push({ type: t, niveau: 1, x: c[k]! % TAILLE, y: Math.floor(c[k]! / TAILLE) }) }
   if (!toutAccessible(l)) return null
-  const butin = () => Math.round((BUTIN[salle - 1]! * (0.8 + h() * 0.45)) / 10) * 10
-  return { batiments: l, butin: { fonte: butin(), proteines: butin() } }
+  const nature: Nature[] = []
+  for (let k = 0; k < 46; k++) { const x = h.entier(0, TAILLE - 1), y = h.entier(0, TAILLE - 1), r = h(); if (!pris.has(cle(x, y))) { pris.add(cle(x, y)); nature.push({ x, y, g: r < 0.45 ? 'arbre' : r < 0.75 ? 'sapin' : r < 0.88 ? 'rocher' : 'souche' }) } }
+  return { batiments: l, chemins: [...rues], nature }
 }
-/** Base d'un raid libre. `force`, de 0 à 1 : part des bâtiments au niveau de la Grande Salle. */
-export function generer(graine: number, salle: number, force = 0.5): BaseCombat {
+/** Village à piller. `force`, de 0 à 1 : part des bâtiments au niveau de la Grande Salle. */
+export function generer(graine: number, salle: number, force = 0.5, special?: { type: TypeBatiment; bien: Bien }): BaseCombat {
   const h = hasard(graine)
-  for (let k = 0; k < 200; k++) { const b = essai(h, salle, force); if (b) return b }
-  throw new Error(`Aucune base pour la graine ${graine}`)
+  for (let k = 0; k < 200; k++) {
+    const b = essai(h, salle, force, special?.type)
+    if (b) return { ...b, bien: special?.bien ?? 'bois', butin: { pieces: Math.round((BUTIN[salle - 1]! * (0.85 + h() * 0.35)) / 10) * 10, caisses: CAISSES[salle - 1]! } }
+  }
+  throw new Error(`Aucun village pour la graine ${graine}`)
 }

@@ -5,7 +5,7 @@ import { generer } from './generateur.ts'
 import { Combat, PAS, rejouer, VERSION_COMBAT } from './moteur.ts'
 import type { BatimentPose, Config, Troupe } from './types.ts'
 
-const config = (batiments: BatimentPose[], troupes: Troupe[], x: Partial<Config['attaquant']> = {}): Config => ({ version: VERSION_COMBAT, graine: 5, base: { batiments, butin: { fonte: 1000, proteines: 1000 } }, attaquant: { troupes, heros: [], aides: {}, ...x } })
+const config = (batiments: BatimentPose[], troupes: Troupe[], x: Partial<Config['attaquant']> = {}): Config => ({ version: VERSION_COMBAT, graine: 5, base: { batiments, butin: { pieces: 1000, caisses: 6 } }, attaquant: { troupes, heros: [], aides: {}, ...x } })
 const b = (type: BatimentPose['type'], x: number, y: number, niveau = 1): BatimentPose => ({ type, x, y, niveau })
 const finir = (c: Combat) => { while (!c.fini) c.pas(); return c.bilan() }
 
@@ -26,20 +26,19 @@ test('les disques s’obtiennent dans n’importe quel ordre', () => {
   for (let i = 0; i < 6; i++) expect(c.jouer({ a: 'pose', type: 'boxeur', x: 0.5, y: 0.5 + i * 0.2 })).toBe(true)
   while (c.disques === 0) c.pas()
   expect(c.bilan()).toMatchObject({ disques: 1, salle: true, pourcent: 25 })
-  expect(finir(c)).toMatchObject({ disques: 3, pourcent: 100, butin: { fonte: 1000, proteines: 1000 } })
+  expect(finir(c)).toMatchObject({ disques: 3, pourcent: 100, butin: { pieces: 1000, caisses: 6 } })
 })
-test('un petit détour contourne le mur, une enceinte fermée se casse', () => {
-  const muret = Array.from({ length: 5 }, (_, i) => b('mur', 12 + i, 10))
-  const c = new Combat(config([b('bar', 13, 14), ...muret], [{ type: 'debutant', niveau: 1, nombre: 1 }]))
-  c.jouer({ a: 'pose', type: 'debutant', x: 14.5, y: 5 })
+test('on contourne un bâtiment gênant, on démolit celui qui bouche tout', () => {
+  const c = new Combat(config([b('bar', 13, 16), b('maison', 14, 10)], [{ type: 'coureur', niveau: 1, nombre: 1 }]))
+  c.jouer({ a: 'pose', type: 'coureur', x: 14.5, y: 5 })
   while (c.edifices[0]!.pv === c.edifices[0]!.max && !c.fini) c.pas()
-  expect(c.edifices.slice(1).every((e) => e.pv === e.max)).toBe(true)
-  const tour = [...Array(7)].flatMap((_, i) => [b('mur', 11 + i, 11), b('mur', 11 + i, 17), ...(i > 0 && i < 6 ? [b('mur', 11, 11 + i), b('mur', 17, 11 + i)] : [])])
-  const d = new Combat(config([b('bar', 13, 13), ...tour], [{ type: 'debutant', niveau: 1, nombre: 8 }]))
-  for (let i = 0; i < 8; i++) d.jouer({ a: 'pose', type: 'debutant', x: 12 + i * 0.5, y: 5 })
-  expect(finir(d).pourcent).toBe(100)
-  expect(d.edifices.filter((e) => e.type === 'mur' && !e.debout).length).toBeGreaterThan(0)
-  expect(d.edifices.filter((e) => e.type === 'mur' && !e.debout).length).toBeLessThan(5)
+  expect(c.edifices[1]!.pv).toBe(c.edifices[1]!.max)
+})
+test('l’ouvrier démonte les réserves plus vite que le reste, et rapporte ses caisses', () => {
+  const temps = (type: BatimentPose['type']) => { const c = new Combat(config([b(type, 13, 13)], [{ type: 'ouvrier', niveau: 1, nombre: 1 }])); c.jouer({ a: 'pose', type: 'ouvrier', x: 14.5, y: 11 }); return finir(c) }
+  expect(temps('depot').duree).toBeLessThan(temps('vestiaire').duree / 2)
+  expect(temps('depot').butin).toEqual({ pieces: 0, caisses: 6 })
+  expect(temps('boutique').butin).toEqual({ pieces: 1000, caisses: 0 })
 })
 test('au sol, en l’air, aveugle de près', () => {
   const vole = (type: BatimentPose['type']) => { const c = new Combat(config([b(type, 13, 13), b('bar', 2, 24)], [{ type: 'ange', niveau: 1, nombre: 1 }, { type: 'debutant', niveau: 1, nombre: 1 }])); c.jouer({ a: 'pose', type: 'ange', x: 14, y: 9.5 }); for (let i = 0; i < 6 * PAS; i++) c.pas(); return c.unites[0]!.pv < c.unites[0]!.max }
