@@ -130,7 +130,8 @@ function Guide({ p, e }: { p: Partie; e: Etape }) {
       if (clic && t.detail === 0 && !x && !y) return
       const b = [...C.querySelectorAll<HTMLElement>('button')].find((el) => dansRect(el.getBoundingClientRect(), x, y))
       if (b) { if (document.querySelector('dialog[open]')) { ev.stopPropagation(); if (clic) { ev.preventDefault(); b.click() } } return }
-      if (q.libre || (!dit && dansRect(rect.current, x, y))) return
+      // La place du bouton maintenant, pas celle de la dernière image : sur un téléphone lent, il a pu bouger depuis.
+      if (q.libre || (!dit && (dansRect(rect.current, x, y) || (q.sel && dansRect(surBouton(q.sel, q.defaut), x, y))))) return
       ev.stopPropagation()
       if (clic) { ev.preventDefault(); const T = trou.current!; T.classList.remove('tuto-insiste'); void T.offsetWidth; T.classList.add('tuto-insiste') }
     }
