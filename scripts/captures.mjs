@@ -22,6 +22,7 @@ const raid = (s, fin) => async (p) => {
     if (fin) c.jouer({ a: 'arret' })
   }, [s, fin])
 }
+const habille = (p) => p.waitForSelector('[data-pret=true]')
 /** nom, partie, ce qu'on fait avant la photo, attente. */
 export const ECRANS = [
   ['accueil', neuve], ['village', milieu], ['village-60', grand], ['construire', neuve, aller('/construire')], ['decor', milieu, suite(aller('/construire'), clic(/^Décor/, 'radio'))], ['chemins', milieu, suite(aller('/construire'), clic('Chemins', 'radio'))],
@@ -30,6 +31,8 @@ export const ECRANS = [
   ['habitants', milieu, aller('/habitants')], ['gens', milieu, suite(aller('/habitants'), clic(/Qui fait/, 'radio'))], ['comptes', milieu, aller('/comptes')], ['missions', milieu, aller('/missions')], ['chantiers', milieu, aller('/chantiers')], ['menu', milieu, aller('/menu')], ['liste', milieu, aller('/batiments')],
   ['pose', neuve, (p) => p.evaluate(() => window.fort.mode({ m: 'pose', type: 'scierie', x: 23, y: 23 }))],
   ['piller', milieu, aller('/piller')], ['quartier', milieu, suite(aller('/piller'), clic(/^Le Salon/, 'radio'))], ['equipe', milieu, aller('/equipe')], ['coach', milieu, aller('/coach')], ['heros', milieu, aller('/heros/livio'), 3500], ['reglages', milieu, aller('/reglages')],
+  ['garde', milieu, suite(aller('/garde-robe'), habille), 1500], ['garde-hauts', milieu, suite(aller('/garde-robe/rato'), habille, clic('Hauts', 'radio')), 2500], ['garde-retouche', milieu, suite(aller('/garde-robe'), habille, clic('Hauts', 'radio'), clic(/^Couleurs et texte/), clic('Bleu')), 2500],
+  ['garde-essai', milieu, suite(aller('/garde-robe/rato'), habille, clic('Tenues', 'radio'), clic(/^Dragon/)), 3500], ['garde-decor', milieu, suite(aller('/garde-robe'), habille, clic('Décors', 'radio')), 1500], ['garde-gens', milieu, suite(aller('/garde-robe'), habille, clic(/^Changer de personnage/)), 1500],
   ['retour', milieu, async (p) => { await p.evaluate(() => { const q = window.fort.partie(); window.fort.poser({ ...q, horloge: Date.now() - 12 * 3600e3 }, 0) }); await p.getByText('Te revoilà').waitFor() }],
   ['reperage', milieu, raid(0)], ['raid', milieu, raid(7)], ['bilan', milieu, raid(60, true), 2600], ['journal', milieu, async (p) => { await raid(60, true)(p); await clic('Rentrer')(p); await aller('/journal')(p) }],
 ]
@@ -45,7 +48,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       if (t.faire) await t.faire(p)
       await p.waitForTimeout(t.attente)
       await p.waitForFunction(() => !document.getAnimations().some((a) => a.effect?.target?.tagName === 'DIALOG' && a.playState === 'running'))
-      if (t.faire && !await p.locator('dialog').count() && !/^(pose|heros|reperage|raid)$/.test(t.nom)) throw new Error('panneau absent')
+      if (t.faire && !await p.locator('dialog').count() && !/^(pose|heros|reperage|raid|garde.*)$/.test(t.nom)) throw new Error('panneau absent')
       // Rien ne doit dépasser en largeur, sauf ce qui défile. Les panneaux ont le temps d'arriver : l'image est lente ici.
       const mesurer = () => p.evaluate(() => [...document.querySelectorAll('button, h2, dialog')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.defile, .etagere, .onglets') && (r.left < -1 || r.right > innerWidth + 1) }).map((e) => e.textContent.slice(0, 40)))
       let deborde = await mesurer()

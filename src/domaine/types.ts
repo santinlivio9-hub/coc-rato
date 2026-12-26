@@ -1,6 +1,7 @@
 import type { TypeBatiment, TypeTrophee } from '../catalogue/batiments.ts'
 import type { Bien, Produit } from '../catalogue/biens.ts'
 import type { Revetement, TypeNature } from '../catalogue/economie.ts'
+import type { Garde } from './garde.ts'
 import type { TypeAide, TypeEquipier, TypeHeros } from '../catalogue/equipiers.ts'
 
 /** Tous les temps sont en secondes de temps de jeu (voir temps.ts). */
@@ -79,6 +80,8 @@ export interface Partie {
   succes: string[]
   compteurs: Compteurs
   comptes: Compte[]
+  /** Vestiaire : bobines, vêtements gagnés, tenues de chacun. */
+  garde: Garde
   /** Dernier jour (AAAA-MM-JJ) où la victoire du jour a été payée. */
   jourVictoire: string
 }

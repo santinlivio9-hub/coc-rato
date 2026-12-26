@@ -5,6 +5,7 @@ import { Combat } from './ecrans/Combat.tsx'
 import { Construire } from './ecrans/Construire.tsx'
 import { Coach, Equipe } from './ecrans/Equipe.tsx'
 import { Comptes, Habitants } from './ecrans/Habitants.tsx'
+import { GardeRobe } from './ecrans/GardeRobe.tsx'
 import { Heros } from './ecrans/Heros.tsx'
 import { Journal } from './ecrans/Journal.tsx'
 import { Liste, Menu } from './ecrans/Menu.tsx'
@@ -19,7 +20,7 @@ import { Annonces } from './ui/Annonces.tsx'
 import { MiseAJour } from './ui/MiseAJour.tsx'
 
 /** Écrans avec leur propre 3D : le village est démonté pendant ce temps, il n'y a qu'un moteur. */
-const PLEINS = ['/combat', '/heros']
+const PLEINS = ['/combat', '/heros', '/garde-robe']
 
 export function App() {
   const etat = useEtat(), { pathname } = useLocation()
@@ -44,6 +45,7 @@ export function App() {
         <Route path="/equipe" element={<Equipe />} />
         <Route path="/coach" element={<Coach />} />
         <Route path="/heros/:qui" element={<Heros />} />
+        <Route path="/garde-robe/:qui?" element={<GardeRobe />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/reglages" element={<Reglages />} />
         <Route path="/combat" element={<Combat />} />

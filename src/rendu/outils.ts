@@ -1,10 +1,8 @@
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, Matrix4, Euler, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { ranger, type Fonte } from '../mascotte/fondre.ts'
+import type { NomOutil } from './images.ts'
 import { CHARGE, OUTIL, type Tenue } from './mouvements.ts'
 
-/** Ce qu'un habitant tient quand il travaille. Quelques dizaines de triangles chacun. */
-export const OUTILS = ['marteau', 'fourche', 'hache', 'poele', 'ballon', 'baton', 'barre', 'balai'] as const
-export type NomOutil = (typeof OUTILS)[number]
 export const TENUE_OUTIL: Record<NomOutil, Tenue> = { marteau: 'main', fourche: 'main', hache: 'main', poele: 'main', ballon: 'main', baton: 'baton', barre: 'barre', balai: 'baton' }
 
 interface Bout { g: BufferGeometry; c: string; m: Matrix4; lueur?: number }

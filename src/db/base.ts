@@ -7,15 +7,20 @@ import type { Partie } from '../domaine/types.ts'
 export const NOM_BASE = 'rato-fort'
 export interface Garde { id: string; quand: number; partie: Partie }
 
+/** Personnage refait dans la tenue choisie : se refait tout seul s'il manque. */
+export interface AllureGardee { nom: string; cle: string; corps: ArrayBuffer; portrait: ArrayBuffer }
+
 export class BaseFort extends Dexie {
   parties!: Table<Garde, string>
   combats!: Table<Rapport, number>
+  allures!: Table<AllureGardee, string>
   constructor(nom = NOM_BASE) {
     super(nom)
     // Ne jamais modifier une version publiée : en ajouter une.
     this.version(1).stores({ parties: 'id', combats: '++id, quand' })
     // Le village : les anciens combats, avec leurs murs et leur butin d'alors, ne se lisent plus.
     this.version(2).stores({}).upgrade((t) => t.table<Rapport>('combats').filter((r) => typeof r.bilan?.butin?.pieces !== 'number').delete())
+    this.version(3).stores({ allures: 'nom' })
   }
 }
 export const db = new BaseFort()
@@ -44,6 +49,10 @@ export async function garderCombat(r: Omit<Rapport, 'id'>, b = db): Promise<numb
 }
 export const lireCombats = (b = db): Promise<Rapport[]> => b.combats.orderBy('quand').reverse().toArray()
 
+export const lireAllures = (b = db): Promise<AllureGardee[]> => b.allures.toArray()
+export const garderAllure = async (a: AllureGardee, b = db): Promise<void> => { await b.allures.put(a) }
+export const oublierAllure = (nom: string, b = db): Promise<void> => b.allures.delete(nom)
+
 /** Sauvegarde dans un fichier. `format` est figé. */
 export const exporter = (p: Partie): string => JSON.stringify({ format: 'rato-fort', version: 1, partie: p })
 export function importer(texte: string): Partie | null {
@@ -56,4 +65,4 @@ export async function remplacer(p: Partie, b = db): Promise<void> {
     await b.parties.put({ id: 'actuelle', quand: Date.now(), partie: p })
   })
 }
-export async function toutEffacer(b = db): Promise<void> { await Promise.all([b.parties.clear(), b.combats.clear()]) }
+export async function toutEffacer(b = db): Promise<void> { await Promise.all([b.parties.clear(), b.combats.clear(), b.allures.clear()]) }

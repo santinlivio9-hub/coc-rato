@@ -1,3 +1,5 @@
+import { BOBINES } from '../catalogue/garde.ts'
+import { nouvelleGarde, relireGarde } from './garde.ts'
 import { BATIMENTS, estAtelier, estProducteur, type TypeBatiment } from '../catalogue/batiments.ts'
 import { TOUS_BIENS } from '../catalogue/biens.ts'
 import { MISSIONS, MISSIONS_GUIDE } from '../catalogue/missions.ts'
@@ -50,6 +52,12 @@ export const MIGRATIONS: Record<number, (p: Brut) => Brut> = {
   // Version 0 (prototype) : ni médailles comptées, ni plans.
   0: (p) => ({ ...p, medailles: p.medailles ?? 20, plans: p.plans ?? [null, null, null] }),
   1: village,
+  // Le vestiaire : ce qui a déjà été joué rapporte ses bobines.
+  2: (p) => {
+    const c = table(p.compteurs) ? p.compteurs : {}, disques = table(p.campagne) ? Object.values(p.campagne).reduce<number>((s, n) => s + (Number(n) || 0), 0) : 0
+    const bobines = BOBINES.depart + (Number(c.ameliorations) || 0) * 2 + (Number(c.commandes) || 0) + disques * BOBINES.nouveauDisque + (Array.isArray(p.missions) ? p.missions.length * BOBINES.mission : 0)
+    return { ...p, garde: { ...nouvelleGarde(), bobines } }
+  },
 }
 
 const entierDe = (n: unknown, max: number): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max
@@ -63,6 +71,7 @@ export function relire(brut: unknown): Partie | null {
   if (v < 2 && (![p.fonte, p.proteines].every(nombreValable) || !p.batiments.some((b) => b?.type === 'salle'))) return null
   for (; v < VERSION_PARTIE; v++) p = { ...MIGRATIONS[v]!(p), version: v + 1 }
   const base = nouvellePartie(0), q = { ...base, ...p } as Partie
+  q.garde = relireGarde(q.garde)
   q.compteurs = { ...base.compteurs, ...(table(p.compteurs) ? (p.compteurs as object) : {}) }
   if (typeof q.nom !== 'string' || q.nom.length > 40 || typeof q.jourVictoire !== 'string') return null
   if (![q.t, q.horloge, q.suivant, q.naissance, q.graine, q.pieces, q.medailles, ...Object.values(q.compteurs)].every(nombreValable)) return null

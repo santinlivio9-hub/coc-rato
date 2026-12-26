@@ -4,6 +4,7 @@ import { BATIMENTS } from '../catalogue/batiments.ts'
 import { BIENS } from '../catalogue/biens.ts'
 import { nombre } from '../domaine/temps.ts'
 import type { Partie } from '../domaine/types.ts'
+import { usePortrait } from '../etat/garde.ts'
 import { enStock } from '../domaine/village.ts'
 import type { Image } from '../rendu/images.ts'
 import { Icone, type NomIcone } from './icones.tsx'
@@ -46,7 +47,7 @@ export function Panneau({ titre, children, pied, large, plein, droite, onglets, 
 
 /** Image d'un bien, des pièces ou des médailles. */
 export const Objet = ({ quoi, taille = 28, className = '' }: { quoi: Image; taille?: number; className?: string }) => <span aria-hidden="true" className={`inline-block shrink-0 bg-no-repeat ${className}`} style={styleObjet(quoi, taille)} />
-export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
+export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : q === 'bobines' ? (n > 1 ? 'bobines' : 'bobine') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
 /** Une quantité, avec son image. `a` : ce qu'on a ; s'il n'y en a pas assez, les deux nombres se lisent. */
 export function Somme({ quoi, n, a, plus, taille = 22, className = '' }: { quoi: Image; n: number; a?: number; plus?: boolean; taille?: number; className?: string }) {
   const court = a !== undefined && a < n
@@ -86,7 +87,11 @@ export function Vignette({ type, niveau = 1, taille = 64, className = '' }: { ty
 /** Portrait d'un équipier, d'un héros ou d'un habitant ; les troupes de La Flemme ont leur image. */
 export function Portrait({ type, taille = 64, className = '' }: { type: string; taille?: number; className?: string }) {
   if (['canape', 'couette', 'reveil'].includes(type)) return <Vignette type={type} taille={taille} className={className} />
-  return <img src={`${import.meta.env.BASE_URL}portraits/${type}.webp`} alt="" width={taille} height={taille} className={`block shrink-0 ${className}`} />
+  return <ImagePortrait type={type} taille={taille} className={className} />
+}
+function ImagePortrait({ type, taille, className }: { type: string; taille: number; className: string }) {
+  const habille = usePortrait(type)
+  return <img src={habille ?? `${import.meta.env.BASE_URL}portraits/${type}.webp`} alt="" width={taille} height={taille} className={`block shrink-0 ${className}`} />
 }
 /** Choix de rayon en haut d'une page. */
 export function Onglets<V extends string>({ valeur, options, onChange, nom }: { valeur: V; options: { v: V; nom: ReactNode }[]; onChange: (v: V) => void; nom: string }) {

@@ -1,3 +1,4 @@
+import { BOBINES } from '../catalogue/garde.ts'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import type { Bien } from '../catalogue/biens.ts'
@@ -17,7 +18,7 @@ import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
 
 const LIEU = { construire: '/construire', stock: '/reserve', commandes: '/commandes', piller: '/piller' } as const
-const Gains = ({ m }: { m: Mission }) => <span className="inline-flex flex-wrap items-center gap-x-2.5"><Somme quoi="pieces" n={m.pieces} plus />{m.medailles && <Somme quoi="medailles" n={m.medailles} plus />}{(Object.entries(m.biens ?? {}) as [Bien, number][]).map(([b, n]) => <Somme key={b} quoi={b} n={n} plus />)}</span>
+const Gains = ({ m }: { m: Mission }) => <span className="inline-flex flex-wrap items-center gap-x-2.5"><Somme quoi="pieces" n={m.pieces} plus /><Somme quoi="bobines" n={BOBINES.mission} plus />{m.medailles && <Somme quoi="medailles" n={m.medailles} plus />}{(Object.entries(m.biens ?? {}) as [Bien, number][]).map(([b, n]) => <Somme key={b} quoi={b} n={n} plus />)}</span>
 function prendre(m: Mission, e: HTMLElement) {
   const c = e.getBoundingClientRect()
   if (!agir((q) => prendreMission(q, m.id), 'fini')) return

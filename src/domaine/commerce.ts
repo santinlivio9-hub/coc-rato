@@ -1,3 +1,5 @@
+import { BOBINES } from '../catalogue/garde.ts'
+import { filer } from './garde.ts'
 import { estProducteur, PRODUCTION } from '../catalogue/batiments.ts'
 import { BIENS, estMatiere, PRODUITS, RECETTES, TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 import { CLIENTS } from '../catalogue/clients.ts'
@@ -61,7 +63,7 @@ export function livrer(p: Partie, id: number): Resultat {
   if (!c) return non('Cette commande n’est plus là.')
   const m = c.lots.find((l) => enStock(p, l.bien) < l.n)
   if (m) return non(`Il manque ${nombre(m.n - enStock(p, m.bien))} ${BIENS[m.bien].plusieurs}.`)
-  const q = gagner(sortir(p, c.lots), 'commandes', paieCommande(p, c))
+  const q = filer(gagner(sortir(p, c.lots), 'commandes', paieCommande(p, c)), BOBINES.commande)
   return oui({ ...q, medailles: q.medailles + c.medailles, quai: q.quai.map((e) => ('id' in e && e.id === id ? { retour: p.t + E.RETOUR.livree } : e)), compteurs: { ...q.compteurs, commandes: q.compteurs.commandes + 1 } })
 }
 export function refuser(p: Partie, id: number): Resultat {

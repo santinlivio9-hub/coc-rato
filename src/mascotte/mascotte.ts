@@ -1,13 +1,13 @@
 import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, Group, MathUtils, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, Vector4, type Material, type Object3D } from 'three'
 import { ajusterEnDouceur, tasser } from './ajuster.ts'
-import { article, COUTURES, type Look, type Morceau, type Perso, type Rayon } from './garderobe.ts'
+import { article, COUTURES, type Look, type Morceau, type Perso, type Rayon, retoucher } from './garderobe.ts'
 import { lireForme, refleter, type Forme } from './lecture.ts'
 import { HORLOGE, matiere } from './matieres.ts'
 import { AXE_BRAS, CRANE_C, CRANE_R, L_AVANT, L_BRAS, OS, PARENT, REPOS, type Os, type V3 } from './os.ts'
 import { plier } from './squelette.ts'
 import { POSES, VISAGES, type Bras, type NomPose, type NomVisage, type Visage } from './poses.ts'
 
-const cleDe = (l: Look) => JSON.stringify([l.perso, l.habits])
+const cleDe = (l: Look) => JSON.stringify([l.perso, l.habits, l.retouches ?? {}])
 
 const OEIL: V3 = [0.1, 1.335, 0.168]
 interface Traits { peau: string; pieds?: string; oeil: number; iris: string; sourcil: string; ouverture: number; bouche: { trait: string; dents: boolean } }
@@ -107,10 +107,10 @@ export class Mascotte {
   /** Habille la mascotte. Rend faux si une autre tenue a été demandée entre-temps. */
   async vetir(look: Look): Promise<boolean> {
     const n = ++this.jeton
-    const cle = cleDe(look)
+    const cle = cleDe(look), pris = (r: Rayon) => retoucher(article(r, look.habits[r]), look.retouches?.[r])
     if (cle === this.porte) return true
     const t = TRAITS[look.perso]
-    const arts = (Object.keys(look.habits) as Rayon[]).map((r) => ({ r, a: article(r, look.habits[r]) }))
+    const arts = (Object.keys(look.habits) as Rayon[]).map((r) => ({ r, a: pris(r) }))
     const lire = (l: string[]) => Promise.all(l.map(lireForme))
     const noms = ['repos', 'poing', 'pouce', 'plate', 'ouverte']
     const rato = look.perso === 'rato'
@@ -149,22 +149,22 @@ export class Mascotte {
       this.fixer(reste[2]!, garde(new MeshStandardMaterial({ color: '#fffaf2', roughness: 0.6 })))
       const queue = this.fixer(reste[3]!, garde(matiere({ m: 'peau', c: ['#eba3a6'] })))
       queue.name = 'queue'
-      if (article('accessoires', look.habits.accessoires).l[0]?.f === 'cape') queue.matrix.compose(queue.position, queue.quaternion, queue.scale).multiply(QUEUE).decompose(queue.position, queue.quaternion, queue.scale)
+      if (pris('accessoires').l[0]?.f === 'cape') queue.matrix.compose(queue.position, queue.quaternion, queue.scale).multiply(QUEUE).decompose(queue.position, queue.quaternion, queue.scale)
     }
     const mMain = garde(matiere({ m: 'peau', c: [rato ? '#eba3a6' : t.peau] }))
     noms.forEach((nom, i) => { this.mains[nom] = this.paire(mains[i]!, mMain) })
     this.gants = look.habits.mains.startsWith('gants')
-    this.tient = article('mains', look.habits.mains).l[0]?.f === 'haltere' ? 2 : pieces.some(({ l }) => l.some(({ m }) => m.main)) ? 1 : 0
+    this.tient = pris('mains').l[0]?.f === 'haltere' ? 2 : pieces.some(({ l }) => l.some(({ m }) => m.main)) ? 1 : 0
 
     this.leve = pieces.some(({ l }) => l.some(({ m }) => m.main && m.f !== 'kettlebell'))
     this.prendre(this.pose, true)
-    const teinte = article('couleurs', look.habits.couleurs).teinte
+    const teinte = pris('couleurs').teinte
     this.faireYeux(garde, rato, teinte)
 
     // Habits.
     const pantalon = pieces.find(({ r }) => r === 'bas')?.l[0]?.m.f ?? ''
     const ourlet = pantalon === 'legging' ? 1 : COUTURES[pantalon]?.bas ?? 1
-    const chapeau = article('chapeaux', look.habits.chapeaux)
+    const chapeau = pris('chapeaux')
     this.couvert = !!chapeau.bord
     const coupe = chapeau.bord ? new Vector4(0, 1, -chapeau.bord[1], chapeau.bord[0] + 0.012) : undefined
     // Le costume a déjà sa cravate : elle prend la couleur choisie, ou laisse la place au nœud papillon.
@@ -172,7 +172,7 @@ export class Mascotte {
     const tissu = (m: Morceau): Morceau['t'] => (m.f !== 'costume' || (cou?.f !== 'cravate' && cou?.f !== 'papillon') ? m.t : { ...m.t, c: [m.t.c[0]!, m.t.c[1]!, cou.f === 'cravate' ? cou.t.c[0]! : m.t.c[1]!] })
     for (const { r, l } of pieces) for (const { m, f } of l) {
       if (enCostume && m.f === 'cravate') continue
-      const fond = article('barbe', look.habits.barbe).fond
+      const fond = pris('barbe').fond
       const poil = fond ? `#${new Color(teinte ?? t.sourcil).lerp(new Color(t.peau), fond).getHexString()}` : teinte ?? t.sourcil
       const mat = garde(m.verre !== undefined ? this.verre(m.verre) : matiere(r === 'barbe' ? { ...m.t, c: [poil] } : teinte && r === 'cheveux' ? { ...m.t, c: [teinte] } : tissu(m), { coutures: COUTURES[m.f], coupe: r === 'cheveux' ? coupe : undefined, deuxFaces: r === 'cheveux' && !!coupe }))
       if (m.double) this.paire(f, mat)

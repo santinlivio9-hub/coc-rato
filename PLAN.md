@@ -4,7 +4,7 @@ Un village à faire grandir (style tycoon), des voisins à piller. Personne n'at
 
 - [x] **Version 1** : base, défenses, murs et raids. Remplacée, à la demande de Livio.
 - [x] **Phase 1, le village** : ressources, ateliers, boutique, commandes, marché, habitants, bonheur, terrain à acheter, missions, pillage de 7 voisins et 24 villages, personnages en 3D
-- [ ] **Phase 2, le vestiaire** : toute la garde-robe de Rato Track, photos, tenues gardées, visibles dans le village
+- [x] **Phase 2, la garde-robe** : tous les vêtements de Rato Track, pour les 20 personnages, couleurs et texte au choix, photos, tenues gardées, visibles dans le village et en pillage
 - [ ] **Phase 3, un jeu de plusieurs mois** : niveaux 7 à 10, cadeau du jour, séances du jour, caisses, boutique du jour, niveau de fort
 - [ ] **Phase 4, la finition** : icônes et images refaites, détails
 - Plus tard, pas commencé : combats entre amis, clans, bonus Rato Track
@@ -28,6 +28,9 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 - **Repérage** : partir avant d'avoir posé quelqu'un ne coûte rien. Les équipiers posés ne reviennent pas, les autres si.
 - **Fermer l'appli en plein pillage** : il n'a pas eu lieu, l'équipe est intacte.
 - **Voisins** : leurs réserves se refont avec le temps, leur village se rebâtit autrement. **Campagne** : un village s'ouvre avec un disque sur le précédent ; six villages libérés donnent le trophée du quartier.
+- **Bobines** : elles se gagnent partout (chantier, mission, commande, pillage, succès) et ouvrent 191 vêtements et décors. Coiffures, teintures, barbes et basiques sont à tout le monde. Tout s'essaie avant.
+- **Changement de tenue** : le personnage du village est refait sur le téléphone (`rendu/tailleur.ts`) et gardé dans la base. La partie ne garde que la tenue : après un import, tout se refait seul.
+- **Vêtements hors ligne** : 13 Mo, trop lourds pour la première ouverture. Le jeu les met de côté 20 s après, dans un cache à eux.
 - **Anciennes parties** : reprises par `domaine/migrations.ts`. Les murs et les défenses sont remboursés.
 - **Mesure de fluidité** : `npm run fluidite`. Ici la carte graphique est simulée : seuls les appels de dessin, les triangles et le temps processeur comptent.
 

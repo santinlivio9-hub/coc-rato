@@ -1,26 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { FORCE, HEROS, TYPES_HEROS, type TypeHeros } from '../catalogue/equipiers.ts'
+import { lookDe } from '../domaine/garde.ts'
 import { heros } from '../domaine/equipe.ts'
 import { niveauDe, niveauSalle } from '../domaine/village.ts'
 import { duree, nombre } from '../domaine/temps.ts'
 import { usePartie } from '../etat/jeu.ts'
-import { BoutonIcone, Niveau, Portrait, Segments } from '../ui/base.tsx'
+import { Scene } from '../mascotte/Scene.tsx'
+import { Bouton, BoutonIcone, Niveau, Segments } from '../ui/base.tsx'
 import { Icone } from '../ui/icones.tsx'
 
 export function Heros() {
-  const { qui } = useParams(), h: TypeHeros = qui === 'rato' ? 'rato' : 'livio', p = usePartie(), nav = useNavigate(), f = HEROS[h], boite = useRef<HTMLDivElement>(null), [vu, setVu] = useState<TypeHeros | null>(null)
+  const { qui } = useParams(), h: TypeHeros = qui === 'rato' ? 'rato' : 'livio', p = usePartie(), nav = useNavigate(), f = HEROS[h], [fier, setFier] = useState(false), look = useMemo(() => ({ ...lookDe(p, h) }), [p.garde, h]) // eslint-disable-line react-hooks/exhaustive-deps
   const n = niveauDe(p, 'podium'), la = heros(p).includes(h), repos = (p.repos[h] ?? 0) - p.t, k = FORCE[Math.max(1, n) - 1]!
-  useEffect(() => {
-    let fin: (() => void) | undefined, vif = true
-    // La vraie 3D ne se charge qu'ici.
-    void import('../rendu/heros.ts').then((m) => { if (vif && boite.current) fin = m.montrerHeros(boite.current, h, () => setVu(h)) }).catch(() => setVu(null))
-    return () => { vif = false; fin?.() }
-  }, [h])
   return (
     <main className="page-jeu heros-page">
       <div className="flex items-center gap-3"><BoutonIcone icone="retour" nom="Revenir au village" onClick={() => nav(-1)} /><h1 className="text-[26px]">Héros</h1><div className="ml-auto w-[210px]"><Segments nom="Héros" valeur={h} options={TYPES_HEROS.map((t) => ({ v: t, nom: HEROS[t].nom }))} onChange={(t) => nav(`/heros/${t}`, { replace: true })} /></div></div>
-      <div ref={boite} role="img" aria-label={`${f.nom} en trois dimensions`} className="heros-3d">{vu !== h && <span className="absolute inset-0 grid place-items-center"><Portrait type={h} taille={150} /></span>}</div>
+      <Scene key={h} qui={h} nom={f.nom} look={look} pose={fier ? (h === 'livio' ? 'garde' : 'dab') : 'hanches'} visage={fier ? 'severe' : 'content'} plan="pied" zoom={1.06} onToucher={() => { setFier(true); setTimeout(() => setFier(false), 1700) }} className="heros-3d"><Bouton icone="cintre" className="absolute! right-3 bottom-4" onClick={() => nav(`/garde-robe/${h}`)}>Habiller</Bouton></Scene>
       <div className="heros-fiche">
         <p className="flex items-center gap-2 text-[24px] font-extrabold">{f.nom}{la && <Niveau n={n} />}</p>
         <p className="text-encre-2">{f.role}</p>

@@ -160,6 +160,7 @@ function Fin({ bilan, gains, quitter, revoirEncore }: { bilan: Bilan; gains: Gai
         <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[19px]">
           <li><Somme quoi="pieces" n={gains ? gains.pieces : bilan.butin.pieces} plus taille={30} /></li>
           {gains?.lots.map((l) => <li key={l.bien} className="inline-flex items-center gap-1"><Objet quoi={l.bien} taille={32} /><span className="chiffres">+{nombre(l.n)}</span></li>)}
+          {gains && gains.bobines > 0 && <li><Somme quoi="bobines" n={gains.bobines} plus taille={28} /></li>}
           {gains && gains.medailles > 0 && <li className="inline-flex items-center gap-1.5"><Somme quoi="medailles" n={gains.medailles} plus taille={28} /><span className="text-[15px] text-encre-2">première victoire du jour</span></li>}
         </ul>
         {gains?.trophee && <p className="mt-2 flex items-center gap-2 font-bold text-or"><Icone nom="couronne" />Trophée : {BATIMENTS[gains.trophee].nom}, à poser dans ton village</p>}

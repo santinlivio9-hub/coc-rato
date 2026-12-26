@@ -285,7 +285,32 @@ export const RAYONS: Record<Rayon, Article[]> = {
 for (const r of Object.keys(EXCLUSIFS) as Rayon[]) RAYONS[r].push(...EXCLUSIFS[r]!)
 
 export type Habits = Record<Rayon, string>
-export interface Look { perso: Perso; habits: Habits; fond: string }
+/** Ce que le joueur change à un vêtement : ses couleurs (ancienne vers nouvelle), un texte devant, un numéro dans le dos. */
+export interface Retouche { c?: Record<string, string>; texte?: string; numero?: string }
+export type Retouches = Partial<Record<Rayon, Retouche>>
+export interface Look { perso: Perso; habits: Habits; fond: string; retouches?: Retouches }
+
+/** Couleurs d'un article, sans doublon. */
+export const teintesDe = (a: Article): string[] => [...new Set([...(a.teinte ? [a.teinte] : []), ...a.l.filter((m) => !m.verre).flatMap((m) => m.t.c)])]
+/** Hauts sur lesquels un texte se lit bien. */
+const LISIBLES = new Set(['debardeur', 'stringer', 'tshirt', 'compression', 'sweat', 'capuche', 'tunique', 'roule'])
+export const accepteTexte = (a: Article): boolean => LISIBLES.has(a.l[0]?.f ?? '') && a.l[0]?.t.d !== 'zip'
+/** Noir ou blanc, selon ce qui se lit sur cette couleur. */
+const encreSur = (c: string): string => (parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11 > 140 ? '#1f1e22' : '#f7f3ea')
+export function retoucher(a: Article, q?: Retouche): Article {
+  if (!q) return a
+  const c = (x: string) => q.c?.[x] ?? x
+  const l = a.l.map((m, i): Morceau => {
+    const t: Tissu = { ...m.t, c: m.t.c.map(c) }
+    if (!i && (q.texte || q.numero) && accepteTexte(a)) {
+      if (t.c.length < 2) t.c = [t.c[0]!, encreSur(t.c[0]!)]
+      if (q.texte) t.imprime = q.texte
+      if (q.numero) t.numero = q.numero
+    }
+    return { ...m, t }
+  })
+  return { ...a, l, ...(a.teinte && { teinte: c(a.teinte) }) }
+}
 
 const h = (hauts: string, bas: string, chaussures: string, x: Partial<Habits> = {}): Partial<Habits> => ({ hauts, bas, chaussures, chapeaux: 'rien', lunettes: 'rien', accessoires: 'rien', mains: 'rien', ...x })
 export interface Tenue { id: string; nom: string; famille: string; habits: Partial<Habits> }

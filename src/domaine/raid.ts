@@ -1,3 +1,5 @@
+import { BOBINES } from '../catalogue/garde.ts'
+import { filer } from './garde.ts'
 import type { TypeTrophee } from '../catalogue/batiments.ts'
 import { BIENS, type Bien } from '../catalogue/biens.ts'
 import { TOUTES } from '../catalogue/campagne.ts'
@@ -42,12 +44,12 @@ export function ouvrir(p: Partie, bien: Bien, caisses: number): Lot[] {
   const valeur = E.VALEUR_CAISSE[niveauSalle(p) - 1]!, n = (b: Bien, k: number) => Math.max(1, Math.round((valeur * k) / BIENS[b].valeur)), surprise: Bien = bien === 'fonte' ? 'bois' : 'fonte', autres = Math.floor(caisses / 3)
   return [...(caisses - autres > 0 ? [{ bien, n: n(bien, caisses - autres) }] : []), ...(autres ? [{ bien: surprise, n: n(surprise, autres) }] : [])]
 }
-export interface Gains { pieces: number; lots: Lot[]; /** Laissé sur place, faute de réserve. */ perdu: Bien[]; medailles: number; record: boolean; trophee: TypeTrophee | null }
+export interface Gains { pieces: number; lots: Lot[]; /** Laissé sur place, faute de réserve. */ perdu: Bien[]; medailles: number; bobines: number; record: boolean; trophee: TypeTrophee | null }
 export type Lieu = { genre: 'campagne' | 'voisin'; id: string }
 /** Range le résultat d'un pillage : butin, équipiers partis, héros au repos, disques, trophée. */
 export function finirRaid(p0: Partie, b: Bilan, jour: string, lieu: Lieu, bien: Bien): { partie: Partie; gains: Gains } {
   const pose = Object.values(b.poses).some((n) => n! > 0), victoire = b.disques > 0
-  if (!pose && !victoire) return { partie: p0, gains: { pieces: 0, lots: [], perdu: [], medailles: 0, record: false, trophee: null } }
+  if (!pose && !victoire) return { partie: p0, gains: { pieces: 0, lots: [], perdu: [], medailles: 0, bobines: 0, record: false, trophee: null } }
   const p = solder(p0), equipe = { ...p.equipe }, aides = { ...p.aides }
   for (const t of Object.keys(equipe) as TypeEquipier[]) { const n = equipe[t]! - (b.poses[t] ?? 0); if (n > 0) equipe[t] = n; else delete equipe[t] }
   for (const a of Object.keys(aides) as TypeAide[]) { const n = aides[a]! - (b.aides[a] ?? 0); if (n > 0) aides[a] = n; else delete aides[a] }
@@ -65,7 +67,8 @@ export function finirRaid(p0: Partie, b: Bilan, jour: string, lieu: Lieu, bien: 
   }
   const lots: Lot[] = [], perdu: Bien[] = []
   for (const l of ouvrir(p, bien, b.butin.caisses)) { const r = ranger(q, l.bien, l.n); q = r.partie; if (r.entre) lots.push({ bien: l.bien, n: r.entre }); if (r.entre < l.n) perdu.push(l.bien) }
-  q = gagner(q, 'pillage', b.butin.pieces)
-  return { partie: q, gains: { pieces: b.butin.pieces, lots, perdu, medailles, record, trophee: nouveau } }
+  const bobines = b.disques * BOBINES.disque + (record ? (b.disques - avant) * BOBINES.nouveauDisque : 0)
+  q = filer(gagner(q, 'pillage', b.butin.pieces), bobines)
+  return { partie: q, gains: { pieces: b.butin.pieces, lots, perdu, medailles, bobines, record, trophee: nouveau } }
 }
 export const phrasePerdu = (l: readonly Bien[]): string => `Réserves pleines : une partie du butin est restée sur place (${l.map((b) => BIENS[b].plusieurs).join(', ')}).`

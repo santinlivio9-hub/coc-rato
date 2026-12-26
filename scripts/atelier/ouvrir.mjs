@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 const chromium_ = '/opt/pw-browsers/chromium'
 
 export async function ouvrirAtelier(page3d = 'index') {
-  const serveur = await createServer({ publicDir: 'atelier', server: { port: 4199, strictPort: false }, logLevel: 'error' })
+  const serveur = await createServer({ publicDir: 'public', server: { port: 4199, strictPort: false }, logLevel: 'error' })
   await serveur.listen()
   const nav = await chromium.launch({ ...(existsSync(chromium_) && { executablePath: chromium_ }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   const page = await nav.newPage({ viewport: { width: 1400, height: 1200 } })

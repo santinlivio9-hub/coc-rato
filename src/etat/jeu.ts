@@ -6,6 +6,8 @@ import type { Partie, Resultat } from '../domaine/types.ts'
 import { annoncer } from '../ui/Annonces.tsx'
 import { jouer } from '../ui/son.ts'
 
+import { ouvrirGarde, rangerVetements } from './garde.ts'
+
 /** La partie en cours, en mémoire. Elle s'enregistre toute seule : une seconde après un changement, et en quittant l'appli. */
 let partie: Partie | null = null
 let etat: 'charge' | 'pret' | 'panne' = 'charge'
@@ -67,6 +69,7 @@ export async function demarrer(): Promise<void> {
   try {
     const { partie: p, abimee } = await charger(), t = Date.now()
     partie = p ? revenir(p, t) : nouvellePartie(t, Math.floor(Math.random() * 1e9) + 1)
+    await ouvrirGarde(partie).catch(() => undefined)
     etat = 'pret'
     if (abimee) annoncer(p ? 'La dernière sauvegarde était illisible : celle de la veille est reprise.' : 'La sauvegarde était illisible.')
     minuterie = setTimeout(() => void sauver(), 200)
@@ -78,6 +81,7 @@ export async function demarrer(): Promise<void> {
   }
   dire()
   setInterval(tic, 1000)
+  setTimeout(() => void rangerVetements(), 20_000)
   document.addEventListener('visibilitychange', () => { if (document.hidden) void sauver(); else tic() })
   addEventListener('pagehide', () => void sauver())
 }

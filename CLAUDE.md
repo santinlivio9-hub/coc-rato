@@ -8,9 +8,8 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - `npm run build`, puis `npm run e2e` : tests Playwright sur la version construite
 - `npm run captures` : tous les écrans, paysage et portrait, clair et sombre, dans `captures/` (build d'abord)
 - `npm run fluidite` : appels de dessin, triangles et temps par image avec le village le plus lourd (build d'abord)
-- `npm run gens` : refait les personnages 3D du village (`public/gens/`) à partir de `src/mascotte/` et `scripts/atelier/allures.ts`, puis `npm run portraits` pour leurs images
+- `npm run gens` : refait les personnages 3D du village (`public/gens/`) à partir de `src/mascotte/` et `src/catalogue/allures.ts`, puis `npm run portraits` pour leurs images
 - `npm run vignettes` : refait les images de bâtiments (`public/vignettes/`) après un changement de `rendu/batiments.ts`
-- `npm run pieces` : choisit les pièces 3D des deux héros (`public/mascottes/`)
 - `npm run icones` : refait les icônes de l'appli
 - `npm run equilibre` : chiffres détaillés des raids par niveau de Grande Salle
 
@@ -30,6 +29,7 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Un seul moteur WebGL (`rendu/moteur.ts`). Bâtiment : 1 500 triangles au plus, groupé par instances. 80 appels de dessin au plus.
 - Personnages du terrain : en 3D légère (3 000 triangles, 5 000 pour Livio et Rato), groupés par allure dans `rendu/gens.ts`. La mascotte complète ne sert qu'aux fiches et au vestiaire, une à la fois.
 - Le terrain fait `TAILLE` cases chez soi et `CHAMP` en combat : passer `cote` à `Terrain`.
+- Garde-robe : vêtements dans `mascotte/garderobe.ts`, prix et raretés dans `catalogue/garde.ts`, règles dans `domaine/garde.ts`. Une pièce 3D ajoutée va dans `public/mascottes/`.
 - Dessiner seulement si quelque chose bouge ; couper quand la page est cachée ou couverte par un panneau.
 
 ## Interface

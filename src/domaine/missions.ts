@@ -1,6 +1,8 @@
 import type { Bien } from '../catalogue/biens.ts'
 import { MISSIONS, MISSIONS_GUIDE, type Mission } from '../catalogue/missions.ts'
 import { non, oui } from './caisse.ts'
+import { BOBINES } from '../catalogue/garde.ts'
+import { filer } from './garde.ts'
 import { gagner } from './comptes.ts'
 import type { Partie, Resultat } from './types.ts'
 import { niveauSalle, ranger, solder } from './village.ts'
@@ -18,7 +20,7 @@ export function prendreMission(p0: Partie, id: string): Resultat {
   if (!finie(p0, m)) return non('Pas encore.')
   let q = gagner({ ...solder(p0), missions: [...p0.missions, id] }, 'divers', m.pieces)
   for (const [b, n] of Object.entries(m.biens ?? {}) as [Bien, number][]) q = ranger(q, b, n).partie
-  return oui({ ...q, medailles: q.medailles + (m.medailles ?? 0) })
+  return oui(filer({ ...q, medailles: q.medailles + (m.medailles ?? 0) }, BOBINES.mission))
 }
 /** Passe toutes les missions d'apprentissage. Elles restent payables d'un geste si elles sont déjà faites. */
 export const passerGuide = (p: Partie): Partie => ({ ...p, missions: [...new Set([...p.missions, ...MISSIONS.slice(0, MISSIONS_GUIDE).map((m) => m.id)])] })

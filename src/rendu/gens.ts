@@ -119,6 +119,8 @@ export function lireAllure(nom: string): Promise<ArrayBuffer> {
 }
 /** Allure faite sur place : un héros habillé par le joueur. */
 export function poserAllure(nom: string, b: ArrayBuffer): void { memoire.set(nom, Promise.resolve(b)) }
+/** Retour à la tenue de départ. */
+export function retirerAllure(nom: string): void { memoire.delete(nom) }
 
 /** Les personnages à l'écran. */
 export class Foule {

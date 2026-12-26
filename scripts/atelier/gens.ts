@@ -9,7 +9,7 @@ import { ELEVATION } from '../../src/rendu/images.ts'
 import { reglerRendu } from '../../src/rendu/moteur.ts'
 import { Corps, type Geste } from '../../src/rendu/mouvements.ts'
 import { equiper, TENUE_OUTIL } from '../../src/rendu/outils.ts'
-import { ALLURES, lookDe } from './allures.ts'
+import { ALLURES, lookDe } from '../../src/catalogue/allures.ts'
 
 const r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
 reglerRendu(r)
@@ -21,7 +21,7 @@ const comptes: Record<string, number> = {}, pris = new Set<string>()
 async function prendre(nom: string) {
   if (pris.has(nom)) return
   pris.add(nom)
-  const f = await fetch(`/public/gens/${nom}.bin`)
+  const f = await fetch(`/gens/${nom}.bin`)
   poserAllure(nom, await new Response(f.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 }
 async function faire(nom: string, but: number, cote = 512): Promise<Uint8Array<ArrayBuffer>> {

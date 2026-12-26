@@ -14,6 +14,7 @@ export function Menu() {
   const l: [NomIcone, string, string, () => void][] = [
     ['liste', 'Missions et succès', n ? `${n} à prendre` : 'Quoi faire ensuite', () => nav('/missions')],
     ['amis', 'Habitants', 'Bonheur et métiers', () => nav('/habitants')],
+    ['cintre', 'Garde-robe', `${p.garde.bobines} bobines à dépenser`, () => nav('/garde-robe')],
     ['couronne', 'Équipe et héros', 'Qui part piller', () => nav('/equipe')],
     ['progres', 'Comptes', 'Ce que le village gagne', () => nav('/comptes')],
     ['deplacer', 'Aménager', 'Tout déplacer d’un coup', () => { amenager(); nav('/', { replace: true }) }],

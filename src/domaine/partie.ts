@@ -7,11 +7,13 @@ import { regler as reglerCours } from './equipe.ts'
 import { contour, libre, taille } from './grille.ts'
 import { hasard } from './hasard.ts'
 import { avancer, nombre } from './temps.ts'
+import { BOBINES } from '../catalogue/garde.ts'
+import { filer, nouvelleGarde } from './garde.ts'
 import { obstacle, occupation, semer, sousBatiment } from './terrain.ts'
 import type { Batiment, Dormeur, Partie, Place, Resultat } from './types.ts'
 import { compte, enStock, niveauSalle, solder, sortir, village } from './village.ts'
 
-export const VERSION_PARTIE = 2
+export const VERSION_PARTIE = 3
 export const NOM_DEPART = 'Ratoville'
 
 /** Ce qu'un bâtiment a dans le ventre dès qu'il est bâti. */
@@ -31,7 +33,7 @@ export function nouvellePartie(horloge: number, graine = 1): Partie {
     batiments, chemins, parcelles: [...E.PARCELLES_DEPART], nature: semer(graine, batiments).filter((n) => !chemins[n.y * E.TAILLE + n.x]), repas: null, dernierPlat: null, quai: [], dormeurs: { liste: [], prochain: 60 },
     missions: [], trophees: [], equipe: {}, modele: {}, aides: {}, niveaux: {}, cours: null, repos: {}, campagne: {}, voisins: {}, succes: [],
     compteurs: { recoltes: 0, fabriques: 0, ventes: 0, commandes: 0, marche: 0, gagne: 0, raids: 0, victoires: 0, troisDisques: 0, butin: 0, detruits: 0, pouvoirs: 0, reveils: 0, degages: 0, repas: 0, ameliorations: 0, garnis: 0 },
-    comptes: [], jourVictoire: '',
+    comptes: [], garde: nouvelleGarde(), jourVictoire: '',
   }
   return p
 }
@@ -73,7 +75,7 @@ const aboutir = (b: Batiment, t: number): Batiment => { const { chantier: _, ...
  * dans l'ordre, chacun à son heure : une absence de dix heures donne le même résultat que dix heures passées à regarder.
  */
 export function mettreAJour(p: Partie, horloge: number): Partie {
-  let q = avancer(p, horloge)
+  let q = avancer(p, horloge), bobines = 0
   const but = q.t
   for (;;) {
     const fins = q.batiments.flatMap((b) => (b.chantier && b.chantier.fin <= but ? [b.chantier.fin] : []))
@@ -81,9 +83,10 @@ export function mettreAJour(p: Partie, horloge: number): Partie {
     if (!fins.length) break
     const t = Math.min(...fins)
     q = solder({ ...q, t })
+    for (const b of q.batiments) if (b.chantier && b.chantier.fin <= t) bobines += BOBINES.chantier * (b.niveau + 1)
     q = { ...q, repas: q.repas && q.repas.fin <= t ? null : q.repas, batiments: q.batiments.some((b) => b.chantier && b.chantier.fin <= t) ? q.batiments.map((b) => (b.chantier && b.chantier.fin <= t ? aboutir(b, t) : b)) : q.batiments }
   }
-  return dormir(approvisionnerQuai(reglerCours({ ...q, t: but })))
+  return dormir(approvisionnerQuai(reglerCours(filer({ ...q, t: but }, bobines))))
 }
 /** Des flemmards viennent dormir au village, un par un, trois au plus. */
 function dormir(p: Partie): Partie {

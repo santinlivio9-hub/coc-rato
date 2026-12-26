@@ -19,7 +19,8 @@ import { changerMode, demande, LIBRE, lireMode, useMode, type Mode } from '../et
 import { usePrefs } from '../etat/prefs.ts'
 import { ambiance } from '../rendu/ambiance.ts'
 import { casesParcelle, dessinNeuf, dessinsVillage, idDormeur, idNature, idParcelle, lireId, NEUF } from '../rendu/dessins.ts'
-import { Terrain, type Bulle, type Dessin, type Lieu } from '../rendu/scene.ts'
+import { mettreAuPropre, surRhabille } from '../etat/garde.ts'
+import { Terrain, type Bulle, type Dessin, type Lieu, type Personnage } from '../rendu/scene.ts'
 import { CHOISI, NON, OUI } from '../rendu/sol.ts'
 import { Vie, type Passant } from '../rendu/vie.ts'
 import { annoncer } from '../ui/Annonces.tsx'
@@ -253,6 +254,9 @@ export function Village() {
     if (T.vue.zoom < 24) T.viser(l[0] + n / 2, l[1] + n / 2, 30)
   }, [pathname])
   useEffect(() => { if (terrain.current) terrain.current.pause = pathname !== '/' }, [pathname])
+  // Une tenue changée au vestiaire se retrouve dans le village.
+  useEffect(() => surRhabille((n) => terrain.current?.rhabiller(n as Personnage)), [])
+  useEffect(() => { if (pathname === '/') void mettreAuPropre(lire) }, [pathname, p.garde.portees])
   useEffect(() => () => changerMode(LIBRE), [])
   useEffect(() => { if (!parole) { suivi.current.g = null; return } const t = setTimeout(() => setParole(null), 5200); return () => clearTimeout(t) }, [parole])
 

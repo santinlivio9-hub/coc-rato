@@ -17,7 +17,6 @@
     "gens": "node scripts/gens.mjs",
     "portraits": "node scripts/portraits.mjs",
     "vignettes": "node scripts/vignettes.mjs",
-    "pieces": "node scripts/pieces.mjs",
     "icones": "node scripts/icones.mjs",
     "equilibre": "node scripts/equilibre.mts"
   },
