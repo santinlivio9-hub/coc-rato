@@ -1,4 +1,5 @@
-# Vérifie, construit et publie sur GitHub Pages. Lancement à la main, à la fin de chaque phase.
+# Vérifie, construit et publie sur GitHub Pages. Lancement à la main, à la fin de chaque phase :
+# d'abord sur la branche de travail (vérifie seulement), puis sur main (vérifie et publie).
 name: Vérifier et publier
 on:
   workflow_dispatch:
@@ -19,6 +20,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run e2e
+      - name: Détail des échecs
+        if: failure()
+        run: for f in test-results/*/error-context.md; do echo "== $f"; head -c 7000 "$f"; done
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
@@ -26,6 +30,7 @@ jobs:
         with: { path: dist }
   publier:
     needs: construire
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.publication.outputs.page_url }}' }

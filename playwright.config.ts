@@ -9,7 +9,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   timeout: 90_000,
   use: {
     baseURL: 'http://localhost:4174/',

@@ -5,9 +5,9 @@ interface Fort { partie: () => Partie; poser: (p: Partie, attente?: number) => v
 declare global { interface Window { fort: Fort } }
 
 export async function ouvrir(page: Page, change: Partial<Partie> = {}): Promise<string[]> {
-  const erreurs: string[] = []
-  page.on('pageerror', (e) => erreurs.push(e.message))
-  page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
+  const erreurs: string[] = [], noter = (t: string) => { erreurs.push(t); if (process.env.CI) console.log(`page : ${t}`) }
+  page.on('pageerror', (e) => noter(e.message))
+  page.on('console', (m) => { if (m.type() === 'error') noter(m.text()) })
   await page.goto('/')
   await page.waitForFunction(() => window.fort)
   // Le tutoriel a son propre essai (tuto.spec.ts) : ailleurs il est déjà fait.
