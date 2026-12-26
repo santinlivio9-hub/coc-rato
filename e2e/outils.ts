@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import type { Partie } from '../src/domaine/types.ts'
 
 interface Fort { partie: () => Partie; poser: (p: Partie, attente?: number) => void; mode: (m: unknown) => void; lancer: () => void; terrain: { hautDe: (id: number) => [number, number] | null; vue: { ecran: (x: number, y: number, z: number) => number[] | { x: number; y: number } } }; combat: { fini: boolean; t: number; edifices: { x: number; y: number }[] }; scene: { vitesse: number } }
@@ -17,9 +17,12 @@ export async function ouvrir(page: Page, change: Partial<Partie> = {}): Promise<
 export const partie = (page: Page): Promise<Partie> => page.evaluate(() => window.fort.partie())
 /** Où est ce point du terrain à l'écran. */
 export const ou = (page: Page, x: number, y: number): Promise<[number, number]> => page.evaluate(([a, b]) => { const e = window.fort.terrain.vue.ecran(a!, 0, b!); return (Array.isArray(e) ? [e[0], e[1]] : [e.x, e.y]) as [number, number] }, [x, y])
-export async function toucher(page: Page, x: number, y: number): Promise<void> { const [a, b] = await ou(page, x, y); await page.mouse.click(a, b); await page.waitForTimeout(200) }
+/** Le terrain ne reçoit le doigt qu'une fois le panneau refermé, ce qui prend du temps sur une machine lente. */
+const degage = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0)
+export async function toucher(page: Page, x: number, y: number): Promise<void> { await degage(page); const [a, b] = await ou(page, x, y); await page.mouse.click(a, b); await page.waitForTimeout(200) }
 /** Glisse le doigt d'une case à une autre. `tenir` : attend l'appui long avant de bouger. */
 export async function glisser(page: Page, de: [number, number], vers: [number, number], tenir = false): Promise<void> {
+  await degage(page)
   const a = await ou(page, ...de), b = await ou(page, ...vers)
   await page.mouse.move(...a); await page.mouse.down()
   if (tenir) await page.waitForTimeout(650)
