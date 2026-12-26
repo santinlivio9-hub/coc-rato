@@ -114,7 +114,8 @@ function Guide({ p, e }: { p: Partie; e: Etape }) {
       if (b && (b.y < 0 || b.y + b.h > innerHeight - 8)) b.el.scrollIntoView({ block: 'center' })
       rect.current = r
       const [x, y] = placer(r, B.offsetWidth, B.offsetHeight), k = [r?.x, r?.y, r?.l, r?.h, x, y].map((v) => Math.round(v ?? -1)).join()
-      if (k === vu) return
+      // Visible seulement une fois à sa place : sinon elle passe par le coin, et un doigt rapide tombe à côté.
+      if (k === vu) { B.style.visibility = B.style.transition = ''; return }
       vu = k
       T.className = `tuto-trou ${r ? '' : 'tuto-vide'} ${q.libre ? 'tuto-libre' : ''}`
       Object.assign(T.style, r ? { transform: `translate(${r.x}px,${r.y}px)`, width: `${r.l}px`, height: `${r.h}px` } : { transform: 'translate(-20px,-20px)', width: '0px', height: '0px' })
@@ -142,7 +143,7 @@ function Guide({ p, e }: { p: Partie; e: Etape }) {
     <div ref={calque} popover="manual" className="tuto" role="dialog" aria-label={`Tutoriel, étape ${p.tuto + 1} sur ${ETAPES.length}`}>
       <div className="tuto-mesure absolute" style={{ padding: 'var(--sh) var(--sd) var(--sb) var(--sg)' }} />
       <div ref={trou} className="tuto-trou" />
-      {!fait && <div ref={bulle} className="tuto-bulle">
+      {!fait && <div ref={bulle} className="tuto-bulle" style={{ visibility: 'hidden', transition: 'none' }}>
         <img src={`${import.meta.env.BASE_URL}images/${e.qui}-tete.webp`} alt="" className="size-11 shrink-0 object-contain" />
         <div className="min-w-0"><b className="block text-[12px]">{e.qui === 'livio' ? 'Livio' : 'Rato'}<span className="tab font-semibold opacity-70"> · {p.tuto + 1}/{ETAPES.length}</span></b><p role="status">{c.dit}</p>
           {(dit || bloque === cle) && <div className="mt-1.5 flex flex-wrap gap-2">
