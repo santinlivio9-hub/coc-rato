@@ -84,7 +84,8 @@ export class Forge {
     const m = q.seg ?? 10, k = Math.max(3, Math.round(m / 2)), sy = q.sy ?? 1, pts: V[] = [], nor: V[] = [], f: number[] = []
     const debut = q.moitie ? 0 : -Math.PI / 2
     for (let j = 0; j <= k; j++) { const a = debut + (j / k) * (Math.PI / 2 - debut); for (let i = 0; i <= m; i++) { const t = (i / m) * Math.PI * 2, n: V = [Math.cos(a) * Math.cos(t), Math.sin(a), Math.cos(a) * Math.sin(t)]; pts.push([n[0] * r, n[1] * r * sy, n[2] * r]); nor.push(n) } }
-    for (let j = 0; j < k; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + m + 1; f.push(a, b, a + 1, a + 1, b, b + 1) }
+    // Aux pôles, un triangle sur deux est plat : on le saute.
+    for (let j = 0; j < k; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + m + 1; if (j || q.moitie) f.push(a, b, a + 1); if (j < k - 1) f.push(a + 1, b, b + 1) }
     this.poser(pts, nor, f, couleur, o, q)
     return this
   }
@@ -130,6 +131,15 @@ export class Forge {
       nor.push([(Math.cos(a) * h) / d, r / d, (Math.sin(a) * h) / d], [(Math.cos(c) * h) / d, r / d, (Math.sin(c) * h) / d], [(Math.cos(b) * h) / d, r / d, (Math.sin(b) * h) / d])
       f.push(i, i + 1, i + 2)
     }
+    this.poser(pts, nor, f, couleur, o, q)
+    return this
+  }
+
+  /** Petit grain rond, 10 triangles : fruits, coton, boules de sapin. */
+  grain(o: V, r: number, couleur: string, q: Bloc = {}): this {
+    const m = 5, pts: V[] = [[0, r, 0], [0, -r, 0]], nor: V[] = [[0, 1, 0], [0, -1, 0]], f: number[] = []
+    for (let k = 0; k < m; k++) { const t = (k / m) * Math.PI * 2 + 0.3, n: V = [Math.cos(t), 0, Math.sin(t)]; pts.push([n[0] * r * 1.08, r * 0.1, n[2] * r * 1.08]); nor.push(n) }
+    for (let k = 0; k < m; k++) { const a = 2 + k, b = 2 + ((k + 1) % m); f.push(0, b, a, 1, a, b) }
     this.poser(pts, nor, f, couleur, o, q)
     return this
   }

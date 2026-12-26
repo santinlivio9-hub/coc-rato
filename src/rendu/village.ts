@@ -94,8 +94,8 @@ export function coton(f: Forge, n: number, plein: number) {
   for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
     const x = -0.98 + r * 0.6, z = -0.95 + k * 0.64
     if (r === 3 && k === 0) continue
-    f.boule([x, 0.2, z], 0.2, r % 2 ? '#6b9a4a' : '#5c8a45', { seg: 6, sy: 0.9 })
-    for (let i = 0; i < plein; i++) { const t = i * 1.7 + r + k; f.boule([x + Math.cos(t) * 0.15, 0.31 + (i % 2) * 0.07, z + Math.sin(t) * 0.15], 0.085, '#fffdf8', { seg: 5 }) }
+    f.boule([x, 0.2, z], 0.2, r % 2 ? '#6b9a4a' : '#5c8a45', { seg: 5, sy: 0.9 })
+    for (let i = 0; i < plein; i++) { const t = i * 1.7 + r + k; f.grain([x + Math.cos(t) * 0.15, 0.31 + (i % 2) * 0.07, z + Math.sin(t) * 0.15], 0.095, '#fffdf8') }
   }
   // Presse à balles
   const h = 0.7 + n * 0.05
@@ -171,7 +171,7 @@ export function serre(f: Forge, n: number, plein: number) {
   f.bloc([0, 0.07, 0], 2.5, 0.16, 2.4, '#9a6b48', { r: 0.05 }).bloc([0, 0.2, 0], 2.3, 0.05, 2.2, '#5a4030', { r: 0.03 })
   // Fond vitré, arceaux ouverts : on voit les bananiers
   f.bloc([0, 0.2, -1.12], 2.3, h + 0.1, 0.05, '#bfe3df', { r: 0.02 }).cyl([0, h + 0.2, -1.14], R, R, 0.05, '#bfe3df', { rx: Math.PI / 2, seg: 18, r: 0.01 })
-  for (const z of [-1.1, -0.36, 0.38, 1.1]) { f.tore([0, h + 0.2, z], R, 0.04, cadre, { arc: Math.PI, seg: 10 }); for (const s of [-1, 1]) f.bloc([s * R, 0.18, z], 0.08, h + 0.05, 0.08, cadre, { r: 0.02 }) }
+  for (const z of [-1.1, -0.36, 0.38, 1.1]) { f.tore([0, h + 0.2, z], R, 0.04, cadre, { arc: Math.PI, seg: 8 }); for (const s of [-1, 1]) f.bloc([s * R, 0.18, z], 0.08, h + 0.05, 0.08, cadre, { r: 0.02 }) }
   for (const t of [0.35, 0.9, Math.PI / 2, 2.24, 2.79]) f.bloc([Math.cos(t) * R, h + 0.18 + Math.sin(t) * R, 0], 0.045, 0.045, 2.24, cadre, { r: 0.01 })
   for (const s of [-1, 1]) f.bloc([s * R, h * 0.6, 0], 0.03, 0.05, 2.2, cadre, { r: 0.01 })
   for (const [x, z, k] of [[-0.62, -0.5, 1], [0.55, -0.6, 1.12], [-0.45, 0.6, 0.9], [0.62, 0.45, 1]] as const) {
@@ -207,7 +207,7 @@ export function forge(f: Forge, n: number) {
   cour(f, 3, 'terre', '#7d6a58')
   f.bloc([-0.25, 0.08, -0.82], 2.15, h, 1.05, mur, { r: 0.06 })
   for (let k = 0; k < 7; k++) f.bloc([-1.15 + ((k * 5) % 9) * 0.22, 0.2 + ((k * 3) % 5) * 0.19, -0.29], 0.28, 0.13, 0.04, k % 2 ? '#8d8378' : '#bdb3a6', { r: 0.02 })
-  toit(f, [-0.25, h + 0.06, -0.82], 2.5, 0.6, 1.5, '#4f5663', '#6b7482'); fenetre(f, 0.84, 0.42, -0.8, 0.44, 0.36, 'x')
+  toit(f, [-0.25, h + 0.06, -0.81], 2.5, 0.6, 1.46, '#4f5663', '#6b7482'); fenetre(f, 0.84, 0.42, -0.8, 0.44, 0.36, 'x')
   // Foyer sous sa hotte, enclume, marteau qui frappe
   f.bloc([-0.88, 0.08, 0.02], 0.82, 0.48, 0.62, '#6d6259', { r: 0.05 }).bloc([-0.88, 0.5, 0.04], 0.62, 0.14, 0.44, BRAISE, { r: 0.05, ...feu }).bloc([-0.78, 0.6, 0.08], 0.2, 0.16, 0.2, FEU, { r: 0.06, ...feu }).bloc([-1.0, 0.6, 0], 0.16, 0.12, 0.16, FEU, { r: 0.05, ...feu })
   f.bloc([-0.88, 1.06, 0], 0.86, 0.34, 0.62, '#4f5663', { r: 0.04, haut: 0.5 }).bloc([-0.88, 1.36, -0.06], 0.3, 0.9 + n * 0.02, 0.3, '#5f564e', { r: 0.03 }).bloc([-0.88, 2.2 + n * 0.02, -0.06], 0.38, 0.09, 0.38, PIERRE, { r: 0.02 }); for (const x of [-1.24, -0.52]) f.bloc([x, 0.5, 0.26], 0.06, 0.62, 0.06, '#3b3843', { r: 0.01 })
@@ -289,7 +289,7 @@ export function quai(f: Forge, n: number) {
   // Hangar ouvert
   for (const [x, z] of [[-1.3, -1.28], [0.4, -1.28], [-1.3, 0.12], [0.4, 0.12]] as const) f.bloc([x, 0.4, z], 0.13, h, 0.13, acier, { r: 0.02 })
   f.bloc([-0.45, 0.42, -1.3], 1.8, h * 0.8, 0.08, n > 2 ? '#c3ced9' : BOIS2, { r: 0.02 })
-  toit(f, [-0.45, h + 0.38, -0.58], 2.15, 0.4, 1.85, c, '#f2a552', false, 2)
+  toit(f, [-0.43, h + 0.38, -0.58], 2.1, 0.4, 1.85, c, '#f2a552', false, 2)
   // Colis prêts à partir : plus le quai est grand, plus il y en a
   const colis: [number, number, number, number, string][] = [[-1, 0.43, -0.85, 0.46, '#c98f55'], [-0.45, 0.43, -0.95, 0.4, '#d9a868'], [-0.95, 0.43, -0.25, 0.4, '#d9a868'], [0.05, 0.43, -0.9, 0.46, '#c98f55'], [-0.98, 0.8, -0.82, 0.34, '#e0b27a'], [0.05, 0.8, -0.9, 0.34, '#e0b27a']]
   for (const [x, y, z, s, k] of colis.slice(0, Math.min(6, n + 1))) f.bloc([x, y, z], s, s * 0.78, s, k, { r: 0.02 }).bloc([x, y, z], s * 0.16, s * 0.79, s * 1.01, '#efe3cc', { r: 0.005 })
@@ -307,7 +307,7 @@ export function marche(f: Forge, n: number) {
   const etal = (x: number, z: number, c: string, l: readonly string[], ry = false) => {
     const L = ry ? 0.72 : 1.12, P = ry ? 1.12 : 0.72, H = 1.2
     f.bloc([x, 0.08, z], L, 0.4, P, BOIS, { r: 0.03 }).bloc([x, 0.46, z], L + 0.08, 0.07, P + 0.08, BOIS2, { r: 0.02 })
-    l.forEach((k, i) => { const t = (i + 0.5) / l.length - 0.5; for (let j = 0; j < 4; j++) f.boule([x + (ry ? (j % 2) * 0.24 - 0.12 : t * L + (j % 2) * 0.12 - 0.06), 0.56, z + (ry ? t * P + (j > 1 ? 0.06 : -0.06) : (j > 1 ? 0.12 : -0.12))], 0.075, k, { seg: 5 }) })
+    l.forEach((k, i) => { const t = (i + 0.5) / l.length - 0.5; for (let j = 0; j < 4; j++) f.grain([x + (ry ? (j % 2) * 0.24 - 0.12 : t * L + (j % 2) * 0.12 - 0.06), 0.56, z + (ry ? t * P + (j > 1 ? 0.06 : -0.06) : (j > 1 ? 0.12 : -0.12))], 0.08, k) })
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) f.bloc([x + a * (L / 2 - 0.03), 0.46, z + b * (P / 2 - 0.03)], 0.05, H - 0.4, 0.05, BLANC, { r: 0.01 })
     // Toile rayée
     const m = ry ? 5 : 5
@@ -320,7 +320,7 @@ export function marche(f: Forge, n: number) {
   // Balance du marché : une barre, forcément
   f.bloc([0.62, 0.08, 0.98], 0.34, 0.07, 0.34, NOIR, { r: 0.02 }).bloc([0.62, 0.12, 0.98], 0.06, 0.72, 0.06, OR, { r: 0.02 }).bloc([0.62, 0.82, 0.98], 0.86, 0.05, 0.05, OR, { r: 0.01 })
   for (const s of [-1, 1]) f.bloc([0.62 + s * 0.4, 0.5, 0.98], 0.015, 0.33, 0.015, NOIR, { r: 0.004 }).cyl([0.62 + s * 0.4, 0.47, 0.98], 0.1, 0.17, 0.05, OR, { seg: 9, r: 0.01 })
-  if (n > 2) { for (const [x, z] of [[-1.35, 1.32], [1.35, 1.32], [1.35, -1.32]] as const) f.bloc([x, 0.05, z], 0.07, 1.62, 0.07, BRUN, { r: 0.02 }); const coul = ['#d8492f', OR, '#3fa56f', '#2f7fc4', '#d9739a']; for (let k = 0; k < 9; k++) { const t = (k + 0.5) / 9; f.pointe([-1.35 + t * 2.7, 1.62 - Math.sin(t * Math.PI) * 0.22, 1.32], 0.09, -0.17, coul[k % 5]!, { seg: 3 }).pointe([1.35, 1.62 - Math.sin(t * Math.PI) * 0.22, 1.32 - t * 2.64], 0.09, -0.17, coul[(k + 2) % 5]!, { seg: 3 }) } }
+  if (n > 2) { for (const [x, z] of [[-1.35, 1.32], [1.35, 1.32], [1.35, -1.32]] as const) f.bloc([x, 0.05, z], 0.07, 1.62, 0.07, BRUN, { r: 0.02 }); const coul = ['#d8492f', OR, '#3fa56f', '#2f7fc4', '#d9739a']; for (let k = 0; k < 8; k++) { const t = (k + 0.5) / 8; f.pointe([-1.35 + t * 2.7, 1.62 - Math.sin(t * Math.PI) * 0.22, 1.32], 0.09, -0.17, coul[k % 5]!, { seg: 3 }).pointe([1.35, 1.62 - Math.sin(t * Math.PI) * 0.22, 1.32 - t * 2.64], 0.09, -0.17, coul[(k + 2) % 5]!, { seg: 3 }) } }
   if (n > 4) for (const [x, z] of [[-1.35, 1.32], [1.35, 1.32], [1.35, -1.32]] as const) f.boule([x, 1.72, z], 0.1, FEU, { seg: 7, lueur: 2 })
   mat(f, -1.28, 0.08, -1.28, '#d8492f', n)
 }
@@ -440,10 +440,10 @@ export function haie(f: Forge) {
   for (let k = 0; k < 7; k++) { const t = k * 2.4; f.boule([Math.cos(t) * 0.36, 0.3 + (k % 3) * 0.12, Math.sin(t) * 0.36], 0.12, k % 2 ? '#5c9a50' : '#478040', { seg: 5 }) }
 }
 export function sapinfete(f: Forge) {
-  sapin(f, [0, 0.06, 0], 0.92, '#2f6e48', '#3c8357')
+  sapin(f, [0, 0.06, 0], 0.82, '#2f6e48', '#3c8357')
   f.bloc([0, 0, 0], 0.5, 0.2, 0.5, '#b0452f', { r: 0.04 })
   const c = ['#ff5a48', OR, '#5ad8ff', '#ff8ae0', '#8aff9a']
-  for (let k = 0; k < 16; k++) { const y = 0.42 + k * 0.095, r = 0.58 - k * 0.032, t = k * 1.15; f.boule([Math.cos(t) * r, y, Math.sin(t) * r], 0.055, c[k % 5]!, { seg: 5, lueur: 0.85 }) }
+  for (let k = 0; k < 16; k++) { const y = 0.42 + k * 0.095, r = 0.5 - k * 0.027, t = k * 1.15; f.grain([Math.cos(t) * r, y, Math.sin(t) * r], 0.055, c[k % 5]!, { lueur: 0.85 }) }
   f.boule([0, 2.02, 0], 0.11, '#ffe27a', { seg: 5, lueur: 1 })
   f.bloc([0.32, 0, 0.3], 0.24, 0.2, 0.24, '#3b7fd0', { r: 0.02 }).bloc([0.32, 0, 0.3], 0.05, 0.21, 0.25, OR, { r: 0.005 }).bloc([-0.28, 0, 0.36], 0.2, 0.16, 0.2, '#3fa56f', { r: 0.02 }).bloc([-0.28, 0, 0.36], 0.21, 0.17, 0.05, BLANC, { r: 0.005 })
 }

@@ -299,7 +299,7 @@ const FAIRE: Record<Modele, (f: Forge, n: number, plein: number, variante: numbe
   fleurs: V.fleurs, bancpublic: V.bancpublic, lampadaire: V.lampadaire, haie: V.haie, sapinfete: V.sapinfete, arche: V.arche, canapedor: V.canapedor, reveilgeant: V.reveilgeant, cafetiere: V.cafetiere, couronne: V.couronne,
   'tete-disques': teteDisques, 'tete-elastiques': teteElastiques, 'tete-catapulte': teteCatapulte, 'tete-ventilo': teteVentilo, chantier, ruine, canape, couette, reveil, oreiller, buisson, rocher, caillou,
   // Niveau : la saison (1 printemps à 4 hiver) ; variante : la teinte.
-  arbre: (f, n, _p, v) => V.arbre(f, [0, 0, 0], 1, v, n - 1), sapin: (f, _n, _p, v) => V.sapin(f, [0, 0, 0], 1, v % 2 ? '#3f7a50' : '#4a8258', v % 2 ? '#4f8f5e' : '#5c9468'),
+  arbre: (f, n, _p, v) => V.arbre(f, [0, 0, 0], 1, v, (n - 1) % 4), sapin: (f, _n, _p, v) => V.sapin(f, [0, 0, 0], 1, v % 2 ? '#3f7a50' : '#4a8258', v % 2 ? '#4f8f5e' : '#5c9468'),
   ...V.NATURELS, avendre: V.avendre, palissade: V.palissade, chariot: V.chariot, pont: V.pont, poule: (f, n) => V.poule(f, 0, 0, 0, ['#f6f1ea', '#c97a45', '#5a4a44'][n - 1]),
   boulet: (f, n) => kettlebell(f, [0, -0.3, 0], 0.3, n > 4 ? BRAISE : '#38353e', n > 4 ? { lueur: 0.7 } : {}),
   plaque: (f, n) => f.disque([0, 0, 0], 0.26, 0.11, n > 4 ? BRAISE : '#d8492f', 'y', '#e8ebef', n > 4 ? { lueur: 0.6 } : {}),
