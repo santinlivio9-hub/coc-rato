@@ -9,6 +9,7 @@ import { Vue } from './camera.ts'
 import { eclairer, matiereVolumes, TEMPS } from './formes.ts'
 import { ecouter } from './gestes.ts'
 import { Foule } from './gens.ts'
+import { debout, surSens } from './ecran.ts'
 import { ELEVATION, type Villageois } from './images.ts'
 import { Masse } from './masse.ts'
 import { prendreMoteur, rendreMoteur, type Moteur } from './moteur.ts'
@@ -155,9 +156,11 @@ export class Terrain {
   private readonly calme = reduit()
   detruit = false
   private arrete = false
+  /** Le doigt a déjà bougé la vue : on ne la recadre plus. */
+  private touche = false
   /** Rien ne se dessine tant qu'une page couvre le terrain : c'est de la batterie gagnée. */
   set pause(v: boolean) { this.arrete = v; this.veiller() }
-  private readonly veiller = () => { if (document.hidden || this.arrete) { cancelAnimationFrame(this.image); this.image = 0 } else if (!this.image && !this.detruit) { this.dernier = performance.now(); this.sale = true; this.image = requestAnimationFrame(this.tour) } }
+  private readonly veiller = () => { if (document.hidden || this.arrete || debout()) { cancelAnimationFrame(this.image); this.image = 0 } else if (!this.image && !this.detruit) { this.dernier = performance.now(); this.sale = true; this.image = requestAnimationFrame(this.tour) } }
   /** Cadre tout le terrain, tant que le doigt n'a pas bougé la vue. */
   private tout: boolean
   /** Le village et ses habitants sont vraiment à l'écran. */
@@ -183,12 +186,12 @@ export class Terrain {
     el.prepend(c)
     const v = tout ? undefined : memoire.get(nom)
     if (v) { this.vue.cible.set(v[0], 0, v[1]); this.vue.zoom = v[2] }
-    const ro = new ResizeObserver(() => this.tailler(!v && this.mesures.images < 3))
+    const ro = new ResizeObserver(() => this.tailler(!v && !this.touche))
     ro.observe(el)
     this.tailler(!v)
     const lieu = (px: number, py: number): Lieu => { const [x, y] = this.vue.sol(px, py); return { x, y, id: this.trouver(px, py), px, py } }
     this.nettoyer.push(() => ro.disconnect(), ecouter(c, {
-      debut: () => { this.tout = false; this.vx = this.vy = 0; this.vise = null; this.reveiller() },
+      debut: () => { this.tout = false; this.touche = true; this.vx = this.vy = 0; this.vise = null; this.reveiller() },
       glisser: (dx, dy) => { this.vue.glisser(dx, dy); this.reveiller() },
       zoomer: (k, x, y) => { this.vue.zoomer(k, x, y); this.reveiller() },
       elan: (x, y) => { if (!this.calme) { this.vx = x; this.vy = y } },
@@ -200,7 +203,7 @@ export class Terrain {
     }))
     const visible = this.veiller
     document.addEventListener('visibilitychange', visible)
-    this.nettoyer.push(() => document.removeEventListener('visibilitychange', visible))
+    this.nettoyer.push(() => document.removeEventListener('visibilitychange', visible), surSens(visible))
     this.dernier = performance.now()
     this.image = requestAnimationFrame(this.tour)
   }
@@ -419,7 +422,7 @@ export class Terrain {
     r.setPixelRatio(ratio); r.setSize(l, h, false)
     this.vue.taille(l, h)
     if (this.tout) this.cadrer()
-    else if (cadrer) { this.vue.zoom = Math.max(this.vue.zoomMin, Math.min(l / 27, h / 14)); this.vue.appliquer() }
+    else if (cadrer) { this.vue.zoom = Math.max(this.vue.zoomMin, Math.min(l / 30, h / 16)); this.vue.appliquer() }
     this.reveiller()
   }
   /** Montre tout le terrain. */

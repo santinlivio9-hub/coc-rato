@@ -20,8 +20,8 @@ test('appui long : il se soulève, une place prise se refuse, annuler le remet',
 })
 test('aménager : annuler, refaire, garder', async ({ page }) => {
   await ouvrir(page, seul)
-  await bouton(page, /^Menu/).click()
-  await bouton(page, /^Aménager/).click()
+  await bouton(page, 'Construire').click()
+  await page.getByRole('radio', { name: 'Aménager' }).or(bouton(page, 'Aménager')).first().click()
   await glisser(page, c, [c[0], c[1] + 4])
   await bouton(page, 'Annuler le dernier').click()
   await expect(bouton(page, 'Annuler le dernier')).toBeDisabled()

@@ -27,16 +27,26 @@
       #chargement { position: fixed; z-index: 90; left: 0; top: 0; width: 100dvw; height: 100dvh; overflow: hidden; background: #1d1430 url(%BASE_URL%images/chargement.webp) 50% 40% / cover; color: #fff; font-family: Figtree, system-ui, sans-serif; text-align: center; transition: opacity 380ms; }
       #chargement::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #120a1ee6 88%); }
       #chargement.fini { opacity: 0; pointer-events: none; }
-      #chargement b { position: absolute; left: 50%; top: 7%; translate: -50%; white-space: nowrap; font-size: 62px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; color: #ffd34d; -webkit-text-stroke: 10px #5c1a05; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #3a0f02) drop-shadow(0 12px 16px #0008); rotate: -2deg; }
-      #chargement div { position: absolute; z-index: 1; left: 50%; bottom: 7%; width: min(560px, 80%); translate: -50%; }
-      #chargement p { margin: 9px 0 0; min-height: 44px; font-size: 16px; line-height: 1.35; font-weight: 600; text-shadow: 0 1px 3px #000; }
-      #chargement span { display: block; height: 18px; padding: 3px; border-radius: 12px; background: #1b0d06; box-shadow: 0 0 0 2px #ffffff40, 0 4px 10px #0008; }
+      #chargement b { position: absolute; left: 50%; top: 7%; translate: -50%; white-space: nowrap; font-size: 50px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; color: #ffd34d; -webkit-text-stroke: 10px #5c1a05; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #3a0f02) drop-shadow(0 12px 16px #0008); rotate: -2deg; }
+      #chargement div { position: absolute; z-index: 1; left: 50%; bottom: 7%; width: min(440px, 74%); translate: -50%; }
+      #chargement p { margin: 9px 0 0; min-height: 40px; font-size: 14.5px; line-height: 1.35; font-weight: 600; text-shadow: 0 1px 3px #000; }
+      #chargement span { display: block; height: 15px; padding: 3px; border-radius: 12px; background: #1b0d06; box-shadow: 0 0 0 2px #ffffff40, 0 4px 10px #0008; }
       #chargement i { display: block; width: 100%; height: 100%; border-radius: 9px; background: linear-gradient(#ffffff70, transparent 50%), linear-gradient(90deg, #ff8a1f, #ffd34d); transform: scaleX(0.06); transform-origin: 0 0; transition: transform 420ms ease-out; }
-      @media (orientation: portrait) { #chargement { left: 100dvw; width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg); } }
+      /* Téléphone debout : une appli web ne peut pas le coucher elle-même, on le demande donc. */
+      #tourne { display: none; position: fixed; z-index: 95; inset: 0; padding: env(safe-area-inset-top) 28px env(safe-area-inset-bottom); background: radial-gradient(90% 50% at 50% 34%, #4a2a86, #1d1430 70%); color: #fff; font-family: Figtree, system-ui, sans-serif; text-align: center; font-size: 16px; line-height: 1.4; }
+      #tourne img { width: 96px; margin: 0 auto -6px; }
+      #tourne svg { display: block; margin: 0 auto 22px; animation: tourne 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+      #tourne h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; font-weight: 800; color: #ffd34d; }
+      #tourne p { margin: 0 auto; max-width: 300px; }
+      #tourne small { display: block; margin: 26px auto 0; max-width: 310px; padding: 12px 16px; border-radius: 16px; background: #ffffff17; font-size: 14px; line-height: 1.45; text-align: left; }
+      @keyframes tourne { 0%, 22% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(90deg); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { #tourne svg { animation: none; transform: rotate(90deg); } }
+      @media (orientation: portrait) { html { background: #1d1430 !important; } #tourne { display: grid; align-content: center; } }
     </style>
   </head>
   <body>
     <div id="racine"></div>
+    <div id="tourne" role="alert"><img src="%BASE_URL%images/rato-tete.webp" alt="" /><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#fff" stroke-width="5" aria-hidden="true"><rect x="34" y="8" width="52" height="104" rx="12" fill="#ffffff14" /><path d="M54 18h12" stroke-linecap="round" /></svg><h1>Tourne ton téléphone</h1><p>Rato Fort se joue couché.</p><small><b>Rien ne bouge ?</b> La rotation est verrouillée. Glisse un doigt depuis le coin en haut à droite de l’écran, puis touche le cadenas entouré d’une flèche.</small></div>
     <div id="chargement" role="status"><b>Rato Fort</b><div><span role="progressbar" aria-label="Chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i></i></span><p></p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -6,7 +6,7 @@ test('le rendez-vous du jour : cadeau, séance, sac, et rien de repris après un
   // Une séance déjà faite, pour pouvoir la prendre.
   await page.evaluate(() => { const p = window.fort.partie(), [s, ...reste] = p.jour.seances; window.fort.poser({ ...p, jour: { ...p.jour, seances: [{ ...s!, but: 0 }, ...reste] } }, 0) })
   await bouton(page, /^Cadeaux/).click()
-  const avant = await partie(page), prendre = page.getByRole('dialog').getByRole('button', { name: 'Prendre' }).first()
+  const avant = await partie(page), prendre = page.getByRole('dialog').getByRole('button', { name: 'Prendre', exact: true }).first()
   await prendre.click()
   await expect(page.getByText('Pris aujourd’hui')).toBeVisible()
   expect((await partie(page)).jour.presence).toBe(1)

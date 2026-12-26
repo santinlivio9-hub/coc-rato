@@ -14,7 +14,8 @@ import type { NomPose, NomVisage } from '../mascotte/poses.ts'
 import { Scene } from '../mascotte/Scene.tsx'
 import type { Plan } from '../mascotte/studio.ts'
 import { annoncer } from '../ui/Annonces.tsx'
-import { Bouton, BoutonIcone, Onglets, Panneau, Portrait, Somme } from '../ui/base.tsx'
+import { Bouton, BoutonIcone, Onglets, Portrait, Somme } from '../ui/base.tsx'
+import { Panneau } from '../ui/Panneau.tsx'
 import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
 
@@ -124,34 +125,34 @@ function Cabine({ qui }: { qui: string }) {
           </div>
           {manque.length > 0 && (
             <div role="status" className="garde-essai verre-fort">
-              <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px]">Essayage</span><span className="block truncate font-bold">{manque.length > 1 ? `${manque.length} articles` : nomArticle(manque[0]!, FONDS)}</span></span>
-              <Bouton variante="principal" className="px-4!" onClick={prendre}>Prendre <Somme quoi="bobines" n={G.prixDe(manque)} a={p.garde.bobines} /></Bouton>
+              <span className="min-w-0 flex-1 leading-tight"><span className="block text-[11.5px]">Essayage</span><span className="block truncate font-bold">{manque.length > 1 ? `${manque.length} articles` : nomArticle(manque[0]!, FONDS)}</span></span>
+              <Bouton variante="principal" className="px-3!" onClick={prendre}>Prendre <Somme quoi="bobines" n={G.prixDe(manque)} a={p.garde.bobines} /></Bouton>
             </div>
           )}
         </Scene>
       </div>
       <section className="garde-dock">
-        <div className="flex items-center gap-3">
-          <button type="button" className="touche flex min-h-12 items-center gap-2 rounded-[18px] py-1 pr-4 pl-1.5 font-bold" onClick={() => choisir(true)} aria-label={`Changer de personnage, ${nomDeQui(qui)}`}><Portrait type={qui} taille={42} />{nomDeQui(qui)}<Icone nom="bas" taille={18} /></button>
-          <span className="ml-auto text-[18px] font-bold"><Somme quoi="bobines" n={p.garde.bobines} taille={28} /></span>
+        <div className="flex items-center gap-2.5">
+          <button type="button" className="touche flex min-h-10 items-center gap-2 rounded-[13px] py-1 pr-4 pl-1.5 font-bold" onClick={() => choisir(true)} aria-label={`Changer de personnage, ${nomDeQui(qui)}`}><Portrait type={qui} taille={29} />{nomDeQui(qui)}<Icone nom="bas" taille={14} /></button>
+          <span className="ml-auto text-[14.5px] font-bold"><Somme quoi="bobines" n={p.garde.bobines} taille={22} /></span>
           <Bouton variante="principal" onClick={finir}>Terminé</Bouton>
         </div>
         {vue === 'retouche'
-          ? <div className="flex items-center gap-3 py-1"><BoutonIcone icone="retour" nom="Revenir au rayon" onClick={() => voir(avantRetouche)} /><h2 className="min-w-0 truncate text-[20px]">{article(avantRetouche, q.habits[avantRetouche]).nom}</h2></div>
+          ? <div className="flex items-center gap-2.5 py-1"><BoutonIcone icone="retour" nom="Revenir au rayon" onClick={() => voir(avantRetouche)} /><h2 className="min-w-0 truncate text-[15px]">{article(avantRetouche, q.habits[avantRetouche]).nom}</h2></div>
           : <Onglets nom="Rayons" valeur={vue} onChange={voir} options={VUES} />}
         <div key={vue} className="garde-rayon">
           {vue === 'tenues' && <Tenues p={p} perso={perso} q={q} onMettre={mettre} essai={manque.length > 0} />}
           {vue in RAYONS && (
             <div className="garde-grille">
-              {retouchable(vue as Rayon) && <button type="button" className="touche-carte garde-case justify-center gap-2 px-1" onClick={() => { setAvant(vue as Rayon); voir('retouche') }}><Icone nom="crayon" taille={36} className="mx-auto text-accent-texte" /><span className="text-[14px] leading-tight font-bold">{vue === 'hauts' ? 'Couleurs et texte' : 'Couleurs'}</span></button>}
+              {retouchable(vue as Rayon) && <button type="button" className="touche-carte garde-case justify-center gap-2 px-1" onClick={() => { setAvant(vue as Rayon); voir('retouche') }}><Icone nom="crayon" taille={29} className="mx-auto text-accent-texte" /><span className="text-[12px] leading-tight font-bold">{vue === 'hauts' ? 'Couleurs et texte' : 'Couleurs'}</span></button>}
               {RAYONS[vue as Rayon].map((a, i, l) => <Choix key={a.id} nom={a.nom} actif={q.habits[vue as Rayon] === a.id} id={`${vue}/${a.id}`} aMoi={G.possede(p, `${vue}/${a.id}`)} onClick={() => mettre({ [vue]: a.id })}><Case perso={perso} planche={vue} i={i} n={l.length} /></Choix>)}
             </div>
           )}
           {vue === 'retouche' && <Retouches rayon={avantRetouche} habits={q.habits} r={q.retouches[avantRetouche] ?? {}} onChange={(e) => changer({ habits: q.habits, retouches: { ...q.retouches, [avantRetouche]: e } })} />}
           {vue === 'poses' && (
             <div className="garde-grille garde-larges">
-              {GESTES.map((g) => <button key={g.id} type="button" className="touche-carte flex min-h-14 items-center gap-2 rounded-[18px] px-4 font-bold" onClick={() => enchainer(g)}><Icone nom="lecture" taille={20} className="text-accent-texte" />{g.nom}</button>)}
-              {POSES.map((g) => <button key={g.pose} type="button" aria-pressed={etat.pose === g.pose} className={`min-h-14 rounded-[18px] px-4 text-left font-bold ${etat.pose === g.pose ? 'plein' : 'touche-carte'}`} onClick={() => tenir(g.pose, g.visage)}>{g.nom}</button>)}
+              {GESTES.map((g) => <button key={g.id} type="button" className="touche-carte flex min-h-11 items-center gap-2 rounded-[13px] px-3 font-bold" onClick={() => enchainer(g)}><Icone nom="lecture" taille={16} className="text-accent-texte" />{g.nom}</button>)}
+              {POSES.map((g) => <button key={g.pose} type="button" aria-pressed={etat.pose === g.pose} className={`min-h-11 rounded-[13px] px-3 text-left font-bold ${etat.pose === g.pose ? 'plein' : 'touche-carte'}`} onClick={() => tenir(g.pose, g.visage)}>{g.nom}</button>)}
             </div>
           )}
           {vue === 'decor' && (
@@ -163,7 +164,7 @@ function Cabine({ qui }: { qui: string }) {
       </section>
       {choix && <Gens qui={qui} onFermer={() => choisir(false)} onChoisir={(n) => { choisir(false); void nav(`/garde-robe/${n}`, { replace: true }) }} />}
       {photo && <Photo image={photo} nom={nomDeQui(qui)} onFermer={() => setPhoto(null)} />}
-      {part && <div role="status" className="garde-part"><span className="verre-fort flex items-center gap-3 rounded-[22px] px-6 py-4 text-[18px] font-bold"><Icone nom="cintre" taille={28} />On recoud les boutons…</span></div>}
+      {part && <div role="status" className="garde-part"><span className="verre-fort flex items-center gap-2.5 rounded-[22px] px-4.5 py-4 text-[14.5px] font-bold"><Icone nom="cintre" taille={22} />On recoud les boutons…</span></div>}
     </main>
   )
 }
@@ -173,15 +174,15 @@ function Tenues({ p, perso, q, onMettre, essai }: { p: ReturnType<typeof usePart
   return (
     <>
       {nom === null
-        ? <Bouton icone="plus" className="mb-4" disabled={essai} onClick={() => nommer('')}>Garder cette tenue</Bouton>
-        : <form className="mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (agir((x) => G.garderTenue(x, nom, q), 'fini')) nommer(null) }}><input autoFocus aria-label="Nom de la tenue" className="champ min-w-0 flex-1" maxLength={24} placeholder="Jour de jambes" value={nom} onChange={(e) => nommer(e.target.value)} /><Bouton variante="principal" type="submit">Garder</Bouton></form>}
+        ? <Bouton icone="plus" className="mb-2.5" disabled={essai} onClick={() => nommer('')}>Garder cette tenue</Bouton>
+        : <form className="mb-2.5 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (agir((x) => G.garderTenue(x, nom, q), 'fini')) nommer(null) }}><input autoFocus aria-label="Nom de la tenue" className="champ min-w-0 flex-1" maxLength={24} placeholder="Jour de jambes" value={nom} onChange={(e) => nommer(e.target.value)} /><Bouton variante="principal" type="submit">Garder</Bouton></form>}
       {p.garde.gardees.length > 0 && (
         <Groupe nom="Mes tenues">{p.garde.gardees.map((t) => {
           const i = TENUES_PRETES.findIndex((e) => e.habits.hauts === t.habits.hauts), k = RAYONS.hauts.findIndex((a) => a.id === t.habits.hauts)
           return (
             <div key={t.id} className="relative">
               <Choix nom={t.nom} actif={G.cleDe(t) === G.cleDe(q)} id="" aMoi onClick={() => onMettre(completer(t.habits), t.retouches)}>{i >= 0 ? <Case perso={perso} planche="tenues" i={i} n={TENUES_PRETES.length} /> : <Case perso={perso} planche="hauts" i={k} n={RAYONS.hauts.length} />}</Choix>
-              <button type="button" aria-label={`Jeter la tenue ${t.nom}`} className="absolute -top-2 -right-2 grid size-12 place-items-center" onClick={() => { agir((x) => G.jeterTenue(x, t.id), 'appui') }}><span className="touche grid size-8 place-items-center rounded-full"><Icone nom="croix" taille={16} /></span></button>
+              <button type="button" aria-label={`Jeter la tenue ${t.nom}`} className="absolute -top-2 -right-2 grid size-10 place-items-center" onClick={() => { agir((x) => G.jeterTenue(x, t.id), 'appui') }}><span className="touche grid size-8 place-items-center rounded-full"><Icone nom="croix" taille={13} /></span></button>
             </div>
           )
         })}</Groupe>
@@ -192,16 +193,16 @@ function Tenues({ p, perso, q, onMettre, essai }: { p: ReturnType<typeof usePart
     </>
   )
 }
-const Groupe = ({ nom, children }: { nom: string; children: ReactNode }) => <section className="mb-5"><h2 className="mb-2.5 text-[18px]">{nom}</h2><div className="garde-grille">{children}</div></section>
+const Groupe = ({ nom, children }: { nom: string; children: ReactNode }) => <section className="mb-5"><h2 className="mb-2.5 text-[14.5px]">{nom}</h2><div className="garde-grille">{children}</div></section>
 
 function Choix({ nom, actif, id, aMoi, prix, onClick, children }: { nom: string; actif: boolean; id: string; aMoi: boolean; prix?: number; onClick: () => void; children: ReactNode }) {
   const r = A_GAGNER.get(id)
   return (
     <button type="button" aria-pressed={actif} onClick={onClick} className="touche-carte garde-case" title={r && RARETES[r].nom}>
       <span className="block overflow-hidden rounded-t-[16px]">{children}</span>
-      <span className="grid flex-1 place-items-center px-1.5 pt-1 pb-1.5 text-[13px] leading-tight font-semibold hyphens-auto" lang="fr">{nom.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}</span>
-      {!aMoi && <span className={`garde-prix ${r ? `rarete-${r}` : ''}`}><Somme quoi="bobines" n={prix ?? prixArticle(id)} taille={18} />{r && r !== 'commun' && <span className="text-[12px]">{RARETES[r].nom}</span>}</span>}
-      {actif && <><span className="pointer-events-none absolute inset-0 rounded-[18px] border-3 border-accent" /><span className="plein absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full"><Icone nom="valide" taille={14} strokeWidth={3.4} /></span></>}
+      <span className="grid flex-1 place-items-center px-1.5 pt-1 pb-1.5 text-[11.5px] leading-tight font-semibold hyphens-auto" lang="fr">{nom.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}</span>
+      {!aMoi && <span className={`garde-prix ${r ? `rarete-${r}` : ''}`}><Somme quoi="bobines" n={prix ?? prixArticle(id)} taille={14} />{r && r !== 'commun' && <span className="text-[11px]">{RARETES[r].nom}</span>}</span>}
+      {actif && <><span className="pointer-events-none absolute inset-0 rounded-[13px] border-3 border-accent" /><span className="plein absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full"><Icone nom="valide" taille={13} strokeWidth={3.4} /></span></>}
     </button>
   )
 }
@@ -211,15 +212,15 @@ function Retouches({ rayon, habits, r, onChange }: { rayon: Rayon; habits: Habit
   const a = article(rayon, habits[rayon]), l = teintesDe(a), [k, choisir] = useState(0), de = l[Math.min(k, l.length - 1)]!, vers = r.c?.[de] ?? de
   const teindre = (c: string) => onChange({ ...r, c: { ...r.c, [de]: c } }), vierge = !r.c && !r.texte && !r.numero
   return (
-    <div className="grid grid-cols-1 gap-5">
-      {l.length > 1 && <div role="radiogroup" aria-label="Partie à teindre" className="flex flex-wrap gap-2.5">{l.map((c, i) => <button key={c} type="button" role="radio" aria-checked={i === k} onClick={() => choisir(i)} className={`flex min-h-12 items-center gap-2 rounded-[18px] px-3 font-semibold ${i === k ? 'plein' : 'touche'}`}><span className="size-7 rounded-full border-2 border-white/60" style={{ background: r.c?.[c] ?? c }} />{i ? `Détail ${i}` : 'Principale'}</button>)}</div>}
+    <div className="grid grid-cols-1 gap-3.5">
+      {l.length > 1 && <div role="radiogroup" aria-label="Partie à teindre" className="flex flex-wrap gap-2">{l.map((c, i) => <button key={c} type="button" role="radio" aria-checked={i === k} onClick={() => choisir(i)} className={`flex min-h-10 items-center gap-2 rounded-[13px] px-3 font-semibold ${i === k ? 'plein' : 'touche'}`}><span className="size-7 rounded-full border-2 border-white/60" style={{ background: r.c?.[c] ?? c }} />{i ? `Détail ${i}` : 'Principale'}</button>)}</div>}
       <div role="group" aria-label="Couleur" className="grid grid-cols-[repeat(auto-fill,48px)] gap-2">
-        {PALETTE.map(([c, nom]) => <button key={c} type="button" aria-label={nom} aria-pressed={vers === c} onClick={() => teindre(c)} className="garde-teinte" style={{ background: c }}>{vers === c && <Icone nom="valide" taille={22} strokeWidth={3.4} />}</button>)}
-        <label className="garde-teinte garde-libre"><span className="sr-only">Une autre couleur</span><Icone nom="plus" taille={22} strokeWidth={3} /><input type="color" value={vers} onChange={(e) => teindre(e.target.value)} /></label>
+        {PALETTE.map(([c, nom]) => <button key={c} type="button" aria-label={nom} aria-pressed={vers === c} onClick={() => teindre(c)} className="garde-teinte" style={{ background: c }}>{vers === c && <Icone nom="valide" taille={18} strokeWidth={3.4} />}</button>)}
+        <label className="garde-teinte garde-libre"><span className="sr-only">Une autre couleur</span><Icone nom="plus" taille={18} strokeWidth={3} /><input type="color" value={vers} onChange={(e) => teindre(e.target.value)} /></label>
       </div>
       {rayon === 'hauts' && accepteTexte(a) && <Ecrire r={r} onChange={onChange} />}
       {!vierge && <Bouton icone="retablir" className="justify-self-start" onClick={() => onChange({})}>Comme à l’origine</Bouton>}
-      {OUVERTS.includes(rayon) || <p className="text-[14px] text-encre-2">Les retouches restent sur ce vêtement tant qu’il est porté. Garde la tenue pour la retrouver plus tard.</p>}
+      {OUVERTS.includes(rayon) || <p className="text-[12px] text-encre-2">Les retouches restent sur ce vêtement tant qu’il est porté. Garde la tenue pour la retrouver plus tard.</p>}
     </div>
   )
 }
@@ -229,15 +230,15 @@ function Ecrire({ r, onChange }: { r: Retouche; onChange: (r: Retouche) => void 
   const vu = useRef(l)
   // Le tissu se refait une fois la frappe finie, pas à chaque lettre.
   useEffect(() => { if (vu.current === l) return; vu.current = l; const m = setTimeout(() => dernier.current({ ...etat.current, texte: `${l[0]}\n${l[1]}`.replace(/\s+$/, ''), numero: l[2]! }), 500); return () => clearTimeout(m) }, [l])
-  const champ = (i: number, nom: string, max: number, plus = {}) => <label className="grid gap-1 text-[14px] font-semibold">{nom}<input className="champ w-full" value={l[i]} maxLength={max} onChange={(e) => ecrire(l.map((v, k) => (k === i ? (i === 2 ? e.target.value.replace(/\D/g, '') : e.target.value.toUpperCase()) : v)))} {...plus} /></label>
-  return <div className="grid max-w-[460px] grid-cols-[1fr_1fr_84px] gap-3">{champ(0, 'Texte', TEXTE_MAX)}{champ(1, 'Dessous', TEXTE_MAX)}{champ(2, 'Numéro', 2, { inputMode: 'numeric' })}</div>
+  const champ = (i: number, nom: string, max: number, plus = {}) => <label className="grid gap-1 text-[12px] font-semibold">{nom}<input className="champ w-full" value={l[i]} maxLength={max} onChange={(e) => ecrire(l.map((v, k) => (k === i ? (i === 2 ? e.target.value.replace(/\D/g, '') : e.target.value.toUpperCase()) : v)))} {...plus} /></label>
+  return <div className="grid max-w-[460px] grid-cols-[1fr_1fr_84px] gap-2.5">{champ(0, 'Texte', TEXTE_MAX)}{champ(1, 'Dessous', TEXTE_MAX)}{champ(2, 'Numéro', 2, { inputMode: 'numeric' })}</div>
 }
 
 function Gens({ qui, onFermer, onChoisir }: { qui: string; onFermer: () => void; onChoisir: (n: string) => void }) {
   const l = Object.keys(ALLURES), groupes = [['Les patrons', l.filter((n) => n in HEROS)], ['L’équipe', l.filter((n) => n in EQUIPIERS)], ['Le village', l.filter((n) => n in NOMS)]] as const
   return (
-    <Panneau plein titre="Qui s’habille ?" onFermer={onFermer}>
-      {groupes.map(([nom, g]) => <section key={nom} className="mb-6"><h3 className="mb-3 text-[18px]">{nom}</h3><ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3">{g.map((n) => <li key={n}><button type="button" aria-pressed={n === qui} className={`touche-carte fiche py-3! ${n === qui ? 'outline-3 outline-accent' : ''}`} onClick={() => onChoisir(n)}><span className="socle w-full"><Portrait type={n} taille={84} /></span><span className="font-bold">{nomDeQui(n)}</span></button></li>)}</ul></section>)}
+    <Panneau titre="Qui s’habille ?" onFermer={onFermer}>
+      {groupes.map(([nom, g]) => <section key={nom} className="mb-6"><h3 className="mb-2 text-[14.5px]">{nom}</h3><ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">{g.map((n) => <li key={n}><button type="button" aria-pressed={n === qui} className={`touche-carte fiche py-2! ${n === qui ? 'outline-3 outline-accent' : ''}`} onClick={() => onChoisir(n)}><span className="socle w-full"><Portrait type={n} taille={59} /></span><span className="font-bold">{nomDeQui(n)}</span></button></li>)}</ul></section>)}
     </Panneau>
   )
 }

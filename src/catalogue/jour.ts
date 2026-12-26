@@ -57,7 +57,7 @@ export const SEANCES: readonly Seance[] = [
   { id: 'livrer', nom: 'Tournée de livraison', dit: (n) => `Livre ${n} commandes.`, image: 'calepin', mesure: 'commandes', but: [2, 2, 3, 3, 3, 4, 4, 4, 4, 4], possible: a('quai'), ou: '/commandes' },
   { id: 'vendre', nom: 'Bonjour, ce sera tout ?', dit: (n) => `Encaisse ${n} pièces en boutique.`, image: 'pieces', mesure: 'ventes', but: [100, 400, 1_200, 3_000, 6_000, 10_000, 16_000, 25_000, 38_000, 55_000], possible: a('boutique'), ou: '/' },
   { id: 'garnir', nom: 'Mise en rayon', dit: (n) => `Remplis ${n} rayons.`, image: 'barre', mesure: 'garnis', but: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5], possible: a('boutique'), ou: '/' },
-  { id: 'reveiller', nom: 'Service réveil', dit: (n) => `Réveille ${n} flemmards.`, image: 'habitants', mesure: 'reveils', but: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2], ou: '/' },
+  { id: 'reveiller', nom: 'Service réveil', dit: (n) => `Réveille ${n} flemmard${n === '1' ? '' : 's'}.`, image: 'habitants', mesure: 'reveils', but: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2], ou: '/' },
   { id: 'repas', nom: 'C’est ma tournée', dit: () => 'Offre un repas au village.', image: 'pancakes', mesure: 'repas', but: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], possible: a('cuisine'), ou: '/reserve' },
   { id: 'piller', nom: 'Sortie d’équipe', dit: () => 'Gagne un pillage.', image: 'drapeau', mesure: 'victoires', but: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], possible: pilleur, raid: true, ou: '/piller' },
   { id: 'demolir', nom: 'Déménageurs', dit: (n) => `Démolis ${n} bâtiments de La Flemme.`, image: 'marteau', mesure: 'detruits', but: [6, 8, 10, 12, 14, 16, 18, 20, 20, 20], possible: pilleur, raid: true, ou: '/piller' },

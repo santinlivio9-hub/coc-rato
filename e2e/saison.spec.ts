@@ -13,7 +13,8 @@ test('saison : prendre un palier, puis un café avance les chantiers', async ({ 
   const erreurs = await ouvrir(page, { missions: ['recolte', 'vente', 'champ'] })
   // De quoi atteindre deux paliers, et un chantier en cours.
   await page.evaluate(() => { const p = window.fort.partie(); window.fort.poser({ ...p, compteurs: { ...p.compteurs, seances: p.compteurs.seances + 6 }, batiments: p.batiments.map((b) => (b.type === 'maison' ? { ...b, chantier: { fin: p.t + 9000, duree: 9000 } } : b)) }, 0) })
-  await bouton(page, 'Saison, 2 à prendre').click()
+  await bouton(page, /^Cadeaux, \d+ à prendre/).click()
+  await page.getByRole('radio', { name: 'Saison 2 à prendre' }).click()
   const palier = page.getByRole('list', { name: 'Paliers de la saison' }).getByRole('listitem').nth(1).getByRole('button')
   await palier.click(); await expect(palier).toBeDisabled()
   expect((await partie(page)).cafes).toBe(1); expect((await partie(page)).saison.prises).toEqual([2])

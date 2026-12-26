@@ -8,6 +8,7 @@ Un village à faire grandir (style tycoon), des voisins à piller. Personne n'at
 - [x] **Phase 3, un jeu de plusieurs mois** : niveaux 7 à 10, piscine et stade, carnet de présence, trois séances par jour, semaine, sacs de sport, promos du jour, carrière, Tournée, étoiles
 - [x] **Phase 4, la finition** : objets 3D à la place des pictogrammes du menu et de la barre, icône de l'appli, détails
 - Plus tard, pas commencé : combats entre amis, clans, bonus Rato Track
+- [x] **Phase 6, retours de Livio sur iPhone** : vrai paysage, tutoriel obligatoire, tout en plus petit, menus rangés en six rubriques, icône en armure
 
 Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en ligne à chaque phase »).
 
@@ -19,7 +20,9 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 - **Images des menus** : sculptées comme les biens (`rendu/biens.ts`) et rangées dans `biens.webp` ; `npm run vignettes -- biens` après un changement.
 - **La Tournée** : un étage perdu se rejoue à l'identique, un étage gagné ne se refait pas.
 - **Rien n'expire** : ni mission, ni commande. L'évènement du jour ne donne que des bonus.
-- **Toujours en paysage** : téléphone verrouillé debout, le jeu se couche tout seul, sans demander de tourner l'écran. Une page par sujet, de grandes cartes, peu de texte.
+- **Paysage** : le jeu ne se couche plus en CSS (barre d'état de travers, zones sûres fausses). Debout, il demande de tourner le téléphone. iOS ne laisse pas une appli web ignorer la rotation verrouillée : seule une appli native le pourrait.
+- **Menus** : six rubriques, les mêmes sur le village et dans les fenêtres. Le bouton Menu a disparu, « Mes bâtiments » et « Aménager » sont dans Construire.
+- **Tutoriel** : treize étapes, on fait chaque geste pour de vrai et rien d'autre ne répond. Il reprend où il s'est arrêté, se revoit depuis les Réglages, et une étape impossible peut se passer. Les parties de moins de trois missions le voient aussi.
 - **Village aéré** : terrain de 42 × 42 cases, 36 parcelles de 7 × 7. La place proposée garde une case libre autour de chaque bâtiment. Les combats restent sur 28 × 28.
 - **Personnages en vraie 3D** sur le terrain : les mascottes habillées, refondues en une pièce légère (`npm run gens`), 16 os animés par le processeur graphique, groupées par allure.
 - Le terrain ne se dessine plus quand une page le couvre : c'est de la batterie gagnée.
@@ -47,4 +50,4 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 
 ## À voir sur un vrai iPhone
 
-Rotation verrouillée (gestes, clavier et encoche une fois le jeu couché), fluidité réelle et chauffe avec les personnages 3D, sons, pincement à deux doigts, bords près de l'encoche en paysage, installation sur l'écran d'accueil.
+Passage de debout à couché (bande vide en bas quand l'appli s'ouvre déjà couchée, défaut connu d'iOS), fluidité réelle et chauffe avec les personnages 3D, sons, pincement à deux doigts, bords près de l'encoche en paysage, installation sur l'écran d'accueil.

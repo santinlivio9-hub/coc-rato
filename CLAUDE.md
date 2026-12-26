@@ -6,13 +6,13 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - `npm run dev` : développement
 - `npm run verifier` : types, lint, tests unitaires (dont la simulation de la progression et l'équilibrage des pillages)
 - `npm run build`, puis `npm run e2e` : tests Playwright sur la version construite
-- `npm run captures` : tous les écrans, en paysage et sur un téléphone tenu debout, clair et sombre, dans `captures/` (build d'abord)
+- `npm run captures` : tous les écrans, avec et sans encoche, clair et sombre, dans `captures/`, et recherche des chevauchements (build d'abord)
 - `npm run fluidite` : appels de dessin, triangles et temps par image avec le village le plus lourd (build d'abord)
 - `npm run hors-ligne` : coupe le réseau et ouvre les écrans, garde-robe comprise (build d'abord)
 - `npm run gens` : refait les personnages 3D du village (`public/gens/`) à partir de `src/mascotte/` et `src/catalogue/allures.ts`, puis `npm run portraits` pour leurs images
 - `npm run vignettes` : refait les images de bâtiments (`public/vignettes/`) après un changement de `rendu/batiments.ts`
 - `npm run affiche` : refait l'image de l'écran de chargement (`public/images/chargement.webp`, build d'abord)
-- `npm run icones` : refait les icônes de l'appli
+- `npm run icones` : refait les icônes de l'appli (Rato en armure, photographié en 3D)
 - `npm run equilibre` : chiffres détaillés des raids par niveau de Grande Salle
 
 ## Conventions
@@ -39,11 +39,13 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Dessiner seulement si quelque chose bouge ; couper quand la page est cachée ou couverte par un panneau.
 
 ## Interface
-- Toujours en paysage (choix de Livio, dont le téléphone est verrouillé debout) : tenu debout, le jeu pivote en CSS. Donc jamais de `vw`, `vh`, `env()` ni de variante `sm:`/`landscape:` : prendre `--l`, `--h`, `--sh`, `--sd`, `--sb`, `--sg`. Un doigt ou un `getBoundingClientRect` passe par `rendu/ecran.ts`. Tout ce qui s'ouvre au-dessus de la page (dialogue, popover) pivote par son propre bloc en bas de `styles.css`.
+- Vrai paysage, jamais de rotation en CSS (refusée par Livio). Debout, `#tourne` (`index.html`) demande de tourner le téléphone et le jeu se met en pause (`debout()` de `rendu/ecran.ts`). iOS n'autorise pas une appli web à forcer le sens. Tailles et marges : `--l`, `--h`, `--sh`, `--sd`, `--sb`, `--sg`, jamais `vw`, `vh` ni `env()`.
+- Menus : une seule liste, `ui/rubriques.ts` (Piller, Cadeaux, Habitants, Commerce, Construire, Réglages et leurs pages). La barre du village et la colonne des fenêtres la lisent toutes les deux : mêmes noms, mêmes images, même ordre. Une page = une adresse. Une nouvelle page s'ajoute là, pas ailleurs.
+- Tutoriel obligatoire : phrases dans `catalogue/tuto.ts`, règles dans `domaine/tuto.ts`, écran `ecrans/Tuto.tsx`. Ce qu'il montre porte `data-tuto` ou `data-guide` : ne pas les retirer. `e2e/tuto.spec.ts` le joue en entier.
 - Écran de chargement dans `index.html`, barre poussée par `ui/chargement.ts`, phrases dans `catalogue/astuces.ts`.
 - Style Braise de Rato Track, couleurs par les variables de `styles.css`, contraste AA.
-- Verre flou seulement pour ce qui flotte sur le terrain. Au plus 6 éléments posés dessus. Zones tactiles de 48 px.
-- Écrans aérés : une page par sujet (`Panneau plein`), cartes dans une `.etagere`, onglets dans l'en-tête. Tout doit tenir dans 844 × 390.
+- Verre flou seulement pour ce qui flotte sur le terrain. Au plus 6 éléments posés dessus. Boutons petits (34 à 40 px, texte de 12 à 14 px, choix de Livio), mais zone tactile de 48 px par `.cible`.
+- Fenêtres : `ui/Panneau.tsx`, un sujet par page, cartes dans `.etagere` ou `.deux`, choix propres à la page dans `rayons`. Tout doit tenir dans 740 × 360. `npm run captures` signale ce qui dépasse, se coupe ou se chevauche : zéro ligne « À REVOIR ».
 - Jamais d'information par la couleur seule. Pas d'emoji. Animations coupées par « réduire les animations ».
 - Textes : on se moque de la flemme et des excuses, jamais du physique ni du poids.
 - Dessins, sons, noms et textes originaux. Rien de Supercell, aucune marque.

@@ -26,6 +26,10 @@ test('réglages : thème, export, import, effacer', async ({ page }) => {
   const fichier = await (await d).path()
   await bouton(page, 'Recommencer').click(); await bouton(page, 'Tout effacer').click()
   await expect.poll(async () => (await partie(page)).medailles).toBe(20)
+  // Une nouvelle partie repasse par le tutoriel, au village.
+  await expect(page.getByText('Bienvenue !')).toBeVisible()
+  await page.evaluate(() => window.fort.poser({ ...window.fort.partie(), tuto: 99 }, 0))
+  await page.goto('/#/reglages')
   await page.locator('input[type=file]').setInputFiles({ name: 'faux.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') })
   await expect(page.getByText('n’est pas une sauvegarde')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fichier)
@@ -38,7 +42,7 @@ test('réglages : thème, export, import, effacer', async ({ page }) => {
 })
 test('chaque adresse s’ouvre, sans erreur, et se ferme', async ({ page }) => {
   const erreurs = await ouvrir(page)
-  for (const h of ['construire', 'batiment/1', 'batiment/5', 'batiment/6', 'reserve', 'marche', 'commandes', 'habitants', 'comptes', 'missions', 'chantiers', 'menu', 'batiments', 'piller', 'equipe', 'coach', 'journal', 'reglages']) {
+  for (const h of ['construire', 'batiment/1', 'batiment/5', 'batiment/6', 'reserve', 'marche', 'commandes', 'habitants', 'comptes', 'missions', 'chantiers', 'succes', 'batiments', 'piller', 'equipe', 'coach', 'journal', 'reglages']) {
     await page.goto(`/#/${h}`)
     await expect(page.getByRole('dialog'), h).toBeVisible()
     await bouton(page, 'Fermer').click()

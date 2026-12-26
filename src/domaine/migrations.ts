@@ -5,6 +5,7 @@ import { nouvelleSaison, relireSaison } from './saison.ts'
 import { BATIMENTS, estAtelier, estProducteur, type TypeBatiment } from '../catalogue/batiments.ts'
 import { TOUS_BIENS } from '../catalogue/biens.ts'
 import { MISSIONS, MISSIONS_GUIDE } from '../catalogue/missions.ts'
+import { MISSIONS_CONNU, TUTO_FINI } from '../catalogue/tuto.ts'
 import { NATURE, PARCELLES, PARCELLES_DEPART, REVETEMENTS, TAILLE } from '../catalogue/economie.ts'
 import { contour, libre, occuper, placeLibre, taille } from './grille.ts'
 import { nouvellePartie, placementValable, VERSION_PARTIE } from './partie.ts'
@@ -64,6 +65,8 @@ export const MIGRATIONS: Record<number, (p: Brut) => Brut> = {
   3: (p) => ({ ...p, jour: nouveauJour(), sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0 }),
   // La saison s'ouvre au prochain passage, sans compter ce qui a déjà été fait.
   4: (p) => ({ ...p, saison: nouvelleSaison(), cafes: 0 }),
+  // Le tutoriel : ceux qui ont à peine commencé le voient aussi.
+  5: (p) => ({ ...p, tuto: Array.isArray(p.missions) && p.missions.length < MISSIONS_CONNU ? 0 : TUTO_FINI }),
 }
 
 const entierDe = (n: unknown, max: number): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max
@@ -82,7 +85,7 @@ export function relire(brut: unknown): Partie | null {
   q.saison = relireSaison(q.saison)
   q.compteurs = { ...base.compteurs, ...(table(p.compteurs) ? (p.compteurs as object) : {}) }
   if (typeof q.nom !== 'string' || q.nom.length > 40 || typeof q.jourVictoire !== 'string') return null
-  if (![q.t, q.horloge, q.suivant, q.naissance, q.graine, q.pieces, q.medailles, q.tires, q.rang, q.etage, q.etoiles, q.cafes, ...Object.values(q.compteurs)].every(nombreValable)) return null
+  if (![q.t, q.horloge, q.suivant, q.naissance, q.graine, q.pieces, q.medailles, q.tires, q.rang, q.tuto, q.etage, q.etoiles, q.cafes, ...Object.values(q.compteurs)].every(nombreValable)) return null
   const tables = [q.stock, q.chemins, q.equipe, q.modele, q.aides, q.niveaux, q.repos, q.campagne, q.sacs]
   if (!tables.every((t) => table(t) && Object.values(t).every(nombreValable)) || !table(q.voisins) || !table(q.dormeurs)) return null
   if (![q.quai, q.succes, q.missions, q.trophees, q.nature, q.parcelles, q.comptes, q.dormeurs.liste].every(Array.isArray)) return null

@@ -12,7 +12,8 @@ import type { Partie } from '../domaine/types.ts'
 import { agir, lire, poser, usePartie } from '../etat/jeu.ts'
 import { demande } from '../etat/mode.ts'
 import { idDormeur } from '../rendu/dessins.ts'
-import { Bouton, Jauge, Panneau, Somme } from '../ui/base.tsx'
+import { Bouton, Jauge, Somme } from '../ui/base.tsx'
+import { Panneau } from '../ui/Panneau.tsx'
 import { envoler } from '../ui/envol.ts'
 import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
@@ -34,16 +35,16 @@ export function CarteMission({ p }: { p: Partie }) {
   if (!m) return null
   const a = Math.min(m.but, m.mesure(p)), guide = enGuide(m)
   return (
-    <div className={`verre-fort flex items-center gap-2 rounded-l py-1.5 pr-2 pl-1.5 ${guide || fini ? 'max-w-[330px]' : 'max-w-[250px]'}`}>
-      <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => nav('/missions')} aria-label={`Mission : ${m.titre}, ${nombre(a)} sur ${nombre(m.but)}. Voir les missions`}>
-        <img src={`${import.meta.env.BASE_URL}images/${m.qui}-tete.webp`} alt="" className="size-11 shrink-0 object-contain" />
+    <div data-tuto="mission" className={`verre-fort flex items-center gap-1.5 rounded-m py-1 pr-2 pl-1 ${guide || fini ? 'max-w-[262px]' : 'max-w-[190px]'}`}>
+      <button type="button" className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 text-left" onClick={() => nav('/missions')} aria-label={`Mission : ${m.titre}, ${nombre(a)} sur ${nombre(m.but)}. Voir les missions`}>
+        <img src={`${import.meta.env.BASE_URL}images/${m.qui}-tete.webp`} alt="" className="size-7 shrink-0 object-contain" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate leading-tight font-bold">{m.titre}</span>
-          {guide && !fini ? <span className="mt-0.5 block text-[14px] leading-snug text-encre-2">{m.dit}</span> : null}
-          <span className="mt-1 flex items-center gap-2"><Jauge part={a / m.but} ton={fini ? 'vert' : 'accent'} className="min-w-16 flex-1" /><span className="tab text-[13px] font-semibold">{nombre(a)}/{nombre(m.but)}</span></span>
+          <span className="block truncate text-[12.5px] leading-tight font-bold">{m.titre}</span>
+          {guide && !fini ? <span className="mt-px block text-[11.5px] leading-[1.25] text-encre-2">{m.dit}</span> : null}
+          <span className="mt-0.5 flex items-center gap-1.5"><Jauge part={a / m.but} ton={fini ? 'vert' : 'accent'} className="h-[5px]! min-w-16 flex-1" /><span className="tab text-[11.5px] font-semibold">{nombre(a)}/{nombre(m.but)}</span></span>
         </span>
       </button>
-      {fini && <Bouton variante="principal" icone="cadeau" className="px-4!" data-son="autre" onClick={(e) => prendre(m, e.currentTarget)}>Prendre</Bouton>}
+      {fini && <Bouton data-tuto="paie" variante="principal" icone="cadeau" className="px-3!" data-son="autre" onClick={(e) => prendre(m, e.currentTarget)}>Prendre</Bouton>}
     </div>
   )
 }
@@ -56,36 +57,42 @@ export function Missions() {
     demande.voir = m.vise === 'dormeur' ? (p.dormeurs.liste[0] ? idDormeur(p.dormeurs.liste[0].id) : null) : p.batiments.find((b) => b.type === m.vise)?.id ?? null
     nav('/', { replace: true })
   }
-  const succes = [...SUCCES].sort((a, b) => rang(p, a) - rang(p, b))
   return (
     <Panneau titre="Missions">
-      <div className="carte mb-3 flex items-center gap-3 p-3!"><Icone nom="etincelle" taille={28} className="text-or" /><p className="min-w-0 flex-1 text-[15px] leading-snug"><b className="block text-[17px]">{e.nom}</b><span className="text-encre-2">{e.dit}</span></p></div>
-      {l.length === 0 && <p className="carte text-[15px]">Plus une seule mission. Le village tourne, et toi aussi.</p>}
-      <ul className="grid gap-2.5">{l.map((m) => {
+      <div className="carte mb-2 flex items-center gap-2.5 p-2.5!"><Icone nom="etincelle" taille={22} className="text-or" /><p className="min-w-0 flex-1 text-[12.5px] leading-snug"><b className="block text-[14px]">{e.nom}</b><span className="text-encre-2">{e.dit}</span></p></div>
+      {l.length === 0 && <p className="carte text-[12.5px]">Plus une seule mission. Le village tourne, et toi aussi.</p>}
+      <ul className="deux">{l.map((m) => {
         const a = Math.min(m.but, m.mesure(p)), fini = finie(p, m)
         return (
-          <li key={m.id} className="carte p-3!">
-            <div className="flex items-start gap-3">
-              <img src={`${import.meta.env.BASE_URL}images/${m.qui}-tete.webp`} alt={m.qui === 'livio' ? 'Livio' : 'Rato'} className="size-12 shrink-0 object-contain" />
-              <div className="min-w-0 flex-1"><p className="leading-tight font-bold">{m.titre}</p><p className="mt-0.5 text-[15px] leading-snug text-encre-2">{m.dit}</p><p className="mt-1.5 text-[15px] font-semibold"><Gains m={m} /></p></div>
+          <li key={m.id} className="carte p-2.5!">
+            <div className="flex items-start gap-2.5">
+              <img src={`${import.meta.env.BASE_URL}images/${m.qui}-tete.webp`} alt={m.qui === 'livio' ? 'Livio' : 'Rato'} className="size-10 shrink-0 object-contain" />
+              <div className="min-w-0 flex-1"><p className="leading-tight font-bold">{m.titre}</p><p className="mt-0.5 text-[12.5px] leading-snug text-encre-2">{m.dit}</p><p className="mt-1.5 text-[12.5px] font-semibold"><Gains m={m} /></p></div>
             </div>
-            <div className="mt-2 flex items-center gap-3">
-              <Jauge nom={`Avancement : ${m.titre}`} part={a / m.but} ton={fini ? 'vert' : 'accent'} className="flex-1" /><span className="tab text-[14px] font-semibold">{nombre(a)}/{nombre(m.but)}</span>
-              {fini ? <Bouton variante="principal" icone="cadeau" className="px-4!" onClick={(ev) => prendre(m, ev.currentTarget)}>Prendre</Bouton> : (m.bouton || m.vise) && <Bouton className="px-4!" onClick={() => voir(m)}>Y aller</Bouton>}
+            <div className="mt-2 flex items-center gap-2.5">
+              <Jauge nom={`Avancement : ${m.titre}`} part={a / m.but} ton={fini ? 'vert' : 'accent'} className="flex-1" /><span className="tab text-[12px] font-semibold">{nombre(a)}/{nombre(m.but)}</span>
+              {fini ? <Bouton variante="principal" icone="cadeau" className="px-3!" onClick={(ev) => prendre(m, ev.currentTarget)}>Prendre</Bouton> : (m.bouton || m.vise) && <Bouton className="px-3!" onClick={() => voir(m)}>Y aller</Bouton>}
             </div>
           </li>
         )
       })}</ul>
-      {l[0] && enGuide(l[0]) && <Bouton variante="discret" className="mt-2 w-full text-encre-2" onClick={() => { poser(passerGuide(lire())); jouer('valide') }}>Je connais, passer l’apprentissage</Bouton>}
-      {reste > l.length && <p className="mt-2 px-1 text-[14px] text-encre-2">Encore {reste - l.length} mission{reste - l.length > 1 ? 's' : ''} après. Aucune n’expire.</p>}
-      <h3 className="mt-5 mb-2 px-1">Succès <span className="text-encre-2">{p.succes.length}/{SUCCES.length}</span></h3>
-      <ul className="groupe">{succes.map((s) => {
+      {l[0] && enGuide(l[0]) && <Bouton variante="discret" className="mt-2 text-encre-2" onClick={() => { poser(passerGuide(lire())); jouer('valide') }}>Je connais, passer l’apprentissage</Bouton>}
+      {reste > l.length && <p className="mt-2 px-1 text-[12px] text-encre-2">Encore {reste - l.length} mission{reste - l.length > 1 ? 's' : ''} après. Aucune n’expire.</p>}
+    </Panneau>
+  )
+}
+/** Les succès : ce qui se collectionne sans qu'on y pense. */
+export function Succes() {
+  const p = usePartie(), succes = [...SUCCES].sort((a, b) => rang(p, a) - rang(p, b))
+  return (
+    <Panneau titre="Succès" droite={<span className="sceau tab">{p.succes.length}/{SUCCES.length}</span>}>
+      <ul className="deux">{succes.map((s) => {
         const pris = p.succes.includes(s.id), a = Math.min(s.but, s.mesure(p)), fini = a >= s.but
         return (
-          <li key={s.id} className="flex items-center gap-3 px-4 py-2.5">
+          <li key={s.id} className="carte flex items-center gap-2.5 px-3! py-2!">
             <Icone nom={pris ? 'valide' : 'record'} strokeWidth={3} className={pris ? 'text-vert' : 'text-or'} />
-            <div className="min-w-0 flex-1"><p className="leading-tight font-semibold">{s.nom}{pris && <span className="sr-only"> (obtenu)</span>}</p><p className="text-[14px] text-encre-2">{s.dit}</p>{!pris && <span className="mt-1 flex items-center gap-2"><Jauge part={a / s.but} className="flex-1" ton={fini ? 'vert' : 'accent'} /><span className="tab text-[13px] text-encre-2">{nombre(a)}/{nombre(s.but)}</span></span>}</div>
-            {!pris && (fini ? <Bouton variante="principal" className="px-3.5!" aria-label={`Prendre ${s.medailles} médailles : ${s.nom}`} onClick={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (agir((q) => prendreSucces(q, s.id), 'fini')) envoler('medailles', r.left + 30, r.top, 6) }}><Somme quoi="medailles" n={s.medailles} plus /></Bouton> : <Somme quoi="medailles" n={s.medailles} className="text-[15px]" />)}
+            <div className="min-w-0 flex-1"><p className="leading-tight font-semibold">{s.nom}{pris && <span className="sr-only"> (obtenu)</span>}</p><p className="text-[12px] text-encre-2">{s.dit}</p>{!pris && <span className="mt-1 flex items-center gap-2"><Jauge part={a / s.but} className="flex-1" ton={fini ? 'vert' : 'accent'} /><span className="tab text-[11.5px] text-encre-2">{nombre(a)}/{nombre(s.but)}</span></span>}</div>
+            {!pris && (fini ? <Bouton variante="principal" className="px-2.5!" aria-label={`Prendre ${s.medailles} médailles : ${s.nom}`} onClick={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (agir((q) => prendreSucces(q, s.id), 'fini')) envoler('medailles', r.left + 30, r.top, 6) }}><Somme quoi="medailles" n={s.medailles} plus /></Bouton> : <Somme quoi="medailles" n={s.medailles} className="text-[12.5px]" />)}
           </li>
         )
       })}</ul>

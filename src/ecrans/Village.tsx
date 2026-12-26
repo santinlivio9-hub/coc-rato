@@ -30,7 +30,8 @@ import { avancer } from '../ui/chargement.ts'
 import { envoler, monter } from '../ui/envol.ts'
 import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
-import { Barre, Bourse, Coin, Etat } from './Barres.tsx'
+import { Barre, Bourse, Etat, Reglage } from './Barres.tsx'
+import { repere } from './repere.ts'
 import { CarteMission } from './Missions.tsx'
 import { Pied } from './Pieds.tsx'
 
@@ -197,21 +198,21 @@ export function Village() {
       for (const [x, y] of ligne(trait.x, trait.y, au(l.x), au(l.y))) { const c = y * TAILLE + x; if (!vu.has(c) && (m.r === 0 ? q.chemins[c] : !o[c] && q.chemins[c] !== m.r)) l2.push([x, y]) }
       if (l2.length !== m.cases.length || l2.at(-1)?.join() !== m.cases.at(-1)?.join()) { if (l2.length > m.cases.length) jouer('leve'); changerMode({ ...m, cases: l2 }) }
     }
-    terrain.current = T
+    terrain.current = repere.terrain = T
     vie.current = new Vie(T)
     T.eclairage(maintenant())
     T.avant = (dt) => {
       const m = lireMode(), s = suivi.current
       vie.current!.avancer(dt, new Set(m.m === 'pose' && m.id !== undefined ? [m.id] : m.m === 'amenager' && m.tenu !== null ? [m.tenu] : []))
       // Bulle de parole et flèche : elles suivent la personne ou le bâtiment dont on parle.
-      if (s.g && bulle.current) { const [x, y] = T.vue.ecran(s.g.x, 1.95, s.g.y); bulle.current.style.transform = `translate(${Math.round(Math.min(T.vue.largeur - 130, Math.max(130, x)))}px, ${Math.round(Math.max(96, y))}px)` }
+      if (s.g && bulle.current) { const [x, y] = T.vue.ecran(s.g.x, 1.95, s.g.y); bulle.current.style.transform = `translate(${Math.round(Math.min(T.vue.largeur - 130, Math.max(130, x)))}px, ${Math.round(Math.max(80, y))}px)` }
       if (s.but !== null && fleche.current) { const h = T.hautDe(s.but); fleche.current.style.transform = h ? `translate(${Math.round(h[0])}px, ${Math.round(h[1])}px)` : 'translate(-200px, 0)' }
     }
     cle.current = ''; avant.current = null
     const guet = setInterval(() => { if (T.pret) { clearInterval(guet); avancer('village') } }, 80)
     // Repère pour les essais automatiques : où est un bâtiment à l'écran, et ce que coûte une image.
     ;(window as unknown as { fort?: unknown }).fort = { terrain: T, vie: vie.current, partie: lire, poser, mode: changerMode, idDormeur, idNature, idParcelle }
-    return () => { clearInterval(guet); T.liberer(); terrain.current = null; vie.current = null }
+    return () => { clearInterval(guet); T.liberer(); terrain.current = repere.terrain = null; vie.current = null }
   }, [])
 
   /* Partie et mode, vers le terrain */
@@ -288,11 +289,11 @@ export function Village() {
     <div className="ecran">
       <h1 className="sr-only">{p.nom}</h1>
       <div ref={boite} className="absolute inset-0" />
-      <div ref={fleche} aria-hidden="true" className={`fleche ${fleche_ ? '' : 'invisible'}`}><Icone nom="bas" taille={34} strokeWidth={4} /></div>
-      {parole && <div ref={bulle} className="parole" role="status"><p className="parole-texte"><b className="block text-[13px] text-encre-2">{parole.nom}</b>{parole.dit}</p></div>}
+      <div ref={fleche} aria-hidden="true" className={`fleche ${fleche_ ? '' : 'invisible'}`}><Icone nom="bas" taille={27} strokeWidth={4} /></div>
+      {parole && <div ref={bulle} className="parole" role="status"><p className="parole-texte"><b className="block text-[11.5px] text-encre-2">{parole.nom}</b>{parole.dit}</p></div>}
       <div className="dessus">
-        <div className="flex items-start justify-between gap-2">{mode.m === 'libre' ? <Etat p={p} /> : <span />}<div className="flex gap-2"><Bourse p={p} />{mode.m === 'libre' && <Coin p={p} />}</div></div>
-        <div className="flex items-start pt-2">{mode.m === 'libre' && mode.choisi === null && <CarteMission p={p} />}</div>
+        <div className="flex items-start justify-between gap-2">{mode.m === 'libre' ? <Etat p={p} /> : <span />}<div className="flex gap-2"><Bourse p={p} />{mode.m === 'libre' && <Reglage />}</div></div>
+        <div className="flex items-start pt-1.5">{mode.m === 'libre' && mode.choisi === null && <CarteMission p={p} />}</div>
         {mode.m === 'libre' && mode.choisi === null ? <Barre p={p} nb={nb} toutPrendre={toutPrendre} /> : <Pied p={p} mode={mode} poussiere={poussiere} degage={degage} />}
       </div>
     </div>

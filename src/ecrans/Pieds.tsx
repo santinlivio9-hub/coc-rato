@@ -20,8 +20,8 @@ import { genant } from './Village.tsx'
 export interface Effets { poussiere: (id?: number) => void; degage: (x: number, y: number, g: keyof typeof NATURE) => void }
 const Socle = ({ titre, detail, children }: { titre: ReactNode; detail?: ReactNode; children: ReactNode }) => (
   <div className="flex justify-center">
-    <div className="verre-fort flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-l px-4 py-2.5">
-      <div className="min-w-0 max-w-[340px]"><p className="leading-tight font-bold">{titre}</p>{detail && <p role="status" className="tab text-[15px] leading-tight text-encre-2">{detail}</p>}</div>
+    <div className="verre-fort flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-l px-3 pt-1.5 pb-2">
+      <div className="min-w-0 max-w-[340px]"><p className="leading-tight font-bold">{titre}</p>{detail && <p role="status" className="tab text-[12.5px] leading-tight text-encre-2">{detail}</p>}</div>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </div>
   </div>
@@ -46,7 +46,7 @@ function PiedBatiment({ p, id }: { p: Partie; id: number }) {
   return (
     <Socle titre={<>{f.nom}{plein && b.niveau > 0 && <span className="text-encre-2"> · niv. {b.niveau}</span>}</>} detail={<>{etat(p, b)}{seul && ' · Pas relié : 10 % plus lent.'}</>}>
       {b.chantier && <Bouton variante="principal" onClick={() => { if (agir((q) => J.terminer(q, id), 'fini')) changerMode(LIBRE) }}>Finir <Somme quoi="medailles" n={J.medaillesPour(b.chantier.fin - p.t)} /></Bouton>}
-      {a && <Bouton variante="principal" icone={a.icone} onClick={() => nav(a.vers)}>{a.nom}</Bouton>}
+      {a && <Bouton data-tuto="entrer" variante="principal" icone={a.icone} onClick={() => nav(a.vers)}>{a.nom}</Bouton>}
       {!b.chantier && plein && !bloque && <Bouton variante={a ? 'second' : 'principal'} icone="haut" onClick={() => nav(`/batiment/${id}`)}>Améliorer</Bouton>}
       {!plein && f.famille === 'decor' && <Bouton onClick={() => { if (agir((q) => J.enlever(q, id), 'leve')) { changerMode(LIBRE); annoncer('Retiré. La moitié du prix est revenue.') } }}>Retirer</Bouton>}
       {!plein && f.famille === 'trophee' && <Bouton onClick={() => { if (agir((q) => J.enlever(q, id), 'leve')) { changerMode(LIBRE); annoncer('Rangé. Il t’attend dans Construire, avec les trophées.') } }}>Ranger</Bouton>}
@@ -89,7 +89,7 @@ function PiedPose({ p, mode, poussiere }: { p: Partie; mode: Extract<Mode, { m: 
   return (
     <Socle titre={neuf ? f.nom : `Déplacer ${f.le}`} detail={non ?? manque ?? (neuf && !estPlein(mode.type) ? `Encore ${J.permis(p, mode.type) - compte(p, mode.type)} à poser.` : 'Fais-le glisser, puis valide.')}>
       <Bouton onClick={() => changerMode(LIBRE)}>{neuf && !estPlein(mode.type) ? 'Terminé' : 'Annuler'}</Bouton>
-      <Bouton variante="principal" icone="valide" disabled={non !== null} onClick={valider}>Poser ici {neuf && <Cout c={cout} p={p} taille={20} />}</Bouton>
+      <Bouton data-tuto="poser" variante="principal" icone="valide" disabled={non !== null} onClick={valider}>Poser ici {neuf && <Cout c={cout} p={p} taille={16} />}</Bouton>
     </Socle>
   )
 }
@@ -99,7 +99,7 @@ function PiedChemin({ p, mode }: { p: Partie; mode: Extract<Mode, { m: 'chemin' 
   return (
     <Socle titre={mode.r ? (n ? `${n} case${n > 1 ? 's' : ''} de chemin` : 'Trace un chemin') : n ? `${n} case${n > 1 ? 's' : ''} à effacer` : 'Gomme'} detail={mode.r ? 'Glisse un doigt. Deux doigts : bouger la vue.' : 'Glisse sur les chemins à retirer.'}>
       <div role="radiogroup" aria-label="Revêtement" className="creux flex gap-1 rounded-full bg-surface p-1">
-        {([1, 2, 3, 0] as const).map((r) => <button key={r} type="button" role="radio" aria-checked={mode.r === r} onClick={() => changer(r)} className={`flex min-h-12 items-center gap-1 rounded-full px-3 text-[15px] font-semibold ${mode.r === r ? 'plein' : 'text-encre-2'}`}>{r ? <>{REVETEMENTS[r].nom}<span className="text-[13px] opacity-80">{REVETEMENTS[r].cout || 'gratuit'}</span></> : <><Icone nom="effacer" taille={20} />Gomme</>}</button>)}
+        {([1, 2, 3, 0] as const).map((r) => <button key={r} type="button" role="radio" aria-checked={mode.r === r} onClick={() => changer(r)} className={`flex min-h-10 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold ${mode.r === r ? 'plein' : 'text-encre-2'}`}>{r ? <>{REVETEMENTS[r].nom}<span className="text-[11.5px] opacity-80">{REVETEMENTS[r].cout || 'gratuit'}</span></> : <><Icone nom="effacer" taille={16} />Gomme</>}</button>)}
       </div>
       {mode.r > 0 && !n && <Bouton icone="lien" onClick={relier}>Relier tout</Bouton>}
       <Bouton onClick={() => changerMode(LIBRE)}>{n ? 'Annuler' : 'Terminé'}</Bouton>
@@ -118,4 +118,3 @@ function PiedAmenager({ p, mode }: { p: Partie; mode: Extract<Mode, { m: 'amenag
     </Socle>
   )
 }
-export const amenager = (): void => changerMode({ m: 'amenager', places: lire().batiments.map((b) => ({ id: b.id, x: b.x, y: b.y })), passe: [], futur: [], tenu: null })

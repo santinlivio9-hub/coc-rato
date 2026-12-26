@@ -79,6 +79,8 @@ export interface Partie {
   quai: (Commande | { retour: number })[]
   dormeurs: { liste: Dormeur[]; prochain: number }
   /** Missions terminées et payées. */
+  /** Étape du tutoriel (catalogue/tuto.ts), 99 quand il est fini. */
+  tuto: number
   missions: string[]
   trophees: TypeTrophee[]
   equipe: Equipe

@@ -10,12 +10,13 @@ import { GardeRobe } from './ecrans/GardeRobe.tsx'
 import { Heros } from './ecrans/Heros.tsx'
 import { Jour } from './ecrans/Jour.tsx'
 import { Journal } from './ecrans/Journal.tsx'
-import { Liste, Menu } from './ecrans/Menu.tsx'
-import { Missions } from './ecrans/Missions.tsx'
+import { Liste } from './ecrans/Liste.tsx'
+import { Missions, Succes } from './ecrans/Missions.tsx'
 import { Piller } from './ecrans/Piller.tsx'
 import { Reglages } from './ecrans/Reglages.tsx'
 import { Commandes, Marche, Reserve } from './ecrans/Reserve.tsx'
 import { Retour } from './ecrans/Retour.tsx'
+import { Tuto } from './ecrans/Tuto.tsx'
 import { Village } from './ecrans/Village.tsx'
 import { useEtat } from './etat/jeu.ts'
 import { Annonces } from './ui/Annonces.tsx'
@@ -45,7 +46,7 @@ export function App() {
         <Route path="/comptes" element={<Comptes />} />
         <Route path="/missions" element={<Missions />} />
         <Route path="/chantiers" element={<Chantiers />} />
-        <Route path="/menu" element={<Menu />} />
+        <Route path="/succes" element={<Succes />} />
         <Route path="/batiments" element={<Liste />} />
         <Route path="/piller" element={<Piller />} />
         <Route path="/equipe" element={<Equipe />} />
@@ -59,6 +60,7 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {pathname === '/' && charge && <Retour />}
+      {charge && !seul && <Tuto />}
       <MiseAJour />
       <Annonces />
     </>

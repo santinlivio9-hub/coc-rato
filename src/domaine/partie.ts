@@ -16,7 +16,7 @@ import { obstacle, occupation, semer, sousBatiment } from './terrain.ts'
 import type { Batiment, Dormeur, Partie, Place, Resultat } from './types.ts'
 import { compte, enStock, niveauSalle, solder, sortir, village } from './village.ts'
 
-export const VERSION_PARTIE = 5
+export const VERSION_PARTIE = 6
 export const NOM_DEPART = 'Ratoville'
 
 /** Ce qu'un bâtiment a dans le ventre dès qu'il est bâti. */
@@ -34,7 +34,7 @@ export function nouvellePartie(horloge: number, graine = 1): Partie {
   const p: Partie = {
     version: VERSION_PARTIE, nom: NOM_DEPART, t: 0, horloge, suivant: id + 1, naissance: graine, graine, pieces: E.DEPART.pieces, medailles: E.DEPART.medailles, stock: { ...E.DEPART.stock },
     batiments, chemins, parcelles: [...E.PARCELLES_DEPART], nature: semer(graine, batiments).filter((n) => !chemins[n.y * E.TAILLE + n.x]), repas: null, dernierPlat: null, quai: [], dormeurs: { liste: [], prochain: 60 },
-    missions: [], trophees: [], equipe: {}, modele: {}, aides: {}, niveaux: {}, cours: null, repos: {}, campagne: {}, voisins: {}, succes: [],
+    tuto: 0, missions: [], trophees: [], equipe: {}, modele: {}, aides: {}, niveaux: {}, cours: null, repos: {}, campagne: {}, voisins: {}, succes: [],
     compteurs: { recoltes: 0, fabriques: 0, ventes: 0, commandes: 0, marche: 0, gagne: 0, raids: 0, victoires: 0, troisDisques: 0, butin: 0, detruits: 0, pouvoirs: 0, reveils: 0, degages: 0, repas: 0, ameliorations: 0, garnis: 0, seances: 0 },
     comptes: [], garde: nouvelleGarde(), jour: nouveauJour(), saison: nouvelleSaison(), cafes: 0, sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0, jourVictoire: '',
   }

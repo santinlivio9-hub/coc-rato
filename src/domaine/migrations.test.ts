@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import v1 from './essais/partie-v1.json' with { type: 'json' }
+import { TUTO_FINI } from '../catalogue/tuto.ts'
 import { avec, depart, H, riche } from './essais/outils.ts'
 import { cadeauPret } from './jour.ts'
 import { relire } from './migrations.ts'
@@ -34,6 +35,12 @@ test('la version 3 reçoit les rendez-vous, et sa carrière passée se paie', ()
   expect(p.compteurs.seances).toBe(0)
   const q = mettreAJour(p, p.horloge + 1000)
   expect(q.jour.seances).toHaveLength(3); expect(cadeauPret(q)).toBe(true); expect(relire(copie(q))).toEqual(q)
+})
+test('la version 5 reçoit le tutoriel, sauf ceux qui jouent déjà pour de bon', () => {
+  const avant = (missions: string[]) => { const { tuto: _t, ...reste } = depart(); return relire(copie({ ...reste, missions, version: 5 }))! }
+  expect(avant(['recolte'])).toMatchObject({ version: VERSION_PARTIE, tuto: 0 })
+  expect(avant(['recolte', 'vente', 'champ'])).toMatchObject({ version: VERSION_PARTIE, tuto: TUTO_FINI })
+  expect(relire(copie({ ...depart(), tuto: 'x' }))).toBeNull()
 })
 test('refuse ce qui n’est pas une partie', () => {
   const p = depart(), c = { ...p.batiments[1]! }
