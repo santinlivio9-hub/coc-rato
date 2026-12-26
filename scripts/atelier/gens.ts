@@ -1,6 +1,8 @@
 /* Fabrique les habitants du village : la mascotte habillée, refondue en une seule pièce légère. */
 import { DirectionalLight, HemisphereLight, Mesh, MeshLambertMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three'
 import { fondre } from '../../src/mascotte/fondre.ts'
+import { TENUES_EXCLUSIVES } from '../../src/mascotte/exclusifs.ts'
+import type { NomPose, NomVisage } from '../../src/mascotte/poses.ts'
 import { Mascotte } from '../../src/mascotte/mascotte.ts'
 import { allumer as studio, cadrerPlan, CHAMP } from '../../src/mascotte/studio.ts'
 import { allumer, ambiance } from '../../src/rendu/ambiance.ts'
@@ -85,8 +87,22 @@ async function portrait({ nom }: { nom: string }): Promise<string> {
   fin(); masc.groupe.removeFromParent()
   return u
 }
+/** Rato en armure, pour l'icône de l'appli : sur fond transparent, en grand. */
+async function armure({ cote = 1024, pose = 'hanches', visage = 'severe', azimut = 0.32, tenue = 'x-gladiateur', casque = true }: { cote?: number; pose?: NomPose; visage?: NomVisage; azimut?: number; tenue?: string; casque?: boolean }): Promise<string> {
+  const t = TENUES_EXCLUSIVES.find((e) => e.id === tenue)!, look = lookDe(ALLURES.rato!)
+  await masc.vetir({ ...look, habits: { ...look.habits, ...t.habits, ...(!casque && { chapeaux: 'rien' }) } })
+  masc.calmer(); masc.humeur(visage); masc.prendre(pose, true); masc.maj(0, 0, true)
+  const s = new Scene(), fin = studio(s, r), c = new PerspectiveCamera(CHAMP, 1, 0.1, 30)
+  s.add(masc.groupe); cadrerPlan(c, 'buste', azimut)
+  // La crête du casque dépasse du cadre d'un buste.
+  c.fov *= 1.35; c.updateProjectionMatrix()
+  r.setPixelRatio(1); r.setSize(cote, cote, false); r.setClearColor(0, 0); r.render(s, c)
+  const u = r.domElement.toDataURL('image/png')
+  fin(); masc.groupe.removeFromParent()
+  return u
+}
 Object.assign(window, {
-  portrait,
+  portrait, armure,
   modeles: Object.keys(ALLURES), original,
   fabriquer: async ({ nom, but, cote }: { nom: string; but: number; cote?: number }) => enUrl(await faire(nom, but, cote)),
   charger: async ({ nom, but, sous, cote }: { nom: string; but: number; sous?: string; cote?: number }) => { const b = await faire(nom, but, cote); pris.add(sous ?? nom); poserAllure(sous ?? nom, b.buffer); return `data:text/plain;base64,${btoa(`${comptes[nom]} triangles, ${b.length} octets`)}` },
