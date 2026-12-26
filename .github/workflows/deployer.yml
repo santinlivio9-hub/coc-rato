@@ -1,0 +1,34 @@
+# Vérifie, construit et publie sur GitHub Pages. Lancement à la main seulement, tant que Livio n'a pas dit oui à la mise en ligne.
+name: Vérifier et publier
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run verifier
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist }
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.publication.outputs.page_url }}' }
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v4

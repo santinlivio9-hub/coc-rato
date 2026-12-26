@@ -385,7 +385,7 @@ export class Terrain {
     this.reveiller()
   }
   /** Montre tout le terrain. */
-  cadrer(zoom = Math.min(this.vue.largeur / 38, (this.vue.hauteur - 60) / 20)) { this.vue.cible.set(TAILLE / 2 + 0.6, 0, TAILLE / 2 + 0.6); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
+  cadrer(zoom = Math.min(this.vue.largeur / (this.vue.hauteur > this.vue.largeur ? 31 : 38), (this.vue.hauteur - 60) / 20)) { this.vue.cible.set(TAILLE / 2 + 0.6, 0, TAILLE / 2 + 0.6); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
 
   liberer() {
     this.detruit = true

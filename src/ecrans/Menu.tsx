@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { BATIMENTS, TYPES } from '../catalogue/batiments.ts'
 import * as J from '../domaine/partie.ts'
+import { succesAPrendre } from '../domaine/succes.ts'
 import { duree } from '../domaine/temps.ts'
 import { agir, lire, poser, usePartie } from '../etat/jeu.ts'
 import { changerMode, lireMode, useMode } from '../etat/mode.ts'
@@ -12,12 +13,12 @@ import { Icone, type NomIcone } from '../ui/icones.tsx'
 export function amenager() { changerMode({ m: 'amenager', places: J.lireBase(lire()), passe: [], futur: [], tenu: [], rangee: true }) }
 
 export function Menu() {
-  const nav = useNavigate()
+  const nav = useNavigate(), aPrendre = succesAPrendre(usePartie())
   const l: [NomIcone, string, string, () => void][] = [
     ['deplacer', 'Aménager', 'Tout déplacer, trois plans gardés', () => { amenager(); nav('/', { replace: true }) }],
     ['liste', 'Mes bâtiments', 'La base en liste', () => nav('/batiments')],
     ['bouclier', 'Journal', 'Tes combats et les attaques de La Flemme', () => nav('/journal')],
-    ['record', 'Succès', 'Des médailles à gagner', () => nav('/succes')],
+    ['record', 'Succès', aPrendre ? `${aPrendre} à prendre` : 'Des médailles à gagner', () => nav('/succes')],
     ['reglage', 'Réglages', 'Sons, thème, sauvegarde', () => nav('/reglages')],
   ]
   return (

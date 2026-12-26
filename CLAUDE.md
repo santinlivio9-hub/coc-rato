@@ -9,6 +9,8 @@ Jeu de base et de raids, PWA iPhone, en français, hors ligne, sans compte. Univ
 - `npm run captures` : tous les écrans, paysage et portrait, clair et sombre, dans `captures/` (build d'abord)
 - `npm run fluidite` : appels de dessin, triangles et temps par image avec la base la plus lourde (build d'abord)
 - `npm run planches` : refait les planches de personnages (`public/planches/`) à partir de `src/mascotte/` et `atelier/mascottes/`
+- `npm run vignettes` : refait les images de bâtiments (`public/vignettes/`) après un changement de `rendu/batiments.ts`
+- `npm run pieces` : choisit les pièces 3D des deux héros (`public/mascottes/`)
 - `npm run icones` : refait les icônes de l'appli
 - `npm run equilibre` : chiffres détaillés des raids par niveau de Grande Salle
 

@@ -5,6 +5,7 @@ import { DEFENSES } from '../catalogue/defenses.ts'
 import { TAILLE } from '../catalogue/economie.ts'
 import { borner, ligne, libre, occuper, placeLibre, rangee } from '../domaine/grille.ts'
 import * as J from '../domaine/partie.ts'
+import { succesAPrendre } from '../domaine/succes.ts'
 import { duree, nombre } from '../domaine/temps.ts'
 import type { Partie, Place } from '../domaine/types.ts'
 import { agir, lire, poser, usePartie } from '../etat/jeu.ts'
@@ -235,14 +236,14 @@ function Ressources({ p }: { p: Partie }) {
   )
 }
 function Coin({ p }: { p: Partie }) {
-  const nav = useNavigate(), libres = J.ouvriersLibres(p), prochain = p.batiments.filter((b) => b.chantier).sort((a, b) => a.chantier!.fin - b.chantier!.fin)[0]
+  const nav = useNavigate(), succes = succesAPrendre(p), libres = J.ouvriersLibres(p), prochain = p.batiments.filter((b) => b.chantier).sort((a, b) => a.chantier!.fin - b.chantier!.fin)[0]
   return (
     <div className="ml-auto flex gap-2">
       <button type="button" onClick={() => nav('/chantiers')} className="verre-fort flex min-h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4" aria-label={`Ouvriers libres : ${libres} sur ${J.ouvriers(p)}${prochain ? `. Prochaine fin dans ${duree(prochain.chantier!.fin - p.t)}` : ''}`}>
         <Icone nom="casque" taille={22} className="text-or" /><span className="chiffres text-[17px]">{libres}/{J.ouvriers(p)}</span>
         {prochain && <span className="tab text-[14px] font-semibold text-encre-2">{duree(prochain.chantier!.fin - p.t)}</span>}
       </button>
-      <BoutonIcone icone="menu" nom="Menu" className="verre-fort" onClick={() => nav('/menu')} />
+      <span className="relative"><BoutonIcone icone="menu" nom={succes ? `Menu, ${succes} succès à prendre` : 'Menu'} className="verre-fort" onClick={() => nav('/menu')} />{succes > 0 && <span aria-hidden="true" className="plein pointer-events-none absolute -top-1 -right-1 grid size-6 place-items-center rounded-full text-[14px] font-bold">{succes}</span>}</span>
     </div>
   )
 }

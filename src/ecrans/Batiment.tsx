@@ -29,7 +29,7 @@ export function Batiment() {
       {ici.length > 0 && (
         <table className="groupe mt-4 w-full text-[15px]">
           {suite && <thead className="sr-only"><tr><th>Effet</th><th>Niveau {b.niveau}</th><th>Niveau {b.niveau + 1}</th></tr></thead>}
-          <tbody>{ici.map(([nom, v]) => { const w = apres?.get(nom); return <tr key={nom} className="border-t border-trait first:border-0"><th scope="row" className="py-2.5 pl-4 text-left font-normal text-encre-2">{nom}</th><td className={`tab py-2.5 text-right font-bold ${apres ? '' : 'pr-4'}`}>{v}</td>{apres && <td className="tab py-2.5 pr-4 pl-3 text-right font-bold text-vert">{w && w !== v ? <><span aria-hidden="true">→ </span>{w}</> : ''}</td>}</tr> })}</tbody>
+          <tbody>{ici.map(([nom, v]) => { const w = apres?.get(nom); return <tr key={nom} className="border-t border-trait first:border-0"><th scope="row" className="py-2.5 pl-4 text-left font-normal text-encre-2">{nom}</th><td className={`tab py-2.5 pl-3 text-right font-bold whitespace-nowrap ${apres ? '' : 'pr-4'}`}>{v}</td>{apres && <td className="tab py-2.5 pr-4 pl-3 text-right font-bold whitespace-nowrap text-vert">{w && w !== v ? <><span aria-hidden="true">→ </span>{w}</> : ''}</td>}</tr> })}</tbody>
         </table>
       )}
       {suite && !b.chantier && b.type !== 'mur' && <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]"><span className="inline-flex items-center gap-1.5"><Icone nom="horloge" taille={18} className="text-encre-2" />{duree(J.tempsChantier(b.type, b.niveau + 1))}</span><Prix r={f.paie} n={cout} manque={manque} />{manque && !bloque && <span className="text-encre-2">pas encore assez</span>}</p>}

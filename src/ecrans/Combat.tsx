@@ -69,7 +69,8 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
         const c = choisi.current
         if (!c || estAide(c) || revoir || !combat.reserve[c]) return false
         doigt = l; agir.current(l.x, l.y)
-        verse = setInterval(() => { if (!choisi.current || estAide(choisi.current)) clearInterval(verse); else agir.current(doigt.x, doigt.y, true) }, 130)
+        // Ce type d'équipier fini, on s'arrête : le suivant attend un nouvel appui.
+        verse = setInterval(() => { if (choisi.current !== c || !combat.reserve[c]) clearInterval(verse); else agir.current(doigt.x, doigt.y, true) }, 130)
         return true
       },
       tirer: (l) => { doigt = l },
@@ -130,7 +131,7 @@ function Plateau({ combat, choix, setChoix, pouvoir, suivante }: { combat: Moteu
     <div className="flex justify-center gap-2">
       <div className="verre-fort defile flex max-w-full gap-1.5 rounded-[22px] p-1.5 pb-1.5!" data-son="autre">
         {depart.troupes.map((t) => { const n = combat.reserve[t.type] ?? 0; return (
-          <button key={t.type} type="button" disabled={!n} aria-pressed={choix === t.type} aria-label={`${COMBATTANTS[t.type].nom}, ${n} à poser`} onClick={() => setChoix(t.type)} className={`${carte} ${choix === t.type ? actif : ''}`}><Portrait type={t.type} taille={48} buste /><span className="chiffres absolute right-1 bottom-0.5 text-[16px] [text-shadow:0_1px_3px_var(--fond),0_0_2px_var(--fond)]">{n}</span></button>
+          <button key={t.type} type="button" disabled={!n} aria-pressed={choix === t.type} aria-label={`${COMBATTANTS[t.type].nom}, ${n} à poser`} onClick={() => setChoix(t.type)} className={`${carte} ${n ? '' : 'order-last'} ${choix === t.type && n ? actif : ''}`}><Portrait type={t.type} taille={48} buste /><span className="chiffres absolute right-1 bottom-0.5 text-[16px] [text-shadow:0_1px_3px_var(--fond),0_0_2px_var(--fond)]">{n}</span></button>
         ) })}
         {depart.heros.map(({ type }) => {
           const u = combat.heros(type), pris = combat.pouvoirPris.has(type)
