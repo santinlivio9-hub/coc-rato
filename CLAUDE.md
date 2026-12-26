@@ -8,6 +8,7 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - `npm run build`, puis `npm run e2e` : tests Playwright sur la version construite
 - `npm run captures` : tous les écrans, paysage et portrait, clair et sombre, dans `captures/` (build d'abord)
 - `npm run fluidite` : appels de dessin, triangles et temps par image avec le village le plus lourd (build d'abord)
+- `npm run hors-ligne` : coupe le réseau et ouvre les écrans, garde-robe comprise (build d'abord)
 - `npm run gens` : refait les personnages 3D du village (`public/gens/`) à partir de `src/mascotte/` et `src/catalogue/allures.ts`, puis `npm run portraits` pour leurs images
 - `npm run vignettes` : refait les images de bâtiments (`public/vignettes/`) après un changement de `rendu/batiments.ts`
 - `npm run icones` : refait les icônes de l'appli
@@ -19,6 +20,7 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Un temps = un horodatage en temps de jeu (`partie.t`, voir `domaine/temps.ts`). Jamais de compteur, jamais `Date.now()` dans le domaine.
 - Schéma Dexie jamais modifié en place : nouvelle `version(n)`. Format de partie : `VERSION_PARTIE` et une migration dans `domaine/migrations.ts`, avec son test.
 - Un bouton visible fonctionne.
+- Rendez-vous du jour : valeurs dans `catalogue/jour.ts`, règles dans `domaine/jour.ts`. Rien ne se perd en sautant un jour, rien ne se paie en argent réel, les chances d'un sac sont affichées.
 
 ## Combat
 - `src/domaine/combat/` est déterministe : pas fixe de 1/20 s, hasard à graine, et seulement `+ - * /` et `Math.sqrt` (pas de `sin`, `hypot`, `pow` : ils varient d'un navigateur à l'autre).
@@ -30,6 +32,7 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Personnages du terrain : en 3D légère (3 000 triangles, 5 000 pour Livio et Rato), groupés par allure dans `rendu/gens.ts`. La mascotte complète ne sert qu'aux fiches et au vestiaire, une à la fois.
 - Le terrain fait `TAILLE` cases chez soi et `CHAMP` en combat : passer `cote` à `Terrain`.
 - Garde-robe : vêtements dans `mascotte/garderobe.ts`, prix et raretés dans `catalogue/garde.ts`, règles dans `domaine/garde.ts`. Une pièce 3D ajoutée va dans `public/mascottes/`.
+- Niveaux 7-8 en émeraude, 9-10 en violet : `AGES` et `parure()` de `rendu/batiments.ts`, dans la limite des 1 500 triangles.
 - Dessiner seulement si quelque chose bouge ; couper quand la page est cachée ou couverte par un panneau.
 
 ## Interface

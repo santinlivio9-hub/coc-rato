@@ -24,9 +24,9 @@ test('une mission se paie une fois finie, et une seule fois', () => {
   const q = ok(prendreMission({ ...p, compteurs: { ...p.compteurs, recoltes: 40 } }, 'recolte'))
   expect(q.pieces).toBe(p.pieces + 30); expect(raison(prendreMission(q, 'recolte'))).toMatch(/déjà/)
 })
-test('en jouant normalement, toutes les missions hors campagne se terminent', () => {
+test('en jouant normalement, toutes les missions hors campagne et Tournée se terminent', () => {
   const p = simuler().partie, reste = MISSIONS.filter((m) => !p.missions.includes(m.id) && !finie(p, m)).map((m) => m.id)
-  expect(reste.filter((id) => !id.startsWith('disques'))).toEqual([])
+  expect(reste.filter((id) => !/^(disques|etage)/.test(id))).toEqual([])
 })
 test('succès : identifiants uniques, payés une fois', () => {
   expect(new Set(SUCCES.map((s) => s.id)).size).toBe(SUCCES.length)

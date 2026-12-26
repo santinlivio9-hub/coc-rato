@@ -16,19 +16,19 @@ describe('catalogue', () => {
       if (f.medailles || f.famille === 'trophee') continue
       f.cout.forEach((n, i) => { if (i && t !== 'salle') expect(n, `${t} ${i + 1}`).toBeGreaterThan(f.cout[i - 1]!) })
       // Le niveau n s'achète au plus tôt à la Grande Salle n (n − 1 pour elle-même).
-      f.cout.forEach((_, i) => { const s = Math.max(0, t === 'salle' ? i - 1 : f.famille === 'service' ? f.nombre.findIndex((n) => n > 0) + i : i); expect(Math.max(f.bois[i]!, f.fonte[i]!), `${t} ${i + 1}`).toBeLessThanOrEqual(E.RESERVE_SALLE[Math.min(5, s)]!) })
+      f.cout.forEach((_, i) => { const s = Math.max(0, t === 'salle' ? i - 1 : f.famille === 'service' ? f.nombre.findIndex((n) => n > 0) + i : i); expect(Math.max(f.bois[i]!, f.fonte[i]!), `${t} ${i + 1}`).toBeLessThanOrEqual(E.RESERVE_SALLE[Math.min(E.NIVEAU_MAX - 1, s)]!) })
       expect(f.nombre).toEqual([...f.nombre].sort((a, b) => a - b))
     }
     for (const t of TYPES) expect(BATIMENTS[t].pv.length, t).toBeGreaterThan(0)
   })
   test('fabriquer rapporte toujours plus que vendre brut, et chaque bien se produit', () => {
     for (const r of PRODUITS) expect(BIENS[r].valeur, r).toBeGreaterThan(1.25 * (Object.entries(RECETTES[r].pour) as [Bien, number][]).reduce((s, [b, n]) => s + BIENS[b].valeur * n, 0))
-    let p = riche(6)
+    let p = riche(10)
     for (const t of MIENS) if (estPlein(t) && t !== 'salle' && t !== 'maison') p = avec(p, t, BATIMENTS[t].cout.length)
     expect(biensPossibles(p).sort()).toEqual([...TOUS_BIENS].sort())
   })
   test('la Grande Salle demande ce que le niveau d’avant permet', () => {
-    for (let n = 1; n < 6; n++) expect(E.BESOIN_HABITANTS[n]!, `niveau ${n + 1}`).toBeLessThanOrEqual(E.HABITANTS_SALLE + BATIMENTS.maison.nombre[n - 1]! * E.HABITANTS[n - 1]!)
+    for (let n = 1; n < E.NIVEAU_MAX; n++) expect(E.BESOIN_HABITANTS[n]!, `niveau ${n + 1}`).toBeLessThanOrEqual(E.HABITANTS_SALLE + BATIMENTS.maison.nombre[n - 1]! * E.HABITANTS[n - 1]!)
   })
 })
 describe('chantiers', () => {
@@ -63,9 +63,9 @@ describe('chantiers', () => {
     expect(de(p, 'salle').niveau).toBe(2); expect(p.medailles).toBe(m - P.medaillesPour(E.DUREE_SALLE[1]!))
   })
   test('les services s’ouvrent niveau par niveau et peuvent tous finir', () => {
-    for (const t of ['fontaine', 'sauna', 'kiosque', 'parc'] as const) {
-      const max = [1, 2, 3, 4, 5, 6].map((s) => P.niveauMax(riche(s), { id: 0, type: t, x: 0, y: 0, niveau: 1 }))
-      expect(max[5], t).toBe(3)
+    for (const t of ['fontaine', 'sauna', 'kiosque', 'parc', 'piscine', 'stade'] as const) {
+      const max = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => P.niveauMax(riche(s), { id: 0, type: t, x: 0, y: 0, niveau: 1 }))
+      expect(max.at(-1), t).toBe(3)
     }
   })
   test('un décor se retire et rend la moitié', () => {

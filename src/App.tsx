@@ -7,6 +7,7 @@ import { Coach, Equipe } from './ecrans/Equipe.tsx'
 import { Comptes, Habitants } from './ecrans/Habitants.tsx'
 import { GardeRobe } from './ecrans/GardeRobe.tsx'
 import { Heros } from './ecrans/Heros.tsx'
+import { Jour } from './ecrans/Jour.tsx'
 import { Journal } from './ecrans/Journal.tsx'
 import { Liste, Menu } from './ecrans/Menu.tsx'
 import { Missions } from './ecrans/Missions.tsx'
@@ -46,6 +47,7 @@ export function App() {
         <Route path="/coach" element={<Coach />} />
         <Route path="/heros/:qui" element={<Heros />} />
         <Route path="/garde-robe/:qui?" element={<GardeRobe />} />
+        <Route path="/jour" element={<Jour />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/reglages" element={<Reglages />} />
         <Route path="/combat" element={<Combat />} />

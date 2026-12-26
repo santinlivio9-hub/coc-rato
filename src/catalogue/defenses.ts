@@ -5,7 +5,7 @@ export interface FicheDefense {
   /** Zone morte autour d'elle. */
   aveugle?: number
   cadence: number
-  /** Dégâts par coup, niveaux 1 à 6. */
+  /** Dégâts par coup, niveaux 1 à 10. */
   degats: number[]
   sol: boolean
   air: boolean
@@ -17,7 +17,7 @@ export interface FicheDefense {
   freine?: { part: number; duree: number }
 }
 /** Force de toutes les défenses, par niveau : le premier réglage à toucher pour l'équilibre des raids. */
-const FORCE_DEFENSE = [6.7, 3.5, 7.2, 11.2, 7.9, 10.9]
+const FORCE_DEFENSE = [6.7, 3.5, 7.2, 11.2, 7.9, 10.9, 12.6, 19.8, 27, 32]
 const paliers = (n: number) => FORCE_DEFENSE.map((k) => Math.round(n * k * 10) / 10)
 
 export const DEFENSES: Partial<Record<TypeBatiment, FicheDefense>> = {

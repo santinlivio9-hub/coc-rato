@@ -7,6 +7,7 @@ import { nouvellePartie } from '../src/domaine/partie.ts'
 mkdirSync('captures', { recursive: true })
 const { nav, fermer } = await ouvrir(), filtre = process.argv[2]
 const gagnees = { s1: 3, s2: 3, s3: 2, s4: 3, s5: 1, s6: 2, c1: 3 }, neuve = nouvellePartie(Date.now(), 3), milieu = { ...villageApres(8), equipe: { debutant: 8, basketteur: 6, coureur: 3, boxeur: 2 }, aides: { shaker: 1 }, campagne: gagnees }, grand = villageApres(60)
+const rendez = { ...milieu, etage: 7, sacs: { toile: 2, cuir: 1, or: 0 }, compteurs: { ...milieu.compteurs, recoltes: milieu.compteurs.recoltes + 1e6 }, jour: { ...milieu.jour, presence: 9 } }
 const aller = (h) => (p) => p.evaluate((x) => { location.hash = x }, h), id = (t, P = milieu) => P.batiments.find((b) => b.type === t && b.niveau)?.id
 const clic = (nom, role = 'button') => (p) => p.getByRole(role, { name: nom }).first().click(), suite = (...l) => async (p) => { for (const f of l) await f(p) }
 /** Lance un pillage, lâche tout autour du village, et laisse passer `s` secondes de combat. */
@@ -33,7 +34,8 @@ export const ECRANS = [
   ['piller', milieu, aller('/piller')], ['quartier', milieu, suite(aller('/piller'), clic(/^Le Salon/, 'radio'))], ['equipe', milieu, aller('/equipe')], ['coach', milieu, aller('/coach')], ['heros', milieu, aller('/heros/livio'), 3500], ['reglages', milieu, aller('/reglages')],
   ['garde', milieu, suite(aller('/garde-robe'), habille), 1500], ['garde-hauts', milieu, suite(aller('/garde-robe/rato'), habille, clic('Hauts', 'radio')), 2500], ['garde-retouche', milieu, suite(aller('/garde-robe'), habille, clic('Hauts', 'radio'), clic(/^Couleurs et texte/), clic('Bleu')), 2500],
   ['garde-essai', milieu, suite(aller('/garde-robe/rato'), habille, clic('Tenues', 'radio'), clic(/^Dragon/)), 3500], ['garde-decor', milieu, suite(aller('/garde-robe'), habille, clic('Décors', 'radio')), 1500], ['garde-gens', milieu, suite(aller('/garde-robe'), habille, clic(/^Changer de personnage/)), 1500],
-  ['retour', milieu, async (p) => { await p.evaluate(() => { const q = window.fort.partie(); window.fort.poser({ ...q, horloge: Date.now() - 12 * 3600e3 }, 0) }); await p.getByText('Te revoilà').waitFor() }],
+  ['stade', { ...villageApres(130), nom: 'Ratoville' }], ['retour', milieu, async (p) => { await p.evaluate(() => { const q = window.fort.partie(); window.fort.poser({ ...q, horloge: Date.now() - 12 * 3600e3 }, 0) }); await p.getByText('Te revoilà').waitFor() }],
+  ...['jour', 'carnet', 'promos', 'sacs', 'carriere'].map((n) => [n, rendez, aller(`/jour?vue=${n}`)]), ['ouverture', rendez, suite(aller('/jour?vue=sacs'), (p) => p.getByRole('button', { name: 'Ouvrir' }).nth(1).click())], ['tournee', rendez, suite(aller('/piller'), clic('Tournée', 'radio'))], ['etoiles', { ...villageApres(130), pieces: 9e6 }, aller('/jour?vue=carriere')],
   ['reperage', milieu, raid(0)], ['raid', milieu, raid(7)], ['bilan', milieu, raid(60, true), 2600], ['journal', milieu, async (p) => { await raid(60, true)(p); await clic('Rentrer')(p); await aller('/journal')(p) }],
 ]
 const vues = [['paysage', 844, 390], ['portrait', 390, 844]], travail = []

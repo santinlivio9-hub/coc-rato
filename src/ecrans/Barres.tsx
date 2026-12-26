@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { pretesALivrer } from '../domaine/commerce.ts'
+import { aPrendreAujourdhui } from '../domaine/jour.ts'
 import { missionsAPrendre } from '../domaine/missions.ts'
 import { ouvriers, ouvriersLibres } from '../domaine/partie.ts'
 import { succesAPrendre } from '../domaine/succes.ts'
@@ -30,13 +31,16 @@ export function Bourse({ p }: { p: Partie }) {
   )
 }
 export function Coin({ p }: { p: Partie }) {
-  const nav = useNavigate(), n = succesAPrendre(p) + missionsAPrendre(p), libres = ouvriersLibres(p), prochain = p.batiments.filter((b) => b.chantier).sort((a, b) => a.chantier!.fin - b.chantier!.fin)[0]
+  const nav = useNavigate(), n = succesAPrendre(p) + missionsAPrendre(p), libres = ouvriersLibres(p), jour = aPrendreAujourdhui(p), prochain = p.batiments.filter((b) => b.chantier).sort((a, b) => a.chantier!.fin - b.chantier!.fin)[0]
   return (
     <div className="ml-auto flex gap-2">
-      <button type="button" onClick={() => nav('/chantiers')} className="verre-fort flex min-h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4" aria-label={`Ouvriers libres : ${libres} sur ${ouvriers(p)}${prochain ? `. Prochaine fin dans ${duree(prochain.chantier!.fin - p.t)}` : ''}`}>
+      <div className="verre-fort flex min-h-12 items-center rounded-full">
+      <button type="button" onClick={() => nav('/chantiers')} className="flex min-h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4" aria-label={`Ouvriers libres : ${libres} sur ${ouvriers(p)}${prochain ? `. Prochaine fin dans ${duree(prochain.chantier!.fin - p.t)}` : ''}`}>
         <Icone nom="casque" taille={22} className="text-or" /><span className="chiffres text-[17px]">{libres}/{ouvriers(p)}</span>
         {prochain && <span className="tab text-[14px] font-semibold text-encre-2 max-sm:hidden">{duree(prochain.chantier!.fin - p.t)}</span>}
       </button>
+      {p.missions.length >= 3 && <><span aria-hidden="true" className="h-7 w-px bg-trait" /><button type="button" onClick={() => nav('/jour')} className="relative grid size-12 place-items-center rounded-full" aria-label={jour ? `Rendez-vous, ${jour} à prendre` : 'Rendez-vous'}><Icone nom="cadeau" taille={25} className="text-accent-texte" /><Pastille n={jour} /></button></>}
+      </div>
       <span className="relative"><BoutonIcone icone="menu" nom={n ? `Menu, ${n} récompense${n > 1 ? 's' : ''} à prendre` : 'Menu'} className="verre-fort" onClick={() => nav('/menu')} /><Pastille n={n} /></span>
     </div>
   )

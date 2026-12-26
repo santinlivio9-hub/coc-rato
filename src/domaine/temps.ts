@@ -12,6 +12,9 @@ export const jourDeJeu = (t: number): number => Math.floor(t / 86_400)
 /** Jour du calendrier du téléphone, AAAA-MM-JJ. */
 export const jourCivil = (ms: number): string => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
+/** Lundi de la semaine d'un jour AAAA-MM-JJ. */
+export const lundi = (jour: string): string => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
+
 export function duree(s: number): string {
   s = Math.ceil(Math.max(0, s))
   const j = Math.floor(s / 86_400), h = Math.floor((s % 86_400) / 3600), m = Math.floor((s % 3600) / 60), r = s % 60

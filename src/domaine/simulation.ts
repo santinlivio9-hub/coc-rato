@@ -2,10 +2,12 @@ import { BATIMENTS, estAtelier, MIENS } from '../catalogue/batiments.ts'
 import { BIENS, PLATS, TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 import * as E from '../catalogue/economie.ts'
 import { TYPES_EQUIPIERS, type TypeEquipier } from '../catalogue/equipiers.ts'
+import { TYPES_SACS } from '../catalogue/jour.ts'
 import { composer } from './combat/equipes.ts'
 import { acheter as acheterBien, commandes, livrer, pretesALivrer, refuser, vendre } from './commerce.ts'
 import { gagner } from './comptes.ts'
 import { coutEquipier, debloque, niveauEquipier, places, prendreCours } from './equipe.ts'
+import { etoiler, niveauFort, ouvrirSac, palierPret, pointer, prendreNiveau, prendrePalier, prendreSeance, prixEtoile } from './jour.ts'
 import { offrirRepas } from './habitants.ts'
 import { missionsEnCours, prendreMission } from './missions.ts'
 import { achatsPossibles, ameliorer, besoins, construire, mettreAJour, nouvellePartie, ouvriersLibres, permis, reveiller, toutFini, type Achat } from './partie.ts'
@@ -21,17 +23,17 @@ const VISITE = 15 * 60
 const PART_BUTIN = 0.6
 const PRIORITE: Partial<Record<string, number>> = { maison: -3, scierie: -2, quai: -2, fonderie: -1, marche: -1, boutique: -1, cuisine: -1 }
 
-export interface Journal { fin: number | null; salles: number[]; /** Plus longue attente, en heures, sans rien pouvoir lancer. */ attente: number; /** Part des passages finis avec des ouvriers libres faute de moyens. */ court: number; gagne: number[]; partie: Partie }
+export interface Journal { fin: number | null; salles: number[]; /** Plus long temps, en heures, entre deux chantiers lancés. */ attente: number; /** Part des passages finis avec des ouvriers libres faute de moyens. */ court: number; gagne: number[]; partie: Partie }
 const si = (p: Partie, r: Resultat): Partie => (r.ok ? r.partie : p)
 
-export function simuler(joursMax = 60, journal = false): Journal {
+export function simuler(joursMax = 160, journal = false): Journal {
   let p = nouvellePartie(0)
   const salles = [0], jour = 86_400_000, gagne: number[] = []
-  let attente = 0, dernier = 0, passages = 0, courts = 0
+  let attente = 0, dernier = 0, passages = 0, courts = 0, fin: number | null = null
   for (let d = 0; d < joursMax; d++) for (const h of PASSAGES) {
     p = mettreAJour(p, d * jour + (h - PASSAGES[0]!) * 3_600_000)
     const debut = p.t, avant = p.compteurs.ameliorations + p.batiments.length
-    p = pillage(p)
+    p = rendezVous(pillage(p))
     // Pendant la visite, il revient sur chaque chantier et chaque fournée qui finit.
     for (;;) {
       p = agir(p)
@@ -42,12 +44,27 @@ export function simuler(joursMax = 60, journal = false): Journal {
     while (niveauSalle(p) > salles.length) { salles.push(p.t / 86_400); gagne.push(p.compteurs.gagne) }
     passages++
     if (ouvriersLibres(p) > 0 && achatsPossibles(p).length) courts++
-    if (p.compteurs.ameliorations + p.batiments.length > avant) dernier = p.t
-    attente = Math.max(attente, (p.t - dernier) / 3600)
+    if (p.compteurs.ameliorations + p.batiments.length > avant) { attente = Math.max(attente, (p.t - dernier) / 3600); dernier = p.t }
     if (journal) console.log(`j${(p.t / 86_400).toFixed(2)} GS${niveauSalle(p)} ${Math.round(p.pieces)} p, bois ${enStock(p, 'bois')}, fonte ${enStock(p, 'fonte')}, bonheur ${village(p).bonheur}, bras ${village(p).habitants}/${village(p).emplois}, reste ${achatsPossibles(p).length}, libres ${ouvriersLibres(p)}, cmd ${p.compteurs.commandes}, gagné ${Math.round(p.compteurs.gagne)}`)
-    if (toutFini(p)) return { fin: p.t / 86_400, salles, attente, court: courts / passages, gagne: [...gagne, p.compteurs.gagne], partie: p }
+    if (toutFini(p) && fin === null) { fin = p.t / 86_400; gagne.push(p.compteurs.gagne) }
+    // Une fois tout bâti, il reste les étoiles : il s'arrête à la première.
+    if (fin !== null) { p = etoile(p); if (p.etoiles) return { fin, salles, attente, court: courts / passages, gagne, partie: p } }
   }
-  return { fin: null, salles, attente, court: courts / passages, gagne, partie: p }
+  return { fin, salles, attente, court: courts / passages, gagne, partie: p }
+}
+/** Le rendez-vous du jour : cadeau, séances finies, semaine, sacs, carrière. */
+function rendezVous(p: Partie): Partie {
+  p = si(p, pointer(p))
+  for (const s of p.jour.seances) p = si(p, prendreSeance(p, s.id))
+  while (palierPret(p)) p = si(p, prendrePalier(p))
+  while (p.rang < niveauFort(p)) p = si(p, prendreNiveau(p))
+  for (const s of TYPES_SACS) for (let r = ouvrirSac(p, s); r; r = ouvrirSac(p, s)) p = r.partie
+  return p
+}
+function etoile(p: Partie): Partie {
+  const c = prixEtoile(p)
+  for (const b of ['bois', 'fonte'] as const) if (c[b] > enStock(p, b)) p = si(p, acheterBien(p, b, c[b] - enStock(p, b)))
+  return si(p, etoiler(p))
 }
 /** Un tour de village : ramasser, livrer, bâtir, fabriquer, vendre. */
 function agir(p: Partie): Partie {

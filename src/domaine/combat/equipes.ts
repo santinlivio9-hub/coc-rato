@@ -18,7 +18,7 @@ export const placesDe = (salle: number): number => Array.from({ length: BATIMENT
 export function composer(total: number, salle: number, entrainement = salle): Partial<Record<TypeEquipier, number>> {
   const r: Partial<Record<TypeEquipier, number>> = {}
   let reste = total
-  for (const [t, part] of Object.entries(CONSEIL[salle - 1]!) as [TypeEquipier, number][]) {
+  for (const [t, part] of Object.entries(CONSEIL[Math.min(CONSEIL.length, salle) - 1]!) as [TypeEquipier, number][]) {
     if (DEBLOQUE[t] > entrainement) continue
     const n = Math.min(Math.floor(reste / EQUIPIERS[t].places), Math.round((total * part) / EQUIPIERS[t].places))
     if (n) { r[t] = n; reste -= n * EQUIPIERS[t].places }

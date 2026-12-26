@@ -1,6 +1,7 @@
 import type { TypeBatiment, TypeTrophee } from '../catalogue/batiments.ts'
 import type { Bien, Produit } from '../catalogue/biens.ts'
 import type { Revetement, TypeNature } from '../catalogue/economie.ts'
+import type { Sac } from '../catalogue/jour.ts'
 import type { Garde } from './garde.ts'
 import type { TypeAide, TypeEquipier, TypeHeros } from '../catalogue/equipiers.ts'
 
@@ -37,6 +38,18 @@ export interface Commande { id: number; qui: number; mot: number; lots: Lot[]; p
 export interface Dormeur { id: number; x: number; y: number; g: 'canape' | 'couette' | 'reveil' }
 export type Source = 'boutique' | 'commandes' | 'marche' | 'pillage' | 'divers'
 export type Compte = { jour: number } & Record<Source, number>
+
+/** Rendez-vous du jour et de la semaine. Les dates sont celles du téléphone, AAAA-MM-JJ. */
+export interface Jour {
+  date: string
+  /** `de` : le compteur au matin. */
+  seances: { id: string; de: number; but: number; prise: boolean }[]
+  vitrine: string[]
+  /** Cadeaux de présence déjà pris, et le jour du dernier. */
+  presence: number
+  pointe: string
+  semaine: { cle: string; faites: number; prises: number }
+}
 
 export interface Partie {
   version: number
@@ -82,12 +95,20 @@ export interface Partie {
   comptes: Compte[]
   /** Vestiaire : bobines, vêtements gagnés, tenues de chacun. */
   garde: Garde
+  jour: Jour
+  /** Sacs pas encore ouverts, et nombre déjà ouverts (fait avancer leur hasard). */
+  sacs: Record<Sac, number>
+  tires: number
+  /** Dernier niveau de carrière payé, étages gagnés à la Tournée, étoiles du village. */
+  rang: number
+  etage: number
+  etoiles: number
   /** Dernier jour (AAAA-MM-JJ) où la victoire du jour a été payée. */
   jourVictoire: string
 }
 export interface Compteurs {
   recoltes: number; fabriques: number; ventes: number; commandes: number; marche: number; gagne: number
   raids: number; victoires: number; troisDisques: number; butin: number; detruits: number; pouvoirs: number
-  reveils: number; degages: number; repas: number; ameliorations: number; garnis: number
+  reveils: number; degages: number; repas: number; ameliorations: number; garnis: number; seances: number
 }
 export type Resultat<T = Partie> = { ok: true; partie: T } | { ok: false; raison: string }

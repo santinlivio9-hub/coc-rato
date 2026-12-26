@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { BATIMENTS } from '../catalogue/batiments.ts'
+import { NIVEAU_MAX } from '../catalogue/economie.ts'
 import { MODELES, sculpter } from './batiments.ts'
 import { sculpterBien } from './biens.ts'
 import { IMAGES } from './images.ts'
@@ -7,7 +8,7 @@ import { IMAGES } from './images.ts'
 test('chaque bâtiment tient dans 1 500 triangles et dans ses cases', () => {
   let max = [0, ''] as [number, string]
   const defauts: string[] = []
-  for (const m of MODELES) for (let n = 1; n <= 6; n++) {
+  for (const m of MODELES) for (let n = 1; n <= NIVEAU_MAX; n++) {
     const { g, triangles } = sculpter(m, n, 4)
     if (triangles > max[0]) max = [triangles, `${m} ${n}`]
     if (triangles > 1500) defauts.push(`${m} ${n} : ${triangles} triangles`)

@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "captures": "node scripts/captures.mjs",
     "fluidite": "node scripts/fluidite.mjs",
+    "hors-ligne": "node scripts/hors-ligne.mjs",
     "gens": "node scripts/gens.mjs",
     "portraits": "node scripts/portraits.mjs",
     "vignettes": "node scripts/vignettes.mjs",

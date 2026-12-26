@@ -1,8 +1,8 @@
 import { TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 
 /** Ordre des images dans `public/biens.webp`. */
-export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse', 'bobines'] as const
-export type Image = Bien | 'pieces' | 'medailles' | 'habitants' | 'caisse' | 'bobines'
+export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse', 'bobines', 'sac1', 'sac2', 'sac3'] as const
+export type Image = Bien | 'pieces' | 'medailles' | 'habitants' | 'caisse' | 'bobines' | 'sac1' | 'sac2' | 'sac3'
 export const COLONNES_BIENS = 6
 export const rangImage = (b: Image): number => IMAGES.indexOf(b)
 

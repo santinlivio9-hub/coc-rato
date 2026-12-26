@@ -53,7 +53,7 @@ export const AIDES: Record<TypeAide, { nom: string; role: string; salle: number;
 }
 export const TYPES_AIDES = Object.keys(AIDES) as TypeAide[]
 /** Aides emportées dans un raid, selon la Grande Salle. */
-export const AIDES_MAX = [0, 1, 2, 2, 3, 4]
+export const AIDES_MAX = [0, 1, 2, 2, 3, 4, 4, 5, 5, 6]
 
 export const FLEMMES: Record<TypeFlemme, FicheCombattant> = {
   canape: { nom: 'Canapé', role: 'Avance lentement et s’assoit sur les défenses.', places: 5, cout: 0, pv: 700, degats: 40, cadence: 1.5, vitesse: 1.3, portee: 0.8, cible: 'defense', gabarit: 1.2 },
@@ -62,10 +62,10 @@ export const FLEMMES: Record<TypeFlemme, FicheCombattant> = {
 }
 export const COMBATTANTS: Record<TypeCombattant, FicheCombattant> = { ...EQUIPIERS, ...HEROS, ...FLEMMES }
 
-/** Force d'un combattant selon son niveau, de 1 à 6 : PV et dégâts. */
-export const FORCE = [1, 1.22, 1.48, 1.8, 2.18, 2.65]
-export const COUT_NIVEAU = [1, 1.3, 1.7, 2.2, 2.8, 3.5]
+/** Force d'un combattant selon son niveau, de 1 à 10 : PV et dégâts. */
+export const FORCE = [1, 1.22, 1.48, 1.8, 2.18, 2.65, 3.2, 3.85, 4.65, 5.6]
+export const COUT_NIVEAU = [1, 1.3, 1.7, 2.2, 2.8, 3.5, 4.3, 5.2, 6.3, 7.5]
 
-/** Amélioration au Bureau du coach, vers les niveaux 2 à 6. En pièces. */
-export const COURS_COUT = [0, 1_500, 6_000, 16_000, 36_000, 70_000]
-export const COURS_DUREE = [0, 20 * 60, 2 * 3600, 5 * 3600, 10 * 3600, 16 * 3600]
+/** Amélioration au Bureau du coach, vers les niveaux 2 à 10. En pièces. */
+export const COURS_COUT = [0, 1_500, 6_000, 16_000, 36_000, 70_000, 130_000, 260_000, 500_000, 950_000]
+export const COURS_DUREE = [0, 20 * 60, 2 * 3600, 5 * 3600, 10 * 3600, 16 * 3600, 30 * 3600, 48 * 3600, 72 * 3600, 96 * 3600]

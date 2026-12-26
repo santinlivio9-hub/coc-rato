@@ -1,6 +1,6 @@
 /** Tout ce qui se récolte, se fabrique et se vend. Les prix sont en pièces, à l'unité. */
 export type Matiere = 'avoine' | 'lait' | 'oeufs' | 'bananes' | 'bois' | 'fonte' | 'coton'
-export type Produit = 'shaker' | 'smoothie' | 'porridge' | 'omelette' | 'barre' | 'pancakes' | 'haltere' | 'kettlebell' | 'box' | 'banc' | 'serviette' | 'debardeur' | 'sac'
+export type Produit = 'shaker' | 'smoothie' | 'porridge' | 'omelette' | 'barre' | 'pancakes' | 'haltere' | 'kettlebell' | 'box' | 'banc' | 'serviette' | 'debardeur' | 'sac' | 'granola' | 'natte' | 'olympique' | 'rameur'
 export type Bien = Matiere | Produit
 /** « frais » va au Frigo géant, « dur » au Dépôt. */
 export type Garde = 'frais' | 'dur'
@@ -35,6 +35,10 @@ export const BIENS: Record<Bien, FicheBien> = {
   debardeur: { nom: 'Débardeur', plusieurs: 'débardeurs', valeur: 40, garde: 'dur', dit: 'Porté dès le premier rayon de soleil, soit 9 degrés.' },
   kettlebell: { nom: 'Kettlebell', plusieurs: 'kettlebells', valeur: 44, garde: 'dur', dit: 'Personne ne sait l’écrire du premier coup.' },
   banc: { nom: 'Banc', plusieurs: 'bancs', valeur: 75, garde: 'dur', dit: 'Le lundi, il n’y en a jamais assez.' },
+  granola: { nom: 'Granola', plusieurs: 'bols de granola', valeur: 62, garde: 'frais', plat: true, dit: 'Fait maison. Le bol se vide tout seul, étrangement.' },
+  natte: { nom: 'Tapis de yoga', plusieurs: 'tapis de yoga', valeur: 130, garde: 'dur', dit: 'Se déroule. S’endormir dessus ne compte pas.' },
+  olympique: { nom: 'Barre olympique', plusieurs: 'barres olympiques', valeur: 170, garde: 'dur', dit: 'Vingt kilos à vide. On commence par là, sans rougir.' },
+  rameur: { nom: 'Rameur', plusieurs: 'rameurs', valeur: 190, garde: 'dur', dit: 'Il n’avance pas. Toi, si.' },
   sac: { nom: 'Sac de frappe', plusieurs: 'sacs de frappe', valeur: 95, garde: 'dur', dit: 'Il encaisse tes excuses sans broncher.' },
 }
 const DU: Record<Matiere, string> = { avoine: 'de l’avoine', lait: 'du lait', oeufs: 'des œufs', bananes: 'des bananes', bois: 'du bois', fonte: 'de la fonte', coton: 'du coton' }
@@ -62,6 +66,10 @@ export const RECETTES: Record<Produit, Recette> = {
   serviette: { atelier: 'couture', niveau: 1, pour: { coton: 2 } },
   debardeur: { atelier: 'couture', niveau: 3, pour: { coton: 4 } },
   sac: { atelier: 'couture', niveau: 5, pour: { coton: 6, bois: 4 } },
+  granola: { atelier: 'cuisine', niveau: 7, pour: { avoine: 5, lait: 3, bananes: 1 } },
+  natte: { atelier: 'couture', niveau: 7, pour: { coton: 10 } },
+  olympique: { atelier: 'forge', niveau: 8, pour: { fonte: 16 } },
+  rameur: { atelier: 'menuiserie', niveau: 9, pour: { bois: 14, fonte: 8 } },
 }
 export const PRODUITS = Object.keys(RECETTES) as Produit[]
 export const recettesDe = (a: TypeAtelier): Produit[] => PRODUITS.filter((p) => RECETTES[p].atelier === a)

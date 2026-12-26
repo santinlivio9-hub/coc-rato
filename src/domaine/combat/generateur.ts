@@ -34,7 +34,7 @@ export function toutAccessible(l: readonly BatimentPose[]): boolean {
 
 /** Près de la Grande Salle d'abord : ce qui la garde et ce qui a de la valeur. Le reste s'étale vers les champs. */
 const PRES: TypeBatiment[] = ['catapulte', 'enceinte', 'depot', 'elastiques', 'boutique', 'ventilo', 'disques', 'frigo']
-const LOIN: TypeBatiment[] = ['bar', 'cuisine', 'forge', 'marche', 'vestiaire', 'maison', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton', 'champ']
+const LOIN: TypeBatiment[] = ['bar', 'cuisine', 'forge', 'marche', 'vestiaire', 'maison', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton', 'champ', 'menuiserie', 'couture']
 
 function essai(h: Hasard, salle: number, force: number, special?: TypeBatiment): Omit<BaseCombat, 'butin'> | null {
   const nombre = (t: TypeBatiment) => (COMPOSITION[t]?.[salle - 1] ?? 0) + (t === special ? 2 : 0)

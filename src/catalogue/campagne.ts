@@ -14,7 +14,7 @@ export interface QuartierCampagne { id: Quartier; nom: string; dit: string; base
 export const LETTRES: Record<string, TypeBatiment> = { S: 'salle', F: 'fonderie', B: 'bar', D: 'depot', G: 'frigo', V: 'etable', E: 'champ', C: 'boutique', P: 'maison', d: 'disques', e: 'elastiques', c: 'catapulte', v: 'ventilo', b: 'enceinte', n: 'banane', t: 'tapis', o: 'plante', l: 'neon' }
 
 export const CAMPAGNE: QuartierCampagne[] = [
-  { id: 'salon', nom: 'Le Salon', dit: 'La Flemme s’y est assise « cinq minutes ». C’était en mars.', bases: [
+  { id: 'salon', nom: 'Le Salon', dit: 'La Flemme s’y est assise « cinq minutes ». C’était en mars.', bases: [
     { id: 's1', nom: 'La sieste', idee: 'Une seule défense, et elle dort côté nord. Arrive par le sud.', salle: 1, niveau: 1, dessin: 'S12,12 d13,8 F7,13 B18,13 V12,18 o10,17 o17,17' },
     { id: 's2', nom: 'Le plateau télé', idee: 'Les réserves en vitrine sont un appât : le lance-disques les surveille.', salle: 1, niveau: 1, dessin: 'S18,12 D5,10 G5,14 d9,12 d14,17 F19,18 B19,7 o8,9' },
     { id: 's3', nom: 'Les deux accoudoirs', idee: 'Une défense de chaque côté, trop loin pour s’aider. Écrase d’abord la première.', salle: 1, niveau: 1, dessin: 'S12,12 d6,13 d20,13 F12,7 B12,18 V7,18 E18,7' },
@@ -30,7 +30,7 @@ export const CAMPAGNE: QuartierCampagne[] = [
     { id: 'c5', nom: 'La pile de linge', idee: 'Les réserves traînent dehors, loin des défenses. Un paradis de coureurs.', salle: 3, niveau: 3, dessin: 'S11,12 d10,10 e16,10 e10,16 c15,14 D3,3 G22,3 F3,22 B22,22 D12,3 G12,22 F3,12 B22,12 V7,5 E18,20' },
     { id: 'c6', nom: 'Le lit deux places', idee: 'Les défenses dorment par deux. Réveille-en une, l’autre suit.', salle: 3, niveau: 3, dessin: 'S12,12 e10,13 d16,13 d12,7 e14,18 c18,18^2 D6,7 G19,7 V6,18 P10,8 F1,12 B24,12 E12,23 C12,2 n4,14 n23,14 t13,22' },
   ] },
-  { id: 'bureau', nom: 'Le Bureau', dit: '« On en reparle lundi. » On est lundi depuis longtemps.', bases: [
+  { id: 'bureau', nom: 'Le Bureau', dit: '« On en reparle lundi. » On est lundi depuis longtemps.', bases: [
     { id: 'b1', nom: 'La machine à café', idee: 'Un ventilo souffle plein sud. Arrive par le nord, il regarde ailleurs.', salle: 4, niveau: 3, dessin: 'S12,8 v13,14^4 d9,13 e17,13 c9,8 e17,8 d10,6 D3,6 G22,6 F3,12 B22,12 V3,18 E22,18 C12,22 P7,20 n13,18 n14,19 n15,18' },
     { id: 'b2', nom: 'L’open space', idee: 'Des défenses partout, aucune cloison. Avance groupé, une par une.', salle: 4, niveau: 3, dessin: 'S12,12 d6,6 d20,6 d6,20 d20,20 e13,5 e5,13 e21,13 e13,21 c8,9 c17,16 v10,17 D17,9 G9,13 F1,8 B24,9 V9,2 E17,2 C2,17 F16,24 P23,18 o11,11 o16,11 o11,16 o16,16' },
     { id: 'b3', nom: 'La réunion qui dure', idee: 'Un couloir de tapis roulants : on y marche beaucoup, on n’avance pas.', salle: 4, niveau: 4, dessin: 'S4,12 t11,13 t13,14 t15,13 t17,14 t19,13 d10,10^3 d10,16^3 e14,10 e14,16 e19,10 d19,16 c5,5 v11,5 D3,20 G8,20 F14,20 B19,20 V16,4 E21,4 C22,12 P13,2' },

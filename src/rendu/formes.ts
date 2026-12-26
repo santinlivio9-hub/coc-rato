@@ -21,13 +21,15 @@ export class Forge {
   private readonly v: number[] = []
   private readonly i: number[] = []
   private readonly teinte = new Color()
+  /** Couleurs à remplacer : le même bâtiment change d'âge sans être resculpté. */
+  teintes: Record<string, string> | undefined
   /** Sorties de fumée : bouts de cheminée. */
   readonly fumees: V[] = []
   /** Ce qui éclaire autour la nuit : x, z, portée, force. */
   readonly lampes: [x: number, z: number, portee: number, force: number][] = []
 
   private poser(points: V[], normales: V[], faces: number[], couleur: string, o: V, q: Bloc) {
-    const base = this.p.length / 3, { r: cr, g, b } = this.teinte.set(couleur), lueur = q.lueur ?? 0
+    const base = this.p.length / 3, { r: cr, g, b } = this.teinte.set(this.teintes?.[couleur] ?? couleur), lueur = q.lueur ?? 0
     const [cy, sy, cx, sx, cz, sz] = [Math.cos(q.ry ?? 0), Math.sin(q.ry ?? 0), Math.cos(q.rx ?? 0), Math.sin(q.rx ?? 0), Math.cos(q.rz ?? 0), Math.sin(q.rz ?? 0)]
     const tourner = ([x, y, z]: V): V => { [x, y] = [x * cz - y * sz, x * sz + y * cz]; [y, z] = [y * cx - z * sx, y * sx + z * cx]; return [x * cy + z * sy, y, -x * sy + z * cy] }
     points.forEach((a, k) => {

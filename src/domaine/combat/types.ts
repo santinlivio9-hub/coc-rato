@@ -39,7 +39,7 @@ export interface Bilan {
   pouvoirs: number
   duree: number
 }
-export interface Rapport { id: number; quand: number; genre: 'campagne' | 'voisin'; nom: string; config: Config; actions: Action[]; bilan: Bilan; /** Ce qui est revenu au village, caisses ouvertes. */ gains?: { pieces: number; lots: [string, number][] } }
+export interface Rapport { id: number; quand: number; genre: 'campagne' | 'voisin' | 'tournee'; nom: string; config: Config; actions: Action[]; bilan: Bilan; /** Ce qui est revenu au village, caisses ouvertes. */ gains?: { pieces: number; lots: [string, number][] } }
 
 /** Ce qui vient de se passer, pour l'image et le son. Sans effet sur le combat. */
 export type Evenement =

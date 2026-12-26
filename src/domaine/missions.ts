@@ -9,7 +9,9 @@ import { niveauSalle, ranger, solder } from './village.ts'
 
 /** Missions proposées en ce moment : une pendant l'apprentissage, trois ensuite. */
 export function missionsEnCours(p: Partie): Mission[] {
-  const faites = new Set(p.missions), l = MISSIONS.filter((m) => !faites.has(m.id) && (m.salle ?? 1) <= niveauSalle(p))
+  const faites = new Set(p.missions), ouvertes = MISSIONS.filter((m) => !faites.has(m.id) && (m.salle ?? 1) <= niveauSalle(p)), disques = ouvertes.find((m) => m.id.startsWith('disques'))
+  // Une seule mission de disques à la fois : qui pille peu garde de quoi faire au village.
+  const l = ouvertes.filter((m) => !m.id.startsWith('disques') || m === disques)
   return l.slice(0, l[0] && MISSIONS.indexOf(l[0]) < MISSIONS_GUIDE ? 1 : 3)
 }
 export const finie = (p: Partie, m: Mission): boolean => m.mesure(p) >= m.but

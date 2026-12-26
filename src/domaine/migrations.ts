@@ -1,5 +1,6 @@
 import { BOBINES } from '../catalogue/garde.ts'
 import { nouvelleGarde, relireGarde } from './garde.ts'
+import { nouveauJour, relireJour } from './jour.ts'
 import { BATIMENTS, estAtelier, estProducteur, type TypeBatiment } from '../catalogue/batiments.ts'
 import { TOUS_BIENS } from '../catalogue/biens.ts'
 import { MISSIONS, MISSIONS_GUIDE } from '../catalogue/missions.ts'
@@ -58,6 +59,8 @@ export const MIGRATIONS: Record<number, (p: Brut) => Brut> = {
     const bobines = BOBINES.depart + (Number(c.ameliorations) || 0) * 2 + (Number(c.commandes) || 0) + disques * BOBINES.nouveauDisque + (Array.isArray(p.missions) ? p.missions.length * BOBINES.mission : 0)
     return { ...p, garde: { ...nouvelleGarde(), bobines } }
   },
+  // Les rendez-vous : on commence au premier jour du carnet, et la carrière déjà faite se paie niveau par niveau.
+  3: (p) => ({ ...p, jour: nouveauJour(), sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0 }),
 }
 
 const entierDe = (n: unknown, max: number): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max
@@ -72,10 +75,11 @@ export function relire(brut: unknown): Partie | null {
   for (; v < VERSION_PARTIE; v++) p = { ...MIGRATIONS[v]!(p), version: v + 1 }
   const base = nouvellePartie(0), q = { ...base, ...p } as Partie
   q.garde = relireGarde(q.garde)
+  q.jour = relireJour(q.jour)
   q.compteurs = { ...base.compteurs, ...(table(p.compteurs) ? (p.compteurs as object) : {}) }
   if (typeof q.nom !== 'string' || q.nom.length > 40 || typeof q.jourVictoire !== 'string') return null
-  if (![q.t, q.horloge, q.suivant, q.naissance, q.graine, q.pieces, q.medailles, ...Object.values(q.compteurs)].every(nombreValable)) return null
-  const tables = [q.stock, q.chemins, q.equipe, q.modele, q.aides, q.niveaux, q.repos, q.campagne]
+  if (![q.t, q.horloge, q.suivant, q.naissance, q.graine, q.pieces, q.medailles, q.tires, q.rang, q.etage, q.etoiles, ...Object.values(q.compteurs)].every(nombreValable)) return null
+  const tables = [q.stock, q.chemins, q.equipe, q.modele, q.aides, q.niveaux, q.repos, q.campagne, q.sacs]
   if (!tables.every((t) => table(t) && Object.values(t).every(nombreValable)) || !table(q.voisins) || !table(q.dormeurs)) return null
   if (![q.quai, q.succes, q.missions, q.trophees, q.nature, q.parcelles, q.comptes, q.dormeurs.liste].every(Array.isArray)) return null
   if (!Object.keys(q.stock).every((b) => (TOUS_BIENS as string[]).includes(b)) || !Object.entries(q.chemins).every(([c, r]) => entierDe(Number(c), TAILLE * TAILLE) && r in REVETEMENTS)) return null

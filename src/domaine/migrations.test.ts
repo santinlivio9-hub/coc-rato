@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import v1 from './essais/partie-v1.json' with { type: 'json' }
 import { avec, depart, H, riche } from './essais/outils.ts'
+import { cadeauPret } from './jour.ts'
 import { relire } from './migrations.ts'
 import { mettreAJour, placementValable, VERSION_PARTIE } from './partie.ts'
 import { niveauSalle } from './village.ts'
@@ -25,6 +26,14 @@ test('une base fortifiée de la version 1 devient un village, sans perdre ses ni
 test('le prototype sans version passe aussi', () => {
   const { medailles: _m, plans: _p, version: _v, ...vieille } = copie(v1)
   expect(relire(vieille)).toMatchObject({ version: VERSION_PARTIE, medailles: 20 })
+})
+test('la version 3 reçoit les rendez-vous, et sa carrière passée se paie', () => {
+  const { jour: _j, sacs: _s, tires: _t, rang: _r, etage: _e, etoiles: _o, ...reste } = mettreAJour(riche(5), depart().horloge + 30 * H), { seances: _c, ...compteurs } = reste.compteurs
+  const p = relire(copie({ ...reste, compteurs, version: 3 }))!
+  expect(p).toMatchObject({ version: VERSION_PARTIE, pieces: reste.pieces, garde: reste.garde, rang: 1, etage: 0, etoiles: 0 })
+  expect(p.compteurs.seances).toBe(0)
+  const q = mettreAJour(p, p.horloge + 1000)
+  expect(q.jour.seances).toHaveLength(3); expect(cadeauPret(q)).toBe(true); expect(relire(copie(q))).toEqual(q)
 })
 test('refuse ce qui n’est pas une partie', () => {
   const p = depart(), c = { ...p.batiments[1]! }

@@ -7,6 +7,8 @@ export const ADRESSE = `http://localhost:${PORT}/`
 export async function ouvrir() {
   if (!existsSync('dist/index.html')) { console.error('Lance d’abord : npm run build'); process.exit(1) }
   const s = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true })
+  // Même si le script plante, le serveur s'arrête avec lui.
+  process.on('exit', () => { try { process.kill(-s.pid) } catch { /* déjà fermé */ } })
   for (let i = 0; i < 200; i++) { try { await fetch(ADRESSE); break } catch { await new Promise((r) => setTimeout(r, 150)) } }
   const nav = await chromium.launch({ ...(existsSync(exe) && { executablePath: exe }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   return { nav, async fermer() { await nav.close(); try { process.kill(-s.pid) } catch { /* déjà fermé */ } } }

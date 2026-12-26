@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AIDES, COMBATTANTS, HEROS, TYPES_AIDES, TYPES_EQUIPIERS, TYPES_HEROS, type TypeAide, type TypeCombattant, type TypeHeros } from '../catalogue/equipiers.ts'
+import { SACS } from '../catalogue/jour.ts'
 import { garderCombat } from '../db/base.ts'
 import { Combat as Moteur, DUREE, PAS, Relecture, REPERAGE } from '../domaine/combat/moteur.ts'
 import type { Bilan } from '../domaine/combat/types.ts'
@@ -76,9 +77,9 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
       },
       tirer: (l) => { doigt = l },
       lacher: () => clearInterval(verse),
-    }, { quartier: prevu.quartier, nom: 'combat', graine: prevu.config.graine, desordre: prevu.lieu.genre === 'campagne', tout: true, cote: CHAMP })
+    }, { quartier: prevu.quartier, nom: 'combat', graine: prevu.config.graine, desordre: prevu.lieu.genre !== 'voisin', tout: true, cote: CHAMP })
     terrain.current = T
-    const S = new SceneCombat(T, combat, () => { if (relecture) relecture.pas(); else combat.pas() }, prevu.lieu.genre === 'campagne')
+    const S = new SceneCombat(T, combat, () => { if (relecture) relecture.pas(); else combat.pas() }, prevu.lieu.genre !== 'voisin')
     scene.current = S
     S.lance = !!revoir
     if (!revoir) interdit.current()
@@ -161,7 +162,8 @@ function Fin({ bilan, gains, quitter, revoirEncore }: { bilan: Bilan; gains: Gai
           <li><Somme quoi="pieces" n={gains ? gains.pieces : bilan.butin.pieces} plus taille={30} /></li>
           {gains?.lots.map((l) => <li key={l.bien} className="inline-flex items-center gap-1"><Objet quoi={l.bien} taille={32} /><span className="chiffres">+{nombre(l.n)}</span></li>)}
           {gains && gains.bobines > 0 && <li><Somme quoi="bobines" n={gains.bobines} plus taille={28} /></li>}
-          {gains && gains.medailles > 0 && <li className="inline-flex items-center gap-1.5"><Somme quoi="medailles" n={gains.medailles} plus taille={28} /><span className="text-[15px] text-encre-2">première victoire du jour</span></li>}
+          {gains && gains.medailles > 0 && <li><Somme quoi="medailles" n={gains.medailles} plus taille={28} /></li>}
+          {gains?.sac && <li className="inline-flex items-center gap-1.5"><Objet quoi={SACS[gains.sac].image} taille={34} /><span className="font-bold">{SACS[gains.sac].nom}</span></li>}
         </ul>
         {gains?.trophee && <p className="mt-2 flex items-center gap-2 font-bold text-or"><Icone nom="couronne" />Trophée : {BATIMENTS[gains.trophee].nom}, à poser dans ton village</p>}
         {gains && gains.perdu.length > 0 && <p className="mt-1 text-[15px] text-encre-2">{phrasePerdu(gains.perdu)}</p>}

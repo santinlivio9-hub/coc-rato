@@ -10,6 +10,8 @@ import { generer } from './combat/generateur.ts'
 import { VERSION_COMBAT } from './combat/moteur.ts'
 import type { Attaquant, BaseCombat, Bilan, Config } from './combat/types.ts'
 import { evenement } from './commerce.ts'
+import { gainEtage, TOURNEE, type Sac } from '../catalogue/jour.ts'
+import { donner } from './jour.ts'
 import { gagner } from './comptes.ts'
 import { herosPrets, niveauEquipier } from './equipe.ts'
 import type { Lot, Partie } from './types.ts'
@@ -39,17 +41,23 @@ export const niveauVoisin = (p: Partie, v: Voisin): number => Math.min(E.NIVEAU_
 export const villageVoisin = (p: Partie, v: Voisin): BaseCombat => generer(p.naissance * 31 + VOISINS.indexOf(v) * 1009 + (p.voisins[v.id]?.fois ?? 0) * 7, niveauVoisin(p, v), 0.5, { type: v.special, bien: v.bien })
 export const raidVoisin = (p: Partie, v: Voisin): Config => config(p, villageVoisin(p, v), partVoisin(p, v.id))
 
+/** La Tournée : l'étage suivant, un village un peu plus dur que le précédent. */
+export const etageSuivant = (p: Partie): number => p.etage + 1
+export const salleEtage = (n: number): number => Math.min(E.NIVEAU_MAX, 1 + Math.floor((n - 1) / TOURNEE.parNiveau))
+export const villageEtage = (p: Partie, n: number): BaseCombat => { const k = n % 3; return generer(p.naissance * 13 + n * 613, salleEtage(n), n > TOURNEE.parNiveau * E.NIVEAU_MAX ? 1 : ((n - 1) % TOURNEE.parNiveau) / (TOURNEE.parNiveau - 1), k ? undefined : { type: 'depot', bien: 'fonte' }) }
+export const raidEtage = (p: Partie): Config => config(p, villageEtage(p, etageSuivant(p)), 1)
+
 /** Contenu des caisses : la spécialité du village pour l'essentiel, et une surprise de temps en temps. */
 export function ouvrir(p: Partie, bien: Bien, caisses: number): Lot[] {
   const valeur = E.VALEUR_CAISSE[niveauSalle(p) - 1]!, n = (b: Bien, k: number) => Math.max(1, Math.round((valeur * k) / BIENS[b].valeur)), surprise: Bien = bien === 'fonte' ? 'bois' : 'fonte', autres = Math.floor(caisses / 3)
   return [...(caisses - autres > 0 ? [{ bien, n: n(bien, caisses - autres) }] : []), ...(autres ? [{ bien: surprise, n: n(surprise, autres) }] : [])]
 }
-export interface Gains { pieces: number; lots: Lot[]; /** Laissé sur place, faute de réserve. */ perdu: Bien[]; medailles: number; bobines: number; record: boolean; trophee: TypeTrophee | null }
-export type Lieu = { genre: 'campagne' | 'voisin'; id: string }
+export interface Gains { pieces: number; lots: Lot[]; /** Laissé sur place, faute de réserve. */ perdu: Bien[]; medailles: number; bobines: number; record: boolean; trophee: TypeTrophee | null; sac: Sac | null }
+export type Lieu = { genre: 'campagne' | 'voisin' | 'tournee'; id: string }
 /** Range le résultat d'un pillage : butin, équipiers partis, héros au repos, disques, trophée. */
 export function finirRaid(p0: Partie, b: Bilan, jour: string, lieu: Lieu, bien: Bien): { partie: Partie; gains: Gains } {
   const pose = Object.values(b.poses).some((n) => n! > 0), victoire = b.disques > 0
-  if (!pose && !victoire) return { partie: p0, gains: { pieces: 0, lots: [], perdu: [], medailles: 0, bobines: 0, record: false, trophee: null } }
+  if (!pose && !victoire) return { partie: p0, gains: { pieces: 0, lots: [], perdu: [], medailles: 0, bobines: 0, record: false, trophee: null, sac: null } }
   const p = solder(p0), equipe = { ...p.equipe }, aides = { ...p.aides }
   for (const t of Object.keys(equipe) as TypeEquipier[]) { const n = equipe[t]! - (b.poses[t] ?? 0); if (n > 0) equipe[t] = n; else delete equipe[t] }
   for (const a of Object.keys(aides) as TypeAide[]) { const n = aides[a]! - (b.aides[a] ?? 0); if (n > 0) aides[a] = n; else delete aides[a] }
@@ -69,6 +77,9 @@ export function finirRaid(p0: Partie, b: Bilan, jour: string, lieu: Lieu, bien: 
   for (const l of ouvrir(p, bien, b.butin.caisses)) { const r = ranger(q, l.bien, l.n); q = r.partie; if (r.entre) lots.push({ bien: l.bien, n: r.entre }); if (r.entre < l.n) perdu.push(l.bien) }
   const bobines = b.disques * BOBINES.disque + (record ? (b.disques - avant) * BOBINES.nouveauDisque : 0)
   q = filer(gagner(q, 'pillage', b.butin.pieces), bobines)
-  return { partie: q, gains: { pieces: b.butin.pieces, lots, perdu, medailles, bobines, record, trophee: nouveau } }
+  // Un étage gagné paie son cadeau et ouvre le suivant.
+  const etage = lieu.genre === 'tournee' && victoire ? gainEtage(etageSuivant(p)) : null
+  if (etage) q = donner({ ...q, etage: q.etage + 1 }, etage)
+  return { partie: q, gains: { pieces: b.butin.pieces, lots, perdu, medailles: medailles + (etage?.medailles ?? 0), bobines: bobines + (etage?.bobines ?? 0), record, trophee: nouveau, sac: etage?.sac ?? null } }
 }
 export const phrasePerdu = (l: readonly Bien[]): string => `Réserves pleines : une partie du butin est restée sur place (${l.map((b) => BIENS[b].plusieurs).join(', ')}).`

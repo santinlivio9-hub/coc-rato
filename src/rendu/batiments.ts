@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three'
-import type { TypeBatiment } from '../catalogue/batiments.ts'
+import { BATIMENTS, type TypeBatiment } from '../catalogue/batiments.ts'
 import type { TypeNature } from '../catalogue/economie.ts'
 import { Forge, type Matiere } from './formes.ts'
 import * as V from './village.ts'
@@ -7,14 +7,16 @@ import * as V from './village.ts'
 export type Modele = TypeBatiment | 'canape-geant' | 'tete-disques' | 'tete-elastiques' | 'tete-catapulte' | 'tete-ventilo' | 'chantier' | 'ruine' | 'canape' | 'couette' | 'reveil' | 'oreiller' | 'boulet' | 'plaque' | 'ballon'
   | TypeNature | 'buisson' | 'epi' | 'avendre' | 'palissade' | 'chariot' | 'pont' | 'poule' | 'caillou'
 
-/** Trois âges : bois et tôle, acier, bleu nuit et or. */
+/** Cinq âges : bois et tôle, acier, bleu nuit et or, émeraude, violet royal. */
 interface Age { corps: string; clair: string; fonce: string; metal: string; trait: string; braise: boolean }
 const AGES: Age[] = [
   { corps: '#b57a45', clair: '#d9a066', fonce: '#7d5230', metal: '#9aa3ab', trait: '#e9d2ae', braise: false },
   { corps: '#8b98a8', clair: '#c3ced9', fonce: '#566272', metal: '#d5dce4', trait: '#f0f4f8', braise: false },
   { corps: '#4a6a99', clair: '#f0e3c8', fonce: '#304a70', metal: '#e6bf57', trait: '#ff9a3a', braise: true },
+  { corps: '#2f7d68', clair: '#f3e7cd', fonce: '#1e5647', metal: '#e6bf57', trait: '#ffc24a', braise: true },
+  { corps: '#7a4aa8', clair: '#fbf3e4', fonce: '#54307a', metal: '#ffd25a', trait: '#ff9ad2', braise: true },
 ]
-const age = (n: number): Age => AGES[Math.min(2, Math.floor((Math.max(1, n) - 1) / 2))]!
+const age = (n: number): Age => AGES[Math.min(4, Math.floor((Math.max(1, n) - 1) / 2))]!
 const BRAISE = '#ff7a1c', FEU = '#ffb347', NOIR = '#302d37', BLANC = '#f6f1ea', VERRE = '#bfe6f5'
 const feu: Matiere = { lueur: 1 }
 
@@ -52,7 +54,7 @@ function salle(f: Forge, n: number) {
 }
 /** La Grande Salle de La Flemme : un canapé géant sous un plaid. */
 function canapeGeant(f: Forge, n: number) {
-  const c = ['#8f6fb3', '#7f63ab', '#6a5fae', '#5a58a6', '#4b4f98', '#3f4488'][n - 1]!, s = '#c9b3e6'
+  const c = ['#8f6fb3', '#7f63ab', '#6a5fae', '#5a58a6', '#4b4f98', '#3f4488', '#2f6a5c', '#26574b', '#6a3f94', '#54307a'][n - 1]!, s = '#c9b3e6'
   dalle(f, 4, n, '#a88bd0')
   f.bloc([0, 0.14, 0.1], 3.3, 0.72, 2.5, c, { r: 0.22 }).bloc([0, 0.3, -1.1], 3.4, 2, 0.8, c, { r: 0.3 })
   for (const x of [-1.5, 1.5]) f.bloc([x, 0.14, 0.15], 0.72, 1.35, 2.6, c, { r: 0.3 })
@@ -297,7 +299,7 @@ const FAIRE: Record<Modele, (f: Forge, n: number, plein: number, variante: numbe
   salle, 'canape-geant': canapeGeant, fonderie, bar, depot, frigo, vestiaire, entrainement, coach, podium, disques, elastiques, catapulte, ventilo, enceinte, banane, tapis, plante, neon, statue,
   champ: V.champ, etable: V.etable, scierie: V.scierie, poulailler: V.poulailler, serre: V.serre, coton: V.coton, cuisine: V.cuisine, forge: V.forge, menuiserie: V.menuiserie, couture: V.couture,
   boutique: V.boutique, quai: V.quai, marche: V.marche, maison: V.maison, fontaine: V.fontaine, sauna: V.sauna, kiosque: V.kiosque, parc: V.parc,
-  fleurs: V.fleurs, bancpublic: V.bancpublic, lampadaire: V.lampadaire, haie: V.haie, sapinfete: V.sapinfete, arche: V.arche, canapedor: V.canapedor, reveilgeant: V.reveilgeant, cafetiere: V.cafetiere, couronne: V.couronne,
+  piscine: V.piscine, stade: V.stade, fleurs: V.fleurs, bancpublic: V.bancpublic, lampadaire: V.lampadaire, haie: V.haie, sapinfete: V.sapinfete, arche: V.arche, canapedor: V.canapedor, reveilgeant: V.reveilgeant, cafetiere: V.cafetiere, couronne: V.couronne,
   'tete-disques': teteDisques, 'tete-elastiques': teteElastiques, 'tete-catapulte': teteCatapulte, 'tete-ventilo': teteVentilo, chantier, ruine, canape, couette, reveil, oreiller, buisson, rocher, caillou,
   // Niveau : la saison (1 printemps à 4 hiver) ; variante : la teinte.
   arbre: (f, n, _p, v) => V.arbre(f, [0, 0, 0], 1, v, (n - 1) % 4), sapin: (f, _n, _p, v) => V.sapin(f, [0, 0, 0], 1, v % 2 ? '#3f7a50' : '#4a8258', v % 2 ? '#4f8f5e' : '#5c9468'),
@@ -309,7 +311,7 @@ const FAIRE: Record<Modele, (f: Forge, n: number, plein: number, variante: numbe
 /** Hauteur approximative, pour savoir ce que le doigt touche et où poser les bulles. */
 export const HAUTEUR: Partial<Record<Modele, number>> = {
   salle: 3.4, 'canape-geant': 2.6, fonderie: 2.2, bar: 2.5, depot: 2.3, frigo: 2.4, vestiaire: 1.9, entrainement: 2.1, coach: 2.2, podium: 1.8, disques: 1.3, elastiques: 3, catapulte: 2.2, ventilo: 2.2, enceinte: 2.2, banane: 0.35, tapis: 0.75, plante: 1.1, neon: 1.6, statue: 2.3,
-  champ: 1, etable: 2, scierie: 1.9, poulailler: 1.8, serre: 1.9, coton: 1, cuisine: 2.2, forge: 2.1, menuiserie: 2.2, couture: 2.3, boutique: 2.1, quai: 2, marche: 1.6, maison: 1.7, fontaine: 1.5, sauna: 1.8, kiosque: 2.6, parc: 1.4,
+  champ: 1, etable: 2, scierie: 1.9, poulailler: 1.8, serre: 1.9, coton: 1, cuisine: 2.2, forge: 2.1, menuiserie: 2.2, couture: 2.3, boutique: 2.1, quai: 2, marche: 1.6, maison: 1.7, fontaine: 1.5, sauna: 1.8, piscine: 1.6, stade: 2.2, kiosque: 2.6, parc: 1.4,
   fleurs: 0.45, bancpublic: 0.6, lampadaire: 1.9, haie: 0.6, sapinfete: 2.1, arche: 2.4, canapedor: 1.4, reveilgeant: 1.9, cafetiere: 1.8, couronne: 1.4, arbre: 2.2, sapin: 2, souche: 0.4, rocher: 0.5, cartons: 0.7, avendre: 1.1, canape: 0.9, couette: 0.7, reveil: 0.8,
 }
 export const TETES: Partial<Record<TypeBatiment, Modele>> = { disques: 'tete-disques', elastiques: 'tete-elastiques', catapulte: 'tete-catapulte', ventilo: 'tete-ventilo' }
@@ -317,9 +319,24 @@ export const TETES: Partial<Record<TypeBatiment, Modele>> = { disques: 'tete-dis
 export const REMPLIS: ReadonlySet<Modele> = new Set<Modele>(['depot', 'frigo', 'champ', 'etable', 'scierie', 'fonderie', 'poulailler', 'serre', 'coton'])
 export const MODELES = Object.keys(FAIRE) as Modele[]
 
+const TEINTURES: Record<string, string>[] = [
+  { '#456392': '#2f7d68', '#2c4468': '#1e5647', '#35507a': '#27695a', '#b9c2cb': '#e6bf57', '#8f2f24': '#2f7d68', '#b0553f': '#2f7d68', '#c9571a': '#e6b84a' },
+  { '#456392': '#7a4aa8', '#2c4468': '#54307a', '#35507a': '#653b8f', '#b9c2cb': '#ffd25a', '#8f2f24': '#7a4aa8', '#b0553f': '#7a4aa8', '#c9571a': '#ff7ac0' },
+]
+/** L'or des quatre derniers niveaux : des bornes lumineuses aux coins, puis des lignes de lumière au sol. S'arrête avant 1 500 triangles. */
+function parure(f: Forge, taille: number, n: number) {
+  const d = taille / 2 - 0.14, c = n > 8 ? '#ff9ad2' : FEU, tient = () => f.triangles <= 1500 - 24
+  if (n > 8) for (const s of [-1, 1]) if (tient()) f.bloc([s * d, 0.08, 0], 0.05, 0.05, taille - 0.6, c, { r: 0.01, lueur: 1.4 })
+  if (n > 9 && tient()) f.bloc([0, 0.08, d], taille - 0.6, 0.05, 0.05, c, { r: 0.01, lueur: 1.4 })
+  for (const [x, z] of ([[d, d], [-d, d], [d, -d], [-d, -d]] as const).slice(0, n > 8 ? 4 : (n - 6) * 2)) if (tient()) f.bloc([x, 0.05, z], 0.13, 0.42, 0.13, '#e6b84a', { r: 0.01 }).bloc([x, 0.47, z], 0.17, 0.15, 0.17, c, { r: 0.01, lueur: 2 })
+}
+
 export interface Sculpture { g: BufferGeometry; triangles: number; fumees: Forge['fumees']; lampes: Forge['lampes'] }
 export function sculpter(m: Modele, niveau = 1, plein = 0, variante = 0): Sculpture {
   const f = new Forge()
+  // Au-delà du niveau 6, les bleus des grands bâtiments passent à l'émeraude, puis au violet royal, et l'or arrive.
+  if (niveau > 6 && m in BATIMENTS && BATIMENTS[m as TypeBatiment].cout.length > 6) f.teintes = TEINTURES[niveau > 8 ? 1 : 0]
   FAIRE[m](f, Math.max(1, niveau), plein, variante)
+  if (f.teintes) { f.teintes = undefined; parure(f, BATIMENTS[m as TypeBatiment].taille, niveau) }
   return { g: f.finir(), triangles: f.triangles, fumees: f.fumees, lampes: f.lampes }
 }

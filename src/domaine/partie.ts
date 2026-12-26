@@ -6,6 +6,7 @@ import { gagner } from './comptes.ts'
 import { regler as reglerCours } from './equipe.ts'
 import { contour, libre, taille } from './grille.ts'
 import { hasard } from './hasard.ts'
+import { nouveauJour, ouvrirJour } from './jour.ts'
 import { avancer, nombre } from './temps.ts'
 import { BOBINES } from '../catalogue/garde.ts'
 import { filer, nouvelleGarde } from './garde.ts'
@@ -13,7 +14,7 @@ import { obstacle, occupation, semer, sousBatiment } from './terrain.ts'
 import type { Batiment, Dormeur, Partie, Place, Resultat } from './types.ts'
 import { compte, enStock, niveauSalle, solder, sortir, village } from './village.ts'
 
-export const VERSION_PARTIE = 3
+export const VERSION_PARTIE = 4
 export const NOM_DEPART = 'Ratoville'
 
 /** Ce qu'un bâtiment a dans le ventre dès qu'il est bâti. */
@@ -32,10 +33,10 @@ export function nouvellePartie(horloge: number, graine = 1): Partie {
     version: VERSION_PARTIE, nom: NOM_DEPART, t: 0, horloge, suivant: id + 1, naissance: graine, graine, pieces: E.DEPART.pieces, medailles: E.DEPART.medailles, stock: { ...E.DEPART.stock },
     batiments, chemins, parcelles: [...E.PARCELLES_DEPART], nature: semer(graine, batiments).filter((n) => !chemins[n.y * E.TAILLE + n.x]), repas: null, dernierPlat: null, quai: [], dormeurs: { liste: [], prochain: 60 },
     missions: [], trophees: [], equipe: {}, modele: {}, aides: {}, niveaux: {}, cours: null, repos: {}, campagne: {}, voisins: {}, succes: [],
-    compteurs: { recoltes: 0, fabriques: 0, ventes: 0, commandes: 0, marche: 0, gagne: 0, raids: 0, victoires: 0, troisDisques: 0, butin: 0, detruits: 0, pouvoirs: 0, reveils: 0, degages: 0, repas: 0, ameliorations: 0, garnis: 0 },
-    comptes: [], garde: nouvelleGarde(), jourVictoire: '',
+    compteurs: { recoltes: 0, fabriques: 0, ventes: 0, commandes: 0, marche: 0, gagne: 0, raids: 0, victoires: 0, troisDisques: 0, butin: 0, detruits: 0, pouvoirs: 0, reveils: 0, degages: 0, repas: 0, ameliorations: 0, garnis: 0, seances: 0 },
+    comptes: [], garde: nouvelleGarde(), jour: nouveauJour(), sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0, jourVictoire: '',
   }
-  return p
+  return ouvrirJour(p)
 }
 
 /* Lecture */
@@ -45,7 +46,7 @@ export const permis = (p: Partie, t: TypeBatiment): number => (BATIMENTS[t].fami
 export const prochaineSalle = (p: Partie, t: TypeBatiment): number | null => { const n = compte(p, t), i = BATIMENTS[t].nombre.findIndex((k) => k > n); return i < 0 ? null : i + 1 }
 export const ouvriers = (p: Partie): number => E.OUVRIERS[niveauSalle(p) - 1]!
 export const ouvriersLibres = (p: Partie): number => ouvriers(p) - p.batiments.filter((b) => b.chantier).length
-export const niveauMax = (p: Partie, b: Batiment): number => (b.type === 'salle' ? E.NIVEAU_MAX : BATIMENTS[b.type].famille === 'service' ? (niveauSalle(p) >= E.NIVEAU_MAX ? niveauMaxDe(b.type) : Math.max(1, niveauSalle(p) - BATIMENTS[b.type].nombre.findIndex((n) => n > 0))) : Math.min(niveauMaxDe(b.type), niveauSalle(p)))
+export const niveauMax = (p: Partie, b: Batiment): number => (b.type === 'salle' ? E.NIVEAU_MAX : BATIMENTS[b.type].famille === 'service' ? (niveauSalle(p) >= E.NIVEAU_MAX ? niveauMaxDe(b.type) : Math.min(niveauMaxDe(b.type), Math.max(1, niveauSalle(p) - BATIMENTS[b.type].nombre.findIndex((n) => n > 0)))) : Math.min(niveauMaxDe(b.type), niveauSalle(p)))
 export interface Cout { pieces: number; bois: number; fonte: number; medailles: number }
 export function prix(t: TypeBatiment, niveau: number): Cout {
   const f = BATIMENTS[t], i = niveau - 1, n = f.cout[i] ?? 0
@@ -86,7 +87,7 @@ export function mettreAJour(p: Partie, horloge: number): Partie {
     for (const b of q.batiments) if (b.chantier && b.chantier.fin <= t) bobines += BOBINES.chantier * (b.niveau + 1)
     q = { ...q, repas: q.repas && q.repas.fin <= t ? null : q.repas, batiments: q.batiments.some((b) => b.chantier && b.chantier.fin <= t) ? q.batiments.map((b) => (b.chantier && b.chantier.fin <= t ? aboutir(b, t) : b)) : q.batiments }
   }
-  return dormir(approvisionnerQuai(reglerCours(filer({ ...q, t: but }, bobines))))
+  return ouvrirJour(dormir(approvisionnerQuai(reglerCours(filer({ ...q, t: but }, bobines)))))
 }
 /** Des flemmards viennent dormir au village, un par un, trois au plus. */
 function dormir(p: Partie): Partie {
@@ -197,4 +198,4 @@ export function achatsPossibles(p: Partie): Achat[] {
   return r
 }
 /** Tous les bâtiments, chacun à son niveau le plus haut. */
-export const toutFini = (p: Partie): boolean => MIENS.every((t) => !estPlein(t) || (compte(p, t) >= BATIMENTS[t].nombre[5]! && p.batiments.every((b) => b.type !== t || (b.niveau >= niveauMaxDe(t) && !b.chantier))))
+export const toutFini = (p: Partie): boolean => MIENS.every((t) => !estPlein(t) || (compte(p, t) >= BATIMENTS[t].nombre.at(-1)! && p.batiments.every((b) => b.type !== t || (b.niveau >= niveauMaxDe(t) && !b.chantier))))

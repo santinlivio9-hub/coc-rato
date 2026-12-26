@@ -2,7 +2,7 @@
 // du processeur valent quelque chose. Les images par seconde se jugent sur un vrai iPhone.
 import { ouvrir, jeu } from './navigateur.mjs'
 import { villageApres } from './lourde.mjs'
-const { nav, fermer } = await ouvrir(), P = villageApres(60)
+const { nav, fermer } = await ouvrir(), P = villageApres(160)
 console.log(`Village : ${P.batiments.length} constructions, ${P.nature.length} arbres et rochers`)
 const { p, erreurs } = await jeu(nav, P)
 const mesurer = async (nom, max) => {

@@ -5,7 +5,7 @@ Un village à faire grandir (style tycoon), des voisins à piller. Personne n'at
 - [x] **Version 1** : base, défenses, murs et raids. Remplacée, à la demande de Livio.
 - [x] **Phase 1, le village** : ressources, ateliers, boutique, commandes, marché, habitants, bonheur, terrain à acheter, missions, pillage de 7 voisins et 24 villages, personnages en 3D
 - [x] **Phase 2, la garde-robe** : tous les vêtements de Rato Track, pour les 20 personnages, couleurs et texte au choix, photos, tenues gardées, visibles dans le village et en pillage
-- [ ] **Phase 3, un jeu de plusieurs mois** : niveaux 7 à 10, cadeau du jour, séances du jour, caisses, boutique du jour, niveau de fort
+- [x] **Phase 3, un jeu de plusieurs mois** : niveaux 7 à 10, piscine et stade, carnet de présence, trois séances par jour, semaine, sacs de sport, promos du jour, carrière, Tournée, étoiles
 - [ ] **Phase 4, la finition** : icônes et images refaites, détails
 - Plus tard, pas commencé : combats entre amis, clans, bonus Rato Track
 
@@ -13,6 +13,10 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 
 ## Décisions
 - **Pas de défense obligatoire ni de remparts** : chez soi, on ne perd rien. Les défenses n'existent que chez La Flemme et les voisins.
+- **Durée** : un joueur parfait (quatre passages par jour, tout pris) arrive au bout de la Grande Salle 10 en 100 jours environ ; `simulation.test.ts` impose 90 à 150. Avant, c'était 23 jours : la cible a changé parce que Livio veut un jeu très long. Ensuite : carrière sans plafond, Tournée sans dernier étage, étoiles.
+- **Rendez-vous** (`catalogue/jour.ts`, `domaine/jour.ts`) : un jour manqué ne remet rien à zéro. Ce qui est gagné mais pas pris se range tout seul le lendemain. Quinze séances sur vingt et une suffisent pour la semaine. Une horloge reculée ne redonne rien.
+- **Sacs de sport** : jamais achetables en argent réel, chances affichées, jamais un vêtement déjà possédé.
+- **La Tournée** : un étage perdu se rejoue à l'identique, un étage gagné ne se refait pas.
 - **Rien n'expire** : ni mission, ni commande. L'évènement du jour ne donne que des bonus.
 - **Paysage d'abord**, le portrait marche aussi. Une page par sujet, de grandes cartes, peu de texte.
 - **Village aéré** : terrain de 42 × 42 cases, 36 parcelles de 7 × 7. La place proposée garde une case libre autour de chaque bâtiment. Les combats restent sur 28 × 28.

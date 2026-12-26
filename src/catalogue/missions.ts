@@ -46,7 +46,7 @@ export const MISSIONS: Mission[] = [
   { id: 'salle2', qui: 'livio', titre: 'Voir plus grand', dit: 'Agrandis la Grande Salle au niveau 2. Touche-la pour voir ce qu’il lui faut.', but: 2, mesure: niveauSalle, pieces: 200, medailles: 5, vise: 'salle' },
 
   batir('cuisine', 'cuisine', 'Aux fourneaux', 'On ne tient pas une journée sur du lait. Ouvre une cuisine.', 300, { salle: 2 }),
-  batir('poulailler', 'poulailler', 'Le réveil à plumes', 'Des œufs frais, et un coq qui ne connaît pas la fonction « rappel ».', 300, { salle: 2, qui: 'rato' }),
+  batir('poulailler', 'poulailler', 'Le réveil à plumes', 'Des œufs frais, et un coq qui ne connaît pas la fonction « rappel ».', 300, { salle: 2, qui: 'rato' }),
   { id: 'repas', qui: 'livio', titre: 'C’est ma tournée', dit: 'Offre un repas au village : tout le monde travaille mieux le ventre plein.', but: 1, mesure: c('repas'), pieces: 300, medailles: 2, salle: 2, bouton: 'stock' },
   batir('marche', 'marche', 'Jour de marché', 'Un marché pour vendre le surplus et acheter ce qui manque.', 300, { salle: 2 }),
   { id: 'charme', qui: 'rato', titre: 'Un peu de couleur', dit: 'Des fleurs, un banc, un lampadaire. Atteins 20 points de charme.', but: 20, mesure: (p) => Math.floor(village(p).charme), pieces: 300, medailles: 2, salle: 2, bouton: 'construire' },
@@ -78,9 +78,26 @@ export const MISSIONS: Mission[] = [
   batir('parc', 'parc', 'Pour les petits', 'Une aire de jeux. Les barres parallèles sont pour les grands, normalement.', 20_000, { salle: 5, qui: 'rato' }),
   { id: 'habitants60', qui: 'livio', titre: 'Heure de pointe', dit: 'Loge soixante habitants.', but: 60, mesure: (p) => village(p).habitants, pieces: 25_000, medailles: 6, salle: 5 },
   { id: 'commandes80', qui: 'rato', titre: 'Réputation', dit: 'Livre quatre-vingts commandes.', but: 80, mesure: c('commandes'), pieces: 30_000, medailles: 8, salle: 5, bouton: 'commandes' },
-  { id: 'salle6', qui: 'livio', titre: 'Le grand jeu', dit: 'La Grande Salle au niveau 6. Personne n’est allé plus haut.', but: 6, mesure: niveauSalle, pieces: 60_000, medailles: 25, salle: 5, vise: 'salle' },
+  { id: 'salle6', qui: 'livio', titre: 'Le grand jeu', dit: 'La Grande Salle au niveau 6. On commence à la voir depuis la nationale.', but: 6, mesure: niveauSalle, pieces: 60_000, medailles: 25, salle: 5, vise: 'salle' },
   { id: 'bonheur95', qui: 'rato', titre: 'Le village parfait', dit: 'Amène le bonheur à 95. Même La Flemme voudra s’installer.', but: 95, mesure: (p) => village(p).bonheur, pieces: 60_000, medailles: 15, salle: 6 },
   { id: 'disques72', qui: 'rato', titre: 'Plus aucune excuse', dit: 'Réunis les soixante-douze disques.', but: 72, mesure: (p) => totalDisques(p.campagne), pieces: 100_000, medailles: 40, salle: 6, bouton: 'piller' },
+  { id: 'etage10', qui: 'rato', titre: 'La Tournée commence', dit: 'Gagne dix étages de la Tournée. Le onzième t’attend déjà.', but: 10, mesure: (p) => p.etage, pieces: 80_000, medailles: 8, salle: 6, bouton: 'piller' },
+  { id: 'salle7', qui: 'livio', titre: 'Changement de décor', dit: 'La Grande Salle au niveau 7. L’émeraude lui va bien.', but: 7, mesure: niveauSalle, pieces: 120_000, medailles: 30, salle: 6, vise: 'salle' },
+
+  batir('piscine', 'piscine', 'Tout le monde à l’eau', 'Une piscine de vingt-cinq mètres. Bonnet obligatoire, même pour moi.', 120_000, { salle: 7, qui: 'rato' }),
+  { id: 'habitants120', qui: 'livio', titre: 'Complet', dit: 'Loge cent vingt habitants.', but: 120, mesure: (p) => village(p).habitants, pieces: 150_000, medailles: 10, salle: 7 },
+  { id: 'commandes250', qui: 'rato', titre: 'Fournisseur officiel', dit: 'Livre deux cent cinquante commandes.', but: 250, mesure: c('commandes'), pieces: 180_000, medailles: 12, salle: 7, bouton: 'commandes' },
+  { id: 'parcelles24', qui: 'livio', titre: 'Grand propriétaire', dit: 'Possède vingt-quatre parcelles.', but: 24, mesure: (p) => p.parcelles.length, pieces: 200_000, medailles: 12, salle: 7 },
+  { id: 'salle8', qui: 'livio', titre: 'Encore une marche', dit: 'La Grande Salle au niveau 8.', but: 8, mesure: niveauSalle, pieces: 250_000, medailles: 35, salle: 7, vise: 'salle' },
+
+  { id: 'fabriques50k', qui: 'livio', titre: 'Zone industrielle', dit: 'Fabrique cinquante mille produits. À la main, évidemment.', but: 50_000, mesure: c('fabriques'), pieces: 300_000, medailles: 15, salle: 8 },
+  { id: 'reveils150', qui: 'rato', titre: 'Plus personne ne dort', dit: 'Réveille cent cinquante flemmards.', but: 150, mesure: c('reveils'), pieces: 300_000, medailles: 15, salle: 8 },
+  { id: 'salle9', qui: 'livio', titre: 'Violet royal', dit: 'La Grande Salle au niveau 9. On la voit de la vallée d’à côté.', but: 9, mesure: niveauSalle, pieces: 500_000, medailles: 40, salle: 8, vise: 'salle' },
+
+  batir('stade', 'stade', 'Le grand stade', 'Quatre cents mètres de piste et des gradins. Reste à trouver des coureurs.', 500_000, { salle: 9 }),
+  { id: 'coffre100m', qui: 'livio', titre: 'De quoi voir très loin', dit: 'Gagne cinquante millions de pièces au total.', but: 50_000_000, mesure: c('gagne'), pieces: 600_000, medailles: 20, salle: 9 },
+  { id: 'salle10', qui: 'livio', titre: 'Le sommet', dit: 'La Grande Salle au niveau 10. Il ne reste que les étoiles.', but: 10, mesure: niveauSalle, pieces: 1_000_000, medailles: 60, salle: 9, vise: 'salle' },
+  { id: 'etoile', qui: 'rato', titre: 'Première étoile', dit: 'Offre une étoile au village. Regarde du côté de ta carrière.', but: 1, mesure: (p) => p.etoiles, pieces: 1_000_000, medailles: 50, salle: 10 },
 ]
 /** Les premières missions apprennent le jeu : tant qu'elles durent, une seule à la fois. */
 export const MISSIONS_GUIDE = 16

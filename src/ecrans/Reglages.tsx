@@ -38,7 +38,7 @@ export function Reglages() {
       </div>
       <h3 className="mt-5 mb-2">Thème</h3>
       <Segments nom="Thème" valeur={r.theme} options={[{ v: 'sombre', nom: 'Sombre' }, { v: 'clair', nom: 'Clair' }, { v: 'systeme', nom: 'Auto' }]} onChange={(theme) => reglerPrefs({ theme })} />
-      {!installee() && <><h3 className="mt-5 mb-2">Installer sur l’iPhone</h3><ol className="carte grid gap-2 p-4! text-[15px]"><li>1. Ouvre cette page dans Safari.</li><li>2. Touche Partager, puis « Sur l’écran d’accueil ».</li><li>3. Lance le jeu depuis son icône : plein écran, et sans réseau.</li></ol></>}
+      {!installee() && <><h3 className="mt-5 mb-2">Installer sur l’iPhone</h3><ol className="carte grid gap-2 p-4! text-[15px]"><li>1. Ouvre cette page dans Safari.</li><li>2. Touche Partager, puis « Sur l’écran d’accueil ».</li><li>3. Lance le jeu depuis son icône : plein écran, et sans réseau.</li></ol></>}
       <h3 className="mt-5 mb-2">Sauvegarde</h3>
       <p className="mb-2 px-1 text-[15px] text-encre-2">La partie vit sur ce téléphone. Supprimer l’appli l’efface : garde une copie.</p>
       <div className="grid gap-2">

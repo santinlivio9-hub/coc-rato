@@ -11,7 +11,7 @@ if (process.argv[2] === 'biens') { await a.fermer(); process.exit() }
 const choix = process.argv[2]?.split(',')
 // Trois ateliers à la fois : trois fois moins d'attente.
 let total = 0
-const reste = [...Object.entries(BATIMENTS).map(([t, f]) => [t, f.cout.length]), ['canape-geant', 6], ...['canape', 'couette', 'reveil', 'arbre', 'sapin', 'souche', 'rocher', 'cartons', 'avendre'].map((n) => [n, 1])].filter(([n]) => !choix || choix.includes(n))
+const reste = [...Object.entries(BATIMENTS).map(([t, f]) => [t, f.cout.length]), ['canape-geant', 10], ...['canape', 'couette', 'reveil', 'arbre', 'sapin', 'souche', 'rocher', 'cartons', 'avendre'].map((n) => [n, 1])].filter(([n]) => !choix || choix.includes(n))
 const equipe = [a, ...(await Promise.all([1, 2].map(() => ouvrirAtelier('batiments'))))]
 await Promise.all(equipe.map(async (e) => {
   for (let q = reste.shift(); q; q = reste.shift()) {

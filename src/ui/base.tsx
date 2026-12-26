@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAtt
 import { useNavigate } from 'react-router'
 import { BATIMENTS } from '../catalogue/batiments.ts'
 import { BIENS } from '../catalogue/biens.ts'
+import { NIVEAU_MAX } from '../catalogue/economie.ts'
 import { nombre } from '../domaine/temps.ts'
 import type { Partie } from '../domaine/types.ts'
 import { usePortrait } from '../etat/garde.ts'
@@ -47,7 +48,7 @@ export function Panneau({ titre, children, pied, large, plein, droite, onglets, 
 
 /** Image d'un bien, des pièces ou des médailles. */
 export const Objet = ({ quoi, taille = 28, className = '' }: { quoi: Image; taille?: number; className?: string }) => <span aria-hidden="true" className={`inline-block shrink-0 bg-no-repeat ${className}`} style={styleObjet(quoi, taille)} />
-export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : q === 'bobines' ? (n > 1 ? 'bobines' : 'bobine') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
+export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : q === 'bobines' ? (n > 1 ? 'bobines' : 'bobine') : q === 'sac1' || q === 'sac2' || q === 'sac3' ? (n > 1 ? 'sacs' : 'sac') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
 /** Une quantité, avec son image. `a` : ce qu'on a ; s'il n'y en a pas assez, les deux nombres se lisent. */
 export function Somme({ quoi, n, a, plus, taille = 22, className = '' }: { quoi: Image; n: number; a?: number; plus?: boolean; taille?: number; className?: string }) {
   const court = a !== undefined && a < n
@@ -81,7 +82,7 @@ export function Compteur({ n }: { n: number }) {
 
 /** Image d'un bâtiment à un niveau. */
 export function Vignette({ type, niveau = 1, taille = 64, className = '' }: { type: string; niveau?: number; taille?: number; className?: string }) {
-  const n = type in BATIMENTS ? BATIMENTS[type as keyof typeof BATIMENTS].cout.length : type === 'canape-geant' ? 6 : 1, k = Math.min(n, Math.max(1, niveau)) - 1
+  const n = type in BATIMENTS ? BATIMENTS[type as keyof typeof BATIMENTS].cout.length : type === 'canape-geant' ? NIVEAU_MAX : 1, k = Math.min(n, Math.max(1, niveau)) - 1
   return <span aria-hidden="true" className={`block shrink-0 ${className}`} style={{ width: taille, height: taille, backgroundImage: `url(${import.meta.env.BASE_URL}vignettes/${type}.webp)`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${n > 1 ? (k * 100) / (n - 1) : 0}% 0` }} />
 }
 /** Portrait d'un équipier, d'un héros ou d'un habitant ; les troupes de La Flemme ont leur image. */
@@ -95,7 +96,10 @@ function ImagePortrait({ type, taille, className }: { type: string; taille: numb
 }
 /** Choix de rayon en haut d'une page. */
 export function Onglets<V extends string>({ valeur, options, onChange, nom }: { valeur: V; options: { v: V; nom: ReactNode }[]; onChange: (v: V) => void; nom: string }) {
-  return <div role="radiogroup" aria-label={nom} className="onglets">{options.map((o) => <button key={o.v} type="button" role="radio" aria-checked={o.v === valeur} onClick={() => onChange(o.v)} className={o.v === valeur ? 'plein' : 'touche'}>{o.nom}</button>)}</div>
+  const ref = useRef<HTMLDivElement>(null)
+  // L'onglet choisi reste à l'écran.
+  useEffect(() => { const f = requestAnimationFrame(() => { const d = ref.current, e = d?.querySelector<HTMLElement>('[aria-checked=true]'); if (d && e) d.scrollTo({ left: e.offsetLeft - (d.clientWidth - e.offsetWidth) / 2 }) }); return () => cancelAnimationFrame(f) }, [valeur])
+  return <div ref={ref} role="radiogroup" aria-label={nom} className="onglets">{options.map((o) => <button key={o.v} type="button" role="radio" aria-checked={o.v === valeur} onClick={() => onChange(o.v)} className={o.v === valeur ? 'plein' : 'touche'}>{o.nom}</button>)}</div>
 }
 export const Jauge = ({ part, ton = 'accent', nom, className = '' }: { part: number; ton?: 'accent' | 'vert' | 'alerte'; nom?: string; className?: string }) => (
   <span role={nom ? 'progressbar' : undefined} aria-label={nom} aria-valuenow={nom ? Math.round(part * 100) : undefined} aria-hidden={nom ? undefined : true} className={`jauge ${className}`}>

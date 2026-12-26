@@ -1,6 +1,6 @@
 import { Forge, type Matiere, type Vie } from './formes.ts'
 
-/* Les bâtiments du village. Repère : 1 = une case, la caméra voit les faces +X et +Z. `n` : niveau de 1 à 6 ; `plein` : de 0 à 4. */
+/* Les bâtiments du village. Repère : 1 = une case, la caméra voit les faces +X et +Z. `n` : niveau de 1 à 10 ; `plein` : de 0 à 4. */
 type V = [number, number, number]
 const feu: Matiere = { lueur: 1 }, vitre: Matiere = { lueur: 2 }
 const BLANC = '#f6f1ea', NOIR = '#302d37', FEU = '#ffb347', BRAISE = '#ff7a1c', BOIS = '#a9713f', BOIS2 = '#c98f55', BRUN = '#6f4a2d', PIERRE = '#b3a99c', ACIER = '#c3ced9', VERRE = '#8fc3da', HERBE = '#6f9a45', TERRE = '#7a5636', OR = '#ffcb45'
@@ -146,7 +146,7 @@ export function scierie(f: Forge, n: number, plein: number) {
   mat(f, 1.22, 0.08, 1.2, '#4f9a58', n)
 }
 export function poulailler(f: Forge, n: number, plein: number) {
-  const c = ['#e6b24a', '#e6b24a', '#5fa3c9', '#5fa3c9', '#b0553f', '#b0553f'][n - 1]!
+  const c = ['#e6b24a', '#e6b24a', '#5fa3c9', '#5fa3c9', '#b0553f', '#b0553f'][Math.min(6, n) - 1]!
   cour(f, 3, 'terre', '#8f9a4c')
   cloture(f, 2.7, 2.7, BLANC, 0.4, 0.7)
   // Cabane sur pilotis et sa rampe
@@ -408,6 +408,33 @@ export function parc(f: Forge, n: number) {
   f.bloc([0.98, 0.18, 0.85], 0.34, 0.06, 0.86, BOIS2, { r: 0.02 }).bloc([1.13, 0.26, 0.85], 0.06, 0.24, 0.86, BOIS2, { r: 0.02 }); for (const z of [0.55, 1.15]) f.bloc([0.98, 0.06, z], 0.28, 0.13, 0.06, NOIR, { r: 0.01 })
   if (n > 1) { arbre(f, [-1.05, 0.05, -0.35], 0.5, 1); for (const [x, z, c] of [[0.1, 1.15, '#ff7a9a'], [0.28, 1.22, OR], [-0.05, 1.24, '#a878ac'], [0.18, 1.0, BLANC]] as const) fleur(f, x, 0.07, z, c, 0.18) }
   if (n > 2) f.bloc([0.5, 0.06, -0.05], 0.08, 0.7, 0.08, OR, { r: 0.02 }).bloc([0.5, 0.74, -0.05], 0.44, 0.3, 0.06, '#3f5a48', { r: 0.03 }).cyl([0.72, 0.07, -1.2], 0.05, 0.04, 1.2, NOIR, { seg: 6 }).boule([0.72, 1.34, -1.2], 0.13, FEU, { seg: 7, lueur: 2 })
+}
+export function piscine(f: Forge, n: number) {
+  cour(f, 3, 'paves', '#d9d2c6')
+  // Le bassin, ses lignes d'eau et son échelle
+  f.bloc([-0.12, 0.07, 0.12], 2.3, 0.1, 1.9, BLANC, { r: 0.08 }).bloc([-0.12, 0.12, 0.12], 2.06, 0.06, 1.66, '#45b7e6', { r: 0.05, lueur: 0.3 })
+  for (const z of [-0.28, 0.12, 0.52]) for (let k = 0; k < 7; k++) f.boule([-1 + k * 0.29, 0.19, z], 0.045, k % 2 ? '#d8492f' : BLANC, { seg: 5 })
+  for (const s of [-0.12, 0.12]) f.tore([1.02, 0.18, 0.6 + s], 0.14, 0.025, ACIER, { arc: Math.PI, seg: 7 })
+  // Plongeoir
+  f.bloc([-1.18, 0.08, -1.02], 0.3, 0.72, 0.34, '#3b7fd0', { r: 0.04 }).bloc([-0.86, 0.8, -1.02], 1, 0.06, 0.26, BLANC, { r: 0.02 }); for (const y of [0.2, 0.38, 0.56]) f.bloc([-1.36, y, -1.02], 0.06, 0.04, 0.3, ACIER, { r: 0.01 })
+  // Bouée et nageur au bonnet orange
+  const v: Vie = { mode: 4, pivot: [-0.2, 0, 0.32] }
+  f.tore([0.4, 0.22, 0.32], 0.17, 0.065, '#ff8a3d', { rx: Math.PI / 2, seg: 10, vie: v }).boule([-0.6, 0.25, 0.32], 0.11, '#f0c39a', { seg: 7, vie: v }).boule([-0.6, 0.3, 0.32], 0.115, BRAISE, { seg: 7, sy: 0.7, vie: v })
+  if (n > 1) { f.bloc([0.62, 0.08, -1.08], 0.36, 0.14, 0.7, '#5fa3c9', { r: 0.04, ry: Math.PI / 2 }).bloc([1, 0.12, -1.08], 0.1, 0.34, 0.34, '#5fa3c9', { r: 0.03, rz: -0.5 }); f.cyl([0.2, 0.08, -1.02], 0.035, 0.035, 1.15, BOIS2, { seg: 6 }).cyl([0.2, 1.12, -1.02], 0.44, 0.04, 0.26, '#d8492f', { seg: 9, r: 0.01 }) }
+  if (n > 2) { for (const [x, z] of [[1.3, 1.3], [-1.3, 1.3]] as const) f.cyl([x, 0.08, z], 0.05, 0.04, 0.8, OR, { seg: 6 }).boule([x, 0.96, z], 0.12, FEU, { seg: 7, lueur: 2 }); f.bloc([-0.05, 0.08, 1.24], 1.1, 0.14, 0.18, BLANC, { r: 0.04 }).bloc([-0.05, 0.2, 1.24], 0.9, 0.06, 0.12, '#6bbf6a', { r: 0.02 }) }
+}
+export function stade(f: Forge, n: number) {
+  // La piste rouge, ses couloirs, la pelouse au milieu
+  f.bloc([0, 0, 0], 3.86, 0.1, 3.86, '#8d8378', { r: 0.2 }).bloc([0, 0.08, 0.3], 3.6, 0.05, 2.9, '#c9502f', { r: 0.5 })
+  for (const k of [0.22, 0.44]) f.bloc([0, 0.095 + k * 0.02, 0.3], 3.6 - k * 2, 0.04, 2.9 - k * 2, k > 0.3 ? '#c9502f' : '#f3d9cf', { r: 0.4 }).bloc([0, 0.105 + k * 0.02, 0.3], 3.55 - k * 2, 0.04, 2.85 - k * 2, '#c9502f', { r: 0.4 })
+  f.bloc([0, 0.12, 0.3], 2.3, 0.05, 1.6, '#6fae4c', { r: 0.3 }).bloc([0, 0.14, 0.3], 0.05, 0.045, 1.5, BLANC, { r: 0.005 }).tore([0, 0.18, 0.3], 0.3, 0.02, BLANC, { rx: Math.PI / 2, seg: 12 })
+  for (const s of [-1, 1]) f.bloc([s * 1.02, 0.17, 0.3], 0.05, 0.36, 0.5, BLANC, { r: 0.01 }).bloc([s * 1.05, 0.17, 0.3], 0.02, 0.32, 0.42, '#6d8f6a', { r: 0.005 })
+  // Les gradins et leurs supporters
+  for (let k = 0; k < 3; k++) f.bloc([0, 0.08, -1.32 - k * 0.2], 3.3, 0.24 + k * 0.24, 0.22, k % 2 ? '#c3ced9' : '#dfe6ec', { r: 0.02 })
+  for (let k = 0; k < 6 + Math.min(3, n) * 3; k++) { const r = k % 3, x = -1.45 + ((k * 0.61) % 2.95), y = 0.32 + r * 0.24, v: Vie = { mode: 5, pivot: [x, y, -1.32 - r * 0.2] }; f.bloc([x, y, -1.32 - r * 0.2], 0.15, 0.17, 0.12, ['#d8492f', '#3b7fd0', OR, '#3fa56f', '#e58fa8'][k % 5]!, { r: 0.03, vie: v }).boule([x, y + 0.24, -1.32 - r * 0.2], 0.075, k % 4 ? '#f0c39a' : '#8d5a3a', { seg: 5, vie: v }) }
+  // Tableau d'affichage et mâts
+  if (n > 1) f.bloc([0, 0.5, -1.86], 1.5, 1.32, 0.1, NOIR, { r: 0.03 }).bloc([0, 1.18, -1.79], 1.3, 0.5, 0.04, '#ffb347', { r: 0.01, lueur: 1.2 })
+  for (const [x, z] of (n > 2 ? [[1.78, 1.78], [-1.78, 1.78], [1.78, -1.78], [-1.78, -1.78]] : [[1.78, -1.78], [-1.78, -1.78]]) as [number, number][]) f.cyl([x, 0.08, z], 0.05, 0.04, 1.75, ACIER, { seg: 6 }).bloc([x, 1.78, z], 0.34, 0.22, 0.12, '#fff3d0', { r: 0.02, ry: x * z > 0 ? 0.78 : -0.78, lueur: 2 })
 }
 /** Arbre rond, posé où on veut. */
 export function arbre(f: Forge, [x, y, z]: V, k: number, variante: number, saison = 1) {

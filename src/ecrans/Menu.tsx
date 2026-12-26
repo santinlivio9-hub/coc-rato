@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router'
 import { BATIMENTS, estPlein, MIENS } from '../catalogue/batiments.ts'
+import { titre } from '../catalogue/jour.ts'
+import { aPrendreAujourdhui, niveauFort } from '../domaine/jour.ts'
 import { missionsAPrendre } from '../domaine/missions.ts'
 import { succesAPrendre } from '../domaine/succes.ts'
 import { usePartie } from '../etat/jeu.ts'
@@ -10,8 +12,10 @@ import { etat } from './fiche.ts'
 import { amenager } from './Pieds.tsx'
 
 export function Menu() {
-  const nav = useNavigate(), p = usePartie(), n = succesAPrendre(p) + missionsAPrendre(p)
+  const nav = useNavigate(), p = usePartie(), n = succesAPrendre(p) + missionsAPrendre(p), r = aPrendreAujourdhui(p)
   const l: [NomIcone, string, string, () => void][] = [
+    ['cadeau', 'Rendez-vous', r ? `${r} à prendre` : 'Reviens demain', () => nav('/jour')],
+    ['record', 'Carrière', `Niveau ${niveauFort(p)}, ${titre(niveauFort(p)).toLowerCase()}`, () => nav('/jour?vue=carriere')],
     ['liste', 'Missions et succès', n ? `${n} à prendre` : 'Quoi faire ensuite', () => nav('/missions')],
     ['amis', 'Habitants', 'Bonheur et métiers', () => nav('/habitants')],
     ['cintre', 'Garde-robe', `${p.garde.bobines} bobines à dépenser`, () => nav('/garde-robe')],

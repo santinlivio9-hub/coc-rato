@@ -110,7 +110,7 @@ function PiedChemin({ p, mode }: { p: Partie; mode: Extract<Mode, { m: 'chemin' 
 function PiedAmenager({ p, mode }: { p: Partie; mode: Extract<Mode, { m: 'amenager' }> }) {
   const tenu = p.batiments.find((b) => b.id === mode.tenu)
   return (
-    <Socle titre="Aménager" detail={tenu ? BATIMENTS[tenu.type].nom : 'Fais glisser ce que tu veux. Rien n’est perdu avant « Garder ».'}>
+    <Socle titre="Aménager" detail={tenu ? BATIMENTS[tenu.type].nom : 'Fais glisser ce que tu veux. Rien n’est perdu avant « Garder ».'}>
       <BoutonIcone icone="retablir" nom="Annuler le dernier déplacement" disabled={!mode.passe.length} onClick={() => { jouer('leve'); changerMode({ ...mode, places: mode.passe.at(-1)!, passe: mode.passe.slice(0, -1), futur: [mode.places, ...mode.futur], tenu: null }) }} />
       <BoutonIcone icone="retablir" nom="Refaire" className="-scale-x-100" disabled={!mode.futur.length} onClick={() => { jouer('leve'); changerMode({ ...mode, places: mode.futur[0]!, passe: [...mode.passe, mode.places], futur: mode.futur.slice(1), tenu: null }) }} />
       <Bouton onClick={() => changerMode(LIBRE)}>Abandonner</Bouton>
