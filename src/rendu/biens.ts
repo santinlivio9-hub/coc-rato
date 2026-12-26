@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three'
 import { Forge } from './formes.ts'
-import type { Image } from './images.ts'
+import type { Dessin } from './images.ts'
 
 /* Un petit modèle par bien : la même image sert dans les panneaux, les bulles et les coffres. Environ 1 de côté, posé à l'origine. */
 const BLANC = '#fbf7ef', NOIR = '#37343f', BOIS = '#b98050', BOIS2 = '#d9a868', OR = '#ffc93c', ROUGE = '#e2483a', ACIER = '#cfd8e0'
@@ -15,7 +15,7 @@ const sacDeSport = (f: Forge, c: string, fonce: string, sangle: string, boucle: 
   f.tore([0, 0.62, 0.1], 0.25, 0.042, sangle, { arc: Math.PI, seg: 12 }).bloc([0, 0.66, 0], 0.86, 0.045, 0.07, fonce, { r: 0.015 }).bloc([0.38, 0.68, 0], 0.09, 0.05, 0.12, boucle, { r: 0.015 })
   f.bloc([0, 0.16, 0.3], 0.36, 0.28, 0.1, fonce, { r: 0.04 }).disque([0, 0.31, 0.37], 0.1, 0.05, boucle, 'z', c)
 }
-const FAIRE: Record<Image, (f: Forge) => unknown> = {
+const FAIRE: Record<Dessin, (f: Forge) => unknown> = {
   avoine: (f) => {
     // Une gerbe en éventail, nouée de rouge
     for (let k = 0; k < 7; k++) {
@@ -68,6 +68,21 @@ const FAIRE: Record<Image, (f: Forge) => unknown> = {
   caisse: (f) => { f.bloc([0, 0, 0], 0.86, 0.58, 0.66, BOIS2, { r: 0.03 }).bloc([0, 0.56, 0], 0.92, 0.14, 0.72, '#e6bd80', { r: 0.03 }); for (const x of [-0.3, 0.3]) f.bloc([x, 0, 0], 0.1, 0.71, 0.74, '#8a5c36', { r: 0.02 }); f.bloc([0, 0.36, 0.34], 0.2, 0.2, 0.06, OR, { r: 0.03 }).cyl([0, 0.46, 0.37], 0.03, 0.03, 0.03, NOIR, { rx: Math.PI / 2, seg: 7 }) },
   sac1: (f) => sacDeSport(f, '#5f9ac9', '#37648c', '#f6efe2', '#cfd8e0'), sac2: (f) => sacDeSport(f, '#b0623a', '#6f3820', '#3b2418', OR),
   sac3: (f) => { sacDeSport(f, '#ffc93c', '#c98a12', '#fff3cf', '#ff5d6c', 0.25); for (const [x, y, z] of [[-0.42, 0.86, 0.2], [0.5, 0.92, 0.05], [0.12, 1.06, 0.1]] as const) f.grain([x, y, z], 0.075, '#fff6d8', { lueur: 1 }) },
+  marteau: (f) => f.cyl([-0.34, 0.02, 0], 0.075, 0.085, 0.95, '#b9763c', { seg: 10, r: 0.03, rz: -0.72 }).bloc([0.22, 0.62, 0], 0.72, 0.28, 0.3, '#7d8896', { r: 0.06, rz: -0.72 }).bloc([0.42, 0.42, 0], 0.16, 0.35, 0.37, '#aab4c0', { r: 0.05, rz: -0.72 }).bloc([-0.02, 0.78, 0], 0.08, 0.31, 0.33, '#ff7a14', { r: 0.02, rz: -0.72 }),
+  calepin: (f) => {
+    f.bloc([0, 0, -0.02], 0.74, 0.98, 0.12, '#a9683a', { r: 0.05, rx: -0.25 }).bloc([0, 0.07, 0.04], 0.6, 0.8, 0.08, '#fff8ec', { r: 0.02, rx: -0.25 }).bloc([0, 0.86, -0.17], 0.34, 0.14, 0.14, '#aab4c0', { r: 0.04, rx: -0.25 })
+    for (const [i, c] of [[0, '#38c98a'], [1, '#38c98a'], [2, '#ff8a2a']] as const) { const y = 0.62 - i * 0.21, z = 0.1 - y * 0.25; f.bloc([-0.19, y, z], 0.12, 0.12, 0.05, c, { r: 0.02, rx: -0.25 }).bloc([0.08, y + 0.03, z], 0.29, 0.06, 0.04, '#c3ab98', { r: 0.01, rx: -0.25 }) }
+  },
+  drapeau: (f) => f.cyl([0, 0, 0], 0.26, 0.3, 0.1, '#6a5a52', { seg: 14, r: 0.03 }).cyl([-0.24, 0.05, 0], 0.045, 0.045, 1.05, '#d9dde3', { seg: 10, r: 0.01 }).boule([-0.24, 1.13, 0], 0.075, OR, { seg: 9 }).bloc([0.02, 0.58, 0], 0.5, 0.44, 0.08, '#f0461c', { r: 0.03 }).bloc([0.36, 0.52, -0.02], 0.3, 0.44, 0.08, '#ff7a14', { r: 0.03 }).disque([0.05, 0.8, 0.05], 0.12, 0.04, BLANC, 'z', '#f0461c'),
+  cadeau: (f) => f.bloc([0, 0, 0], 0.8, 0.52, 0.8, '#ff7a14', { r: 0.05 }).bloc([0, 0.5, 0], 0.92, 0.2, 0.92, '#ff9a2e', { r: 0.05 }).bloc([0, 0, 0], 0.18, 0.53, 0.83, '#fff3cf', { r: 0.01 }).bloc([0, 0, 0], 0.83, 0.53, 0.18, '#fff3cf', { r: 0.01 }).bloc([0, 0.5, 0], 0.19, 0.22, 0.95, '#fff3cf', { r: 0.01 }).bloc([0, 0.5, 0], 0.95, 0.22, 0.19, '#fff3cf', { r: 0.01 }).tore([-0.17, 0.83, 0], 0.13, 0.055, '#fff3cf', { seg: 14 }).tore([0.17, 0.83, 0], 0.13, 0.055, '#fff3cf', { seg: 14 }).boule([0, 0.76, 0], 0.09, '#ffe2a0', { seg: 9 }),
+  etoile: (f) => { const q = (a: number, r: number) => [Math.cos(a) * r, 0.52 + Math.sin(a) * r] as const; for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5 + Math.PI / 2, d = Math.PI / 5; f.prisme([0, 0, 0], [[0, 0.52], q(a - d, 0.27), q(a, 0.58), q(a + d, 0.27)], 0.24, i % 2 ? '#ffc93c' : '#ffd45e') } },
+  casque: (f) => f.boule([0, 0.2, 0], 0.46, '#ffc225', { seg: 18, moitie: true, sy: 1.05 }).cyl([0, 0.14, 0.04], 0.56, 0.56, 0.08, '#ffb000', { seg: 20, r: 0.03 }).bloc([0, 0.24, 0.02], 0.14, 0.5, 0.72, '#ffdb70', { r: 0.06 }).disque([0, 0.36, 0.45], 0.1, 0.05, BLANC, 'z', '#f0461c'),
+  cintre: (f) => f.bloc([0, 0, 0], 0.62, 0.68, 0.24, '#7a5cf0', { r: 0.08 }).bloc([-0.4, 0.36, 0], 0.26, 0.34, 0.22, '#9a7dff', { r: 0.07, rz: -0.5 }).bloc([0.4, 0.36, 0], 0.26, 0.34, 0.22, '#9a7dff', { r: 0.07, rz: 0.5 }).tore([0, 0.68, 0.02], 0.13, 0.045, BLANC, { rx: 1.1, seg: 14 }).disque([0, 0.36, 0.13], 0.13, 0.04, '#ffd23f', 'z', '#7a5cf0').tore([0, 0.93, 0], 0.1, 0.028, '#c9ced6', { seg: 12 }).cyl([0, 0.7, 0], 0.028, 0.028, 0.15, '#c9ced6', { seg: 8 }),
+  couronne: (f) => { f.cyl([0, 0.08, 0], 0.46, 0.5, 0.32, '#ffc93c', { seg: 20, r: 0.03 }).cyl([0, 0.05, 0], 0.5, 0.5, 0.1, '#e89b12', { seg: 20, r: 0.03 }); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + Math.PI / 2, x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42; f.pointe([x, 0.38, z], 0.16, 0.36, '#ffc93c', { seg: 8 }).boule([x, 0.76, z], 0.07, i % 2 ? '#4fb8f0' : '#ff5d6c', { seg: 8 }) } },
+  graphe: (f) => f.bloc([0, 0, 0], 1, 0.08, 0.5, '#5b4a42', { r: 0.03 }).bloc([-0.32, 0.08, 0], 0.24, 0.3, 0.26, '#4fb8f0', { r: 0.04 }).bloc([0, 0.08, 0], 0.24, 0.54, 0.26, '#38c98a', { r: 0.04 }).bloc([0.32, 0.08, 0], 0.24, 0.84, 0.26, '#ff8a2a', { r: 0.04 }),
+  journal: (f) => { f.bloc([-0.26, 0.1, 0], 0.54, 0.76, 0.12, '#1f56b8', { r: 0.03, ry: 0.35 }).bloc([0.26, 0.1, 0], 0.54, 0.76, 0.12, '#1f56b8', { r: 0.03, ry: -0.35 }).bloc([-0.24, 0.14, 0.07], 0.46, 0.68, 0.08, '#fff8ec', { r: 0.02, ry: 0.35 }).bloc([0.24, 0.14, 0.07], 0.46, 0.68, 0.08, '#fff8ec', { r: 0.02, ry: -0.35 }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) f.bloc([s * 0.24, 0.66 - i * 0.15, 0.115], 0.32, 0.05, 0.03, i || s > 0 ? '#c3ab98' : '#ff7a14', { r: 0.01, ry: -s * 0.35 }) },
+  rouage: (f) => { for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.bloc([Math.cos(a) * 0.43, 0.42 + Math.sin(a) * 0.43, 0], 0.2, 0.2, 0.22, '#8793a3', { r: 0.04, rz: a }) } f.disque([0, 0.52, 0], 0.42, 0.24, '#a3aebc', 'z', '#ff7a14').tore([0, 0.52, 0.1], 0.24, 0.05, '#6b7685', { seg: 18 }) },
+  fleches: (f) => { f.bloc([0, 0.44, 0], 0.62, 0.16, 0.18, '#4fa3f0', { r: 0.03 }).bloc([0, 0.21, 0], 0.16, 0.62, 0.18, '#4fa3f0', { r: 0.03 }); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, x = Math.cos(a), y = Math.sin(a), q = (l: number, t: number) => [x * l - y * t, 0.52 + y * l + x * t] as const; f.prisme([0, 0, 0], [q(0.28, -0.22), q(0.56, 0), q(0.28, 0.22)], 0.2, '#ff8a2a') } },
   bobines: (f) => { const b = (x: number, y: number, z: number, c: string, k: string) => { f.cyl([x, y, z], 0.27, 0.27, 0.09, BOIS2, { seg: 16, r: 0.02 }).cyl([x, y + 0.5, z], 0.27, 0.27, 0.09, BOIS2, { seg: 16, r: 0.02 }); for (let i = 0; i < 5; i++) f.cyl([x, y + 0.09 + i * 0.082, z], 0.22, 0.22, 0.082, i % 2 ? c : k, { seg: 16, r: 0.03 }); f.cyl([x, y + 0.58, z], 0.08, 0.08, 0.02, NOIR, { seg: 9 }) }; b(-0.26, 0, -0.08, '#ff8a3d', '#e8641a'); b(0.27, 0, 0.12, '#4fb8f0', '#2f8fd0') },
 }
-export function sculpterBien(b: Image): { g: BufferGeometry; triangles: number } { const f = new Forge(); FAIRE[b](f); return { g: f.finir(), triangles: f.triangles } }
+export function sculpterBien(b: Dessin): { g: BufferGeometry; triangles: number } { const f = new Forge(); FAIRE[b](f); return { g: f.finir(), triangles: f.triangles } }

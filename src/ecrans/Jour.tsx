@@ -10,7 +10,7 @@ import { enStock, niveauSalle } from '../domaine/village.ts'
 import { agir, lire, poser, usePartie } from '../etat/jeu.ts'
 import { ImageArticle } from '../mascotte/Case.tsx'
 import { FONDS } from '../mascotte/Fond.tsx'
-import type { Image } from '../rendu/images.ts'
+import type { Dessin, Image } from '../rendu/images.ts'
 import { annoncer } from '../ui/Annonces.tsx'
 import { Bouton, Jauge, Objet, Onglets, Panneau, Somme } from '../ui/base.tsx'
 import { envoler } from '../ui/envol.ts'
@@ -53,7 +53,7 @@ function RendezVous({ voulue }: { voulue: Vue | null }) {
   )
 }
 
-const Carte = ({ image, titre, children, pied, fait }: { image: Image; titre: ReactNode; children: ReactNode; pied: ReactNode; fait?: boolean }) => (
+const Carte = ({ image, titre, children, pied, fait }: { image: Dessin; titre: ReactNode; children: ReactNode; pied: ReactNode; fait?: boolean }) => (
   <li><div className={`carte fiche fiche-large ${fait ? 'opacity-75' : ''}`}><span className="socle size-[84px]"><Objet quoi={image} taille={70} /></span><span className="text-[20px] leading-tight font-bold">{titre}</span>{children}<div className="mt-auto grid w-full gap-2.5 pt-3">{pied}</div></div></li>
 )
 const Fait = ({ children }: { children: ReactNode }) => <span className="inline-flex min-h-12 items-center justify-center gap-2 font-bold text-vert"><Icone nom="valide" strokeWidth={3} />{children}</span>
@@ -62,7 +62,7 @@ function Aujourdhui({ p }: { p: Partie }) {
   const nav = useNavigate(), c = J.cadeauDuJour(p), pret = J.cadeauPret(p), w = p.jour.semaine, palier = C.SEMAINE[w.prises], reste = p.jour.seances.filter((e) => !e.prise).length
   return (
     <ul className="etagere etagere-large">
-      <Carte image={pret ? imageDe(c) : 'medailles'} titre="Cadeau du jour" fait={!pret} pied={pret ? <Bouton variante="principal" icone="cadeau" data-son="autre" onClick={(e) => prendre(J.pointer, c, e.currentTarget)}>Prendre</Bouton> : <Fait>Pris aujourd’hui</Fait>}>
+      <Carte image="cadeau" titre="Cadeau du jour" fait={!pret} pied={pret ? <Bouton variante="principal" icone="cadeau" data-son="autre" onClick={(e) => prendre(J.pointer, c, e.currentTarget)}>Prendre</Bouton> : <Fait>Pris aujourd’hui</Fait>}>
         <span className="text-[15px] leading-snug text-encre-2">{pret ? `Case ${(p.jour.presence % C.PRESENCE.length) + 1} de ton carnet.` : 'Demain :'}</span><Gains p={p} c={c} />
       </Carte>
       {p.jour.seances.map((e) => {
@@ -167,7 +167,7 @@ function Carriere({ p }: { p: Partie }) {
         <span className="mt-auto pt-2 text-[14px] leading-snug text-encre-2">Et chaque bâtiment amélioré, de plus en plus. Aucun plafond.</span>
       </div></li>
       <li><div className="carte fiche fiche-large" data-univers="amis">
-        <span className={`socle w-full text-violet ${ouvert ? '' : 'opacity-60'}`}><Icone nom="etincelle" taille={48} /></span>
+        <span className={`socle w-full text-violet ${ouvert ? '' : 'opacity-60'}`}><Objet quoi="etoile" taille={54} /></span>
         <span className="text-[20px] leading-tight font-bold">Étoiles du village{p.etoiles > 0 && <span className="tab text-encre-2"> × {p.etoiles}</span>}</span>
         <span className="text-[15px] leading-snug text-encre-2">Les grands travaux d’un village arrivé au bout. Chaque étoile coûte un peu plus cher que la précédente.</span>
         <div className="mt-auto grid w-full gap-2.5 pt-3">{ouvert ? <><span className="inline-flex flex-wrap justify-center gap-x-3 font-bold"><Somme quoi="pieces" n={e.pieces} a={p.pieces} /><Somme quoi="bois" n={e.bois} a={enStock(p, 'bois')} /><Somme quoi="fonte" n={e.fonte} a={enStock(p, 'fonte')} /></span><Bouton variante="principal" data-son="autre" onClick={() => { if (agir(J.etoiler, 'victoire')) annoncer(`${s(lire().etoiles, 'étoile')} au-dessus du village. Un sac en or t’attend.`) }}>Offrir une étoile</Bouton></> : <span className="inline-flex min-h-12 items-center justify-center gap-1.5 font-semibold"><Icone nom="cadenas" taille={18} />Grande Salle {C.ETOILE.salle}</span>}</div>

@@ -6,29 +6,29 @@ import { missionsAPrendre } from '../domaine/missions.ts'
 import { succesAPrendre } from '../domaine/succes.ts'
 import { usePartie } from '../etat/jeu.ts'
 import { changerMode } from '../etat/mode.ts'
-import { BoutonIcone, Panneau, Vignette } from '../ui/base.tsx'
-import { Icone, type NomIcone } from '../ui/icones.tsx'
+import type { Dessin } from '../rendu/images.ts'
+import { BoutonIcone, Objet, Panneau, Vignette } from '../ui/base.tsx'
 import { etat } from './fiche.ts'
 import { amenager } from './Pieds.tsx'
 
 export function Menu() {
   const nav = useNavigate(), p = usePartie(), n = succesAPrendre(p) + missionsAPrendre(p), r = aPrendreAujourdhui(p)
-  const l: [NomIcone, string, string, () => void][] = [
+  const l: [Dessin, string, string, () => void][] = [
     ['cadeau', 'Rendez-vous', r ? `${r} à prendre` : 'Reviens demain', () => nav('/jour')],
-    ['record', 'Carrière', `Niveau ${niveauFort(p)}, ${titre(niveauFort(p)).toLowerCase()}`, () => nav('/jour?vue=carriere')],
-    ['liste', 'Missions et succès', n ? `${n} à prendre` : 'Quoi faire ensuite', () => nav('/missions')],
-    ['amis', 'Habitants', 'Bonheur et métiers', () => nav('/habitants')],
+    ['etoile', 'Carrière', `Niveau ${niveauFort(p)}, ${titre(niveauFort(p)).toLowerCase()}`, () => nav('/jour?vue=carriere')],
+    ['calepin', 'Missions et succès', n ? `${n} à prendre` : 'Quoi faire ensuite', () => nav('/missions')],
+    ['habitants', 'Habitants', 'Bonheur et métiers', () => nav('/habitants')],
     ['cintre', 'Garde-robe', `${p.garde.bobines} bobines à dépenser`, () => nav('/garde-robe')],
     ['couronne', 'Équipe et héros', 'Qui part piller', () => nav('/equipe')],
-    ['progres', 'Comptes', 'Ce que le village gagne', () => nav('/comptes')],
-    ['deplacer', 'Aménager', 'Tout déplacer d’un coup', () => { amenager(); nav('/', { replace: true }) }],
+    ['graphe', 'Comptes', 'Ce que le village gagne', () => nav('/comptes')],
+    ['fleches', 'Aménager', 'Tout déplacer d’un coup', () => { amenager(); nav('/', { replace: true }) }],
     ['marteau', 'Mes bâtiments', 'Le village en liste', () => nav('/batiments')],
-    ['drapeau', 'Journal', 'Revoir tes pillages', () => nav('/journal')],
-    ['reglage', 'Réglages', 'Sons, thème, sauvegarde', () => nav('/reglages')],
+    ['journal', 'Journal', 'Revoir tes pillages', () => nav('/journal')],
+    ['rouage', 'Réglages', 'Sons, thème, sauvegarde', () => nav('/reglages')],
   ]
   return (
     <Panneau plein titre={p.nom}>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-4 pb-2">{l.map(([i, nom, dit, f]) => <li key={nom}><button type="button" className="touche-carte fiche py-4!" onClick={f}><Icone nom={i} taille={40} className="mb-1 text-accent-texte" /><span className="leading-tight font-bold">{nom}</span><span className="text-[14px] leading-snug text-encre-2">{dit}</span></button></li>)}</ul>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-4 pb-2">{l.map(([i, nom, dit, f]) => <li key={nom}><button type="button" className="touche-carte fiche py-3!" onClick={f}><span className="socle mb-0.5"><Objet quoi={i} taille={62} /></span><span className="leading-tight font-bold">{nom}</span><span className="text-[14px] leading-snug text-encre-2">{dit}</span></button></li>)}</ul>
     </Panneau>
   )
 }

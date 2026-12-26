@@ -7,7 +7,7 @@ import { nombre } from '../domaine/temps.ts'
 import type { Partie } from '../domaine/types.ts'
 import { usePortrait } from '../etat/garde.ts'
 import { enStock } from '../domaine/village.ts'
-import type { Image } from '../rendu/images.ts'
+import type { Dessin, Image } from '../rendu/images.ts'
 import { Icone, type NomIcone } from './icones.tsx'
 import { calme, styleObjet } from './objets.ts'
 
@@ -47,7 +47,7 @@ export function Panneau({ titre, children, pied, large, plein, droite, onglets, 
 }
 
 /** Image d'un bien, des pièces ou des médailles. */
-export const Objet = ({ quoi, taille = 28, className = '' }: { quoi: Image; taille?: number; className?: string }) => <span aria-hidden="true" className={`inline-block shrink-0 bg-no-repeat ${className}`} style={styleObjet(quoi, taille)} />
+export const Objet = ({ quoi, taille = 28, className = '' }: { quoi: Dessin; taille?: number; className?: string }) => <span aria-hidden="true" className={`inline-block shrink-0 bg-no-repeat ${className}`} style={styleObjet(quoi, taille)} />
 export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : q === 'bobines' ? (n > 1 ? 'bobines' : 'bobine') : q === 'sac1' || q === 'sac2' || q === 'sac3' ? (n > 1 ? 'sacs' : 'sac') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
 /** Une quantité, avec son image. `a` : ce qu'on a ; s'il n'y en a pas assez, les deux nombres se lisent. */
 export function Somme({ quoi, n, a, plus, taille = 22, className = '' }: { quoi: Image; n: number; a?: number; plus?: boolean; taille?: number; className?: string }) {

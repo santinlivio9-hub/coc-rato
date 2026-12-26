@@ -22,6 +22,8 @@ const raid = (s, fin) => async (p) => {
     window.fort.lancer(); for (let k = 0; k < s * 20 && !c.fini; k++) { c.pas(); c.evenements = [] }
     if (fin) c.jouer({ a: 'arret' })
   }, [s, fin])
+  // Le bilan arrive après la dernière image du combat, lente à dessiner ici.
+  if (fin) { const t = Date.now(); await p.locator('dialog.fin').waitFor(); if (process.env.MESURE) console.log(`bilan en ${Date.now() - t} ms`) }
 }
 const habille = (p) => p.waitForSelector('[data-pret=true]')
 /** nom, partie, ce qu'on fait avant la photo, attente. */

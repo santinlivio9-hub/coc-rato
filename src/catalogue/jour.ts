@@ -1,6 +1,6 @@
 import type { Rarete } from './garde.ts'
 import type { Partie } from '../domaine/types.ts'
-import type { Image } from '../rendu/images.ts'
+import type { Dessin, Image } from '../rendu/images.ts'
 
 /* Ce qui fait revenir : un cadeau par venue, trois séances par jour, une semaine, une carrière. Rien ne se perd si l'on saute un jour. */
 
@@ -40,7 +40,7 @@ export interface Seance {
   id: string
   nom: string
   dit: (n: string) => string
-  image: Image
+  image: Dessin
   mesure: keyof Partie['compteurs']
   /** Selon la Grande Salle, de 1 à 10. */
   but: readonly number[]
@@ -54,13 +54,13 @@ const pilleur = (p: Partie) => a('vestiaire')(p) && a('entrainement')(p) && p.co
 export const SEANCES: readonly Seance[] = [
   { id: 'recolter', nom: 'Tour des champs', dit: (n) => `Récolte ${n} matières.`, image: 'avoine', mesure: 'recoltes', but: [80, 300, 800, 1_800, 3_500, 6_000, 9_000, 13_000, 18_000, 25_000], ou: '/' },
   { id: 'fabriquer', nom: 'Mains à la pâte', dit: (n) => `Fabrique ${n} produits.`, image: 'shaker', mesure: 'fabriques', but: [15, 40, 70, 100, 130, 160, 200, 240, 280, 320], ou: '/' },
-  { id: 'livrer', nom: 'Tournée de livraison', dit: (n) => `Livre ${n} commandes.`, image: 'caisse', mesure: 'commandes', but: [2, 2, 3, 3, 3, 4, 4, 4, 4, 4], possible: a('quai'), ou: '/commandes' },
+  { id: 'livrer', nom: 'Tournée de livraison', dit: (n) => `Livre ${n} commandes.`, image: 'calepin', mesure: 'commandes', but: [2, 2, 3, 3, 3, 4, 4, 4, 4, 4], possible: a('quai'), ou: '/commandes' },
   { id: 'vendre', nom: 'Bonjour, ce sera tout ?', dit: (n) => `Encaisse ${n} pièces en boutique.`, image: 'pieces', mesure: 'ventes', but: [100, 400, 1_200, 3_000, 6_000, 10_000, 16_000, 25_000, 38_000, 55_000], possible: a('boutique'), ou: '/' },
   { id: 'garnir', nom: 'Mise en rayon', dit: (n) => `Remplis ${n} rayons.`, image: 'barre', mesure: 'garnis', but: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5], possible: a('boutique'), ou: '/' },
   { id: 'reveiller', nom: 'Service réveil', dit: (n) => `Réveille ${n} flemmards.`, image: 'habitants', mesure: 'reveils', but: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2], ou: '/' },
   { id: 'repas', nom: 'C’est ma tournée', dit: () => 'Offre un repas au village.', image: 'pancakes', mesure: 'repas', but: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], possible: a('cuisine'), ou: '/reserve' },
-  { id: 'piller', nom: 'Sortie d’équipe', dit: () => 'Gagne un pillage.', image: 'medailles', mesure: 'victoires', but: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], possible: pilleur, raid: true, ou: '/piller' },
-  { id: 'demolir', nom: 'Déménageurs', dit: (n) => `Démolis ${n} bâtiments de La Flemme.`, image: 'haltere', mesure: 'detruits', but: [6, 8, 10, 12, 14, 16, 18, 20, 20, 20], possible: pilleur, raid: true, ou: '/piller' },
+  { id: 'piller', nom: 'Sortie d’équipe', dit: () => 'Gagne un pillage.', image: 'drapeau', mesure: 'victoires', but: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], possible: pilleur, raid: true, ou: '/piller' },
+  { id: 'demolir', nom: 'Déménageurs', dit: (n) => `Démolis ${n} bâtiments de La Flemme.`, image: 'marteau', mesure: 'detruits', but: [6, 8, 10, 12, 14, 16, 18, 20, 20, 20], possible: pilleur, raid: true, ou: '/piller' },
 ]
 export const SEANCES_PAR_JOUR = 3
 export const GAIN_SEANCE: Cadeau = { pieces: 0.4, bobines: 5 }

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { BATIMENTS } from '../catalogue/batiments.ts'
 import { BIENS } from '../catalogue/biens.ts'
 import { BONHEUR } from '../catalogue/economie.ts'
-import { habitants, pensee } from '../domaine/habitants.ts'
+import { habitants, pensee, type Habitant } from '../domaine/habitants.ts'
 import { septJours, totalJour } from '../domaine/comptes.ts'
 import { nombre } from '../domaine/temps.ts'
 import type { Source } from '../domaine/types.ts'
@@ -40,7 +40,7 @@ export function Habitants() {
           ))}</ul>
         </div>
       ) : (
-        <ul className="etagere">{habitants(p).map((h) => (
+        <ul className="etagere">{melanges(habitants(p)).map((h) => (
           <li key={h.rang}><div className="carte fiche p-4!"><Portrait type={(h.metier && METIERS[h.metier]) ?? SANS[h.rang % SANS.length]!} taille={92} /><span className="text-[17px] font-bold">{h.nom}</span><span className="text-[14px] text-encre-2">{h.metier ? BATIMENTS[h.metier].nom : 'Cherche un travail'}</span><span className="text-[14px] leading-snug">« {pensee(p, h.rang, Math.floor(p.t / 3600))} »</span><span className="mt-auto text-[13px] text-encre-2">Plat préféré : {BIENS[h.plat].nom.toLowerCase()}</span></div></li>
         ))}</ul>
       )}
@@ -70,4 +70,9 @@ export function Comptes() {
       </div>
     </Panneau>
   )
+}
+/** Un de chaque métier d'abord : on ne commence pas par quatre fermiers d'affilée. */
+function melanges(l: Habitant[]): Habitant[] {
+  const vus = new Map<string, number>(), tour = l.map((h) => { const c = (h.metier && METIERS[h.metier]) ?? '', n = vus.get(c) ?? 0; vus.set(c, n + 1); return [n, h] as const })
+  return tour.sort((a, b) => a[0] - b[0]).map(([, h]) => h)
 }

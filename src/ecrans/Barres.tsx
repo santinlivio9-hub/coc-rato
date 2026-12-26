@@ -8,6 +8,7 @@ import { succesAPrendre } from '../domaine/succes.ts'
 import { duree, nombre } from '../domaine/temps.ts'
 import type { Partie } from '../domaine/types.ts'
 import { village } from '../domaine/village.ts'
+import type { Dessin } from '../rendu/images.ts'
 import { Bouton, BoutonIcone, Compteur, Objet } from '../ui/base.tsx'
 import { Icone, type NomIcone } from '../ui/icones.tsx'
 
@@ -36,18 +37,18 @@ export function Coin({ p }: { p: Partie }) {
     <div className="ml-auto flex gap-2">
       <div className="verre-fort flex min-h-12 items-center rounded-full">
       <button type="button" onClick={() => nav('/chantiers')} className="flex min-h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4" aria-label={`Ouvriers libres : ${libres} sur ${ouvriers(p)}${prochain ? `. Prochaine fin dans ${duree(prochain.chantier!.fin - p.t)}` : ''}`}>
-        <Icone nom="casque" taille={22} className="text-or" /><span className="chiffres text-[17px]">{libres}/{ouvriers(p)}</span>
+        <Objet quoi="casque" taille={28} /><span className="chiffres text-[17px]">{libres}/{ouvriers(p)}</span>
         {prochain && <span className="tab text-[14px] font-semibold text-encre-2 max-sm:hidden">{duree(prochain.chantier!.fin - p.t)}</span>}
       </button>
-      {p.missions.length >= 3 && <><span aria-hidden="true" className="h-7 w-px bg-trait" /><button type="button" onClick={() => nav('/jour')} className="relative grid size-12 place-items-center rounded-full" aria-label={jour ? `Rendez-vous, ${jour} à prendre` : 'Rendez-vous'}><Icone nom="cadeau" taille={25} className="text-accent-texte" /><Pastille n={jour} /></button></>}
+      {p.missions.length >= 3 && <><span aria-hidden="true" className="h-7 w-px bg-trait" /><button type="button" onClick={() => nav('/jour')} className="relative grid size-12 place-items-center rounded-full" aria-label={jour ? `Rendez-vous, ${jour} à prendre` : 'Rendez-vous'}><Objet quoi="cadeau" taille={31} /><Pastille n={jour} /></button></>}
       </div>
       <span className="relative"><BoutonIcone icone="menu" nom={n ? `Menu, ${n} récompense${n > 1 ? 's' : ''} à prendre` : 'Menu'} className="verre-fort" onClick={() => nav('/menu')} /><Pastille n={n} /></span>
     </div>
   )
 }
-const Onglet = ({ icone, nom, n = 0, guide, onClick, dit }: { icone: NomIcone; nom: ReactNode; n?: number; guide: string; onClick: () => void; dit?: string }) => (
+const Onglet = ({ image, nom, n = 0, guide, onClick, dit }: { image: Dessin; nom: ReactNode; n?: number; guide: string; onClick: () => void; dit?: string }) => (
   <button type="button" data-guide={guide} {...(guide === 'stock' && { 'data-compteur': 'reserve' })} aria-label={dit} onClick={onClick} className="relative flex min-h-[54px] min-w-[70px] flex-col items-center justify-center rounded-full px-1 text-[14px] font-semibold active:bg-surface-2 sm:min-w-[92px] sm:px-3">
-    <Icone nom={icone} taille={24} />{nom}<Pastille n={n} />
+    <Objet quoi={image} taille={33} className="-mt-0.5" />{nom}<Pastille n={n} />
   </button>
 )
 export function Barre({ p, nb, toutPrendre }: { p: Partie; nb: number; toutPrendre: () => void }) {
@@ -55,9 +56,9 @@ export function Barre({ p, nb, toutPrendre }: { p: Partie; nb: number; toutPrend
   return (
     <div className="flex flex-wrap items-end justify-center gap-2">
       <nav aria-label="Actions" className="verre flex items-center gap-0.5 rounded-full p-1.5 sm:gap-1.5">
-        <Onglet icone="marteau" nom="Construire" guide="construire" onClick={() => nav('/construire')} />
-        <Onglet icone="cube" nom="Réserve" guide="stock" onClick={() => nav('/reserve')} />
-        {quai && <Onglet icone="bon" nom="Commandes" n={prets} guide="commandes" onClick={() => nav('/commandes')} dit={prets ? `Commandes, ${prets} à livrer` : 'Commandes'} />}
+        <Onglet image="marteau" nom="Construire" guide="construire" onClick={() => nav('/construire')} />
+        <Onglet image="caisse" nom="Réserve" guide="stock" onClick={() => nav('/reserve')} />
+        {quai && <Onglet image="calepin" nom="Commandes" n={prets} guide="commandes" onClick={() => nav('/commandes')} dit={prets ? `Commandes, ${prets} à livrer` : 'Commandes'} />}
         <Bouton variante="principal" icone="drapeau" data-guide="piller" className="min-h-[54px]! px-3.5! text-[16px] sm:px-6! sm:text-[18px]" onClick={() => nav('/piller')}>Piller</Bouton>
       </nav>
       {nb > 0 && <button type="button" onClick={toutPrendre} data-son="autre" aria-label={`Tout ramasser, ${nb} bâtiment${nb > 1 ? 's' : ''}`} className="verre-fort relative grid size-[66px] place-items-center rounded-full text-accent-texte max-sm:order-first max-sm:ml-auto sm:absolute sm:right-0 sm:bottom-0"><Icone nom="panier" taille={32} /><Pastille n={nb} /></button>}
