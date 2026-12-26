@@ -4,6 +4,7 @@ import { estProducteur, PRODUCTION } from '../catalogue/batiments.ts'
 import { BIENS, estMatiere, PRODUITS, RECETTES, TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 import { CLIENTS } from '../catalogue/clients.ts'
 import * as E from '../catalogue/economie.ts'
+import { bonus } from './saison.ts'
 import { EVENEMENTS, type Evenement } from '../catalogue/evenements.ts'
 import { non, oui, payer } from './caisse.ts'
 import { gagner } from './comptes.ts'
@@ -57,7 +58,7 @@ export const commandes = (p: Partie): Commande[] => p.quai.filter((c): c is Comm
 /** Quantité d'un bien attendue par les commandes en cours. */
 export const promis = (p: Partie, b: Bien): number => commandes(p).reduce((s, c) => s + c.lots.reduce((t, l) => t + (l.bien === b ? l.n : 0), 0), 0)
 export const pretesALivrer = (p: Partie): number => commandes(p).filter((c) => assez(p, c.lots)).length
-export const paieCommande = (p: Partie, c: Commande): number => Math.round(c.pieces * (evenement(p).commande ?? 1) * (village(p).trophees.has('couronne') ? 1 + E.TROPHEE * 2 : 1))
+export const paieCommande = (p: Partie, c: Commande): number => Math.round(c.pieces * (evenement(p).commande ?? 1) * bonus(p, 'commande') * (village(p).trophees.has('couronne') ? 1 + E.TROPHEE * 2 : 1))
 export function livrer(p: Partie, id: number): Resultat {
   const c = commandes(p).find((e) => e.id === id)
   if (!c) return non('Cette commande n’est plus là.')

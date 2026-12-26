@@ -26,7 +26,7 @@ export function Habitants() {
     <Panneau plein titre="Habitants" droite={<span className="sceau"><Icone nom="amis" taille={20} />{v.habitants}</span>}
       onglets={<Onglets nom="Vue" valeur={vue} onChange={setVue} options={[{ v: 'humeur', nom: 'Bonheur' }, { v: 'gens', nom: 'Qui fait quoi' }]} />}>
       {vue === 'humeur' ? (
-        <div className="grid grid-cols-1 gap-6 landscape:grid-cols-[0.8fr_1.2fr]">
+        <div className="grid grid-cols-1 gap-6 grid-cols-[0.8fr_1.2fr]">
           <div className="text-center">
             <Icone nom={f.icone} taille={104} className={`mx-auto ${f.ton}`} />
             <p className="chiffres text-[40px] leading-none">{v.bonheur}<span className="text-[18px] text-encre-2"> / 100</span></p>
@@ -54,8 +54,8 @@ export function Comptes() {
   const p = usePartie(), nav = useNavigate(), l = septJours(p), [vu, setVu] = useState(6), max = Math.max(1, ...l.map(totalJour)), j = l[vu]!, nom = (i: number) => (i === 6 ? 'Aujourd’hui' : i === 5 ? 'Hier' : `Il y a ${6 - i} j`)
   return (
     <Panneau plein titre="Comptes" droite={<Bouton icone="courrier" className="px-4!" onClick={() => nav('/reserve')}>Réserve</Bouton>}>
-      <div className="grid grid-cols-1 gap-6 landscape:grid-cols-[1.2fr_0.8fr]">
-        <div role="radiogroup" aria-label="Pièces gagnées par jour" className="flex h-[min(240px,58dvh)] items-stretch gap-2">{l.map((c, i) => {
+      <div className="grid grid-cols-1 gap-6 grid-cols-[1.2fr_0.8fr]">
+        <div role="radiogroup" aria-label="Pièces gagnées par jour" className="flex h-[min(240px,calc(var(--h)*0.58))] items-stretch gap-2">{l.map((c, i) => {
           const n = totalJour(c)
           return (
             <button key={c.jour} type="button" role="radio" aria-checked={i === vu} aria-label={`${nom(i)} : ${nombre(n)} pièces`} onClick={() => setVu(i)} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">

@@ -160,6 +160,8 @@ export class Terrain {
   private readonly veiller = () => { if (document.hidden || this.arrete) { cancelAnimationFrame(this.image); this.image = 0 } else if (!this.image && !this.detruit) { this.dernier = performance.now(); this.sale = true; this.image = requestAnimationFrame(this.tour) } }
   /** Cadre tout le terrain, tant que le doigt n'a pas bougé la vue. */
   private tout: boolean
+  /** Le village et ses habitants sont vraiment à l'écran. */
+  get pret(): boolean { return this.mesures.images > 1 && !this.foule.attend }
   mesures = { images: 0, temps: 0, appels: 0, triangles: 0, ecart: 0 }
 
   constructor(el: HTMLElement, reactions: Reactions, { quartier = 'maison' as Quartier, nom = 'base', graine = 7, desordre = false, tout = false, cote = TAILLE } = {}) {

@@ -1,3 +1,4 @@
+import { dansElement } from '../rendu/ecran.ts'
 import { useEffect, useRef, useState } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { rendreMoteur } from '../rendu/moteur.ts'
@@ -88,15 +89,16 @@ export default function Vue3D(p: Props) {
     tourner.current = () => { if (reste <= 0) { reste = Math.PI * 2; elan = 0 } }
     redessiner.current = () => { if (vivant && habille) { plateau.masc.maj(0, 0, true); dessiner(true) } }
 
-    let appui: { x: number; y: number; bouge: boolean } | null = null
-    const bas = (e: PointerEvent) => { appui = { x: e.clientX, y: e.clientY, bouge: false }; elan = 0; viser(e) }
-    const viser = (e: PointerEvent) => { const q = b.getBoundingClientRect(); plateau.masc.regarder(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2) }
+    const lieu = (e: PointerEvent) => dansElement(b, e.clientX, e.clientY).x
+    let appui: { x: number; bouge: boolean } | null = null
+    const bas = (e: PointerEvent) => { appui = { x: lieu(e), bouge: false }; elan = 0; viser(e) }
+    const viser = (e: PointerEvent) => { const q = dansElement(b, e.clientX, e.clientY); plateau.masc.regarder((q.x / b.clientWidth) * 2 - 1, 1 - (q.y / b.clientHeight) * 2) }
     const bouger = (e: PointerEvent) => {
       if (!appui) return
-      const dx = e.clientX - appui.x
+      const x = lieu(e), dx = x - appui.x
       if (!appui.bouge && Math.abs(dx) < 7) return
-      if (!appui.bouge) { appui.bouge = true; appui.x = e.clientX; r.domElement.setPointerCapture(e.pointerId); return }
-      appui.x = e.clientX
+      if (!appui.bouge) { appui.bouge = true; appui.x = x; r.domElement.setPointerCapture(e.pointerId); return }
+      appui.x = x
       az += dx * 0.011
       elan = dx * 0.35
       if (fixe) redessiner.current()

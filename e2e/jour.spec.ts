@@ -5,7 +5,7 @@ test('le rendez-vous du jour : cadeau, séance, sac, et rien de repris après un
   const erreurs = await ouvrir(page, { sacs: { toile: 1, cuir: 1, or: 0 }, missions: ['recolte', 'vente', 'champ'] })
   // Une séance déjà faite, pour pouvoir la prendre.
   await page.evaluate(() => { const p = window.fort.partie(), [s, ...reste] = p.jour.seances; window.fort.poser({ ...p, jour: { ...p.jour, seances: [{ ...s!, but: 0 }, ...reste] } }, 0) })
-  await bouton(page, /^Rendez-vous/).click()
+  await bouton(page, /^Cadeaux/).click()
   const avant = await partie(page), prendre = page.getByRole('dialog').getByRole('button', { name: 'Prendre' }).first()
   await prendre.click()
   await expect(page.getByText('Pris aujourd’hui')).toBeVisible()
@@ -26,9 +26,10 @@ test('le rendez-vous du jour : cadeau, séance, sac, et rien de repris après un
   expect(q.jour.presence).toBe(1); expect(q.sacs).toEqual({ toile: 1, cuir: 0, or: 0 }); expect(q.garde.articles).toEqual(p.garde.articles)
   expect(erreurs).toEqual([])
 })
+// Graine fixe : le même village à chaque fois, sinon le hasard décide du résultat.
 test('la Tournée : gagner un étage ouvre le suivant', async ({ page }) => {
   const erreurs = await ouvrir(page)
-  await page.evaluate(() => { const p = window.fort.partie(); window.fort.poser({ ...p, equipe: { debutant: 12, basketteur: 8 }, batiments: p.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau: 3 } : b)) }, 0) })
+  await page.evaluate(() => { const p = window.fort.partie(); window.fort.poser({ ...p, graine: 3, equipe: { debutant: 12, basketteur: 8 }, batiments: p.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau: 3 } : b)) }, 0) })
   await page.goto('/#/piller')
   await page.getByRole('radio', { name: 'Tournée' }).click()
   await bouton(page, 'Y aller').click()

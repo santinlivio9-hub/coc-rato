@@ -66,7 +66,7 @@ export function Marche() {
     const libre = Math.max(0, enStock(p, b) - C.promis(p, b)), n = Math.floor(enStock(p, b) * k), matiere = (MATIERES as Bien[]).includes(b), achat = Math.max(1, Math.min(50, Math.floor(capacite(p, b) - enStock(p, b))))
     return (
       <Panneau plein titre={BIENS[b].nom} droite={<Bouton icone="retour" className="px-4!" onClick={() => { setB(null); setK(1) }}>Tous les prix</Bouton>}>
-        <div className="grid items-center gap-6 landscape:grid-cols-[0.6fr_1.3fr_0.9fr]">
+        <div className="grid items-center gap-6 grid-cols-[0.6fr_1.3fr_0.9fr]">
           <div className="text-center"><span className="socle mx-auto w-full max-w-44"><Objet quoi={b} taille={128} /></span><p className={`font-bold ${bon(b).ton}`}>{bon(b).nom} aujourd’hui</p></div>
             <div className="carte grid gap-3 p-5!">
               <h3>Vendre</h3>

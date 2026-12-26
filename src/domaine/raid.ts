@@ -10,6 +10,7 @@ import { generer } from './combat/generateur.ts'
 import { VERSION_COMBAT } from './combat/moteur.ts'
 import type { Attaquant, BaseCombat, Bilan, Config } from './combat/types.ts'
 import { evenement } from './commerce.ts'
+import { bonus } from './saison.ts'
 import { gainEtage, TOURNEE, type Sac } from '../catalogue/jour.ts'
 import { donner } from './jour.ts'
 import { gagner } from './comptes.ts'
@@ -23,7 +24,7 @@ export const attaquantDe = (p: Partie): Attaquant => ({
   heros: herosPrets(p).map((type) => ({ type, niveau: niveauDe(p, 'podium') })), aides: { ...p.aides },
 })
 /** Butin d'un village, avec l'événement du jour. `part` : ce qu'il lui reste. */
-const butin = (p: Partie, b: BaseCombat, part: number): BaseCombat['butin'] => ({ pieces: Math.floor(b.butin.pieces * part * (evenement(p).butin ?? 1)), caisses: Math.round(b.butin.caisses * part) })
+const butin = (p: Partie, b: BaseCombat, part: number): BaseCombat['butin'] => ({ pieces: Math.floor(b.butin.pieces * part * (evenement(p).butin ?? 1) * bonus(p, 'butin')), caisses: Math.round(b.butin.caisses * part) })
 const config = (p: Partie, base: BaseCombat, part: number): Config => ({ version: VERSION_COMBAT, graine: p.graine, base: { ...base, butin: butin(p, base, part) }, attaquant: attaquantDe(p) })
 
 /** Village de La Flemme. Une fois les trois disques gagnés, il n'y reste qu'un quart du butin. */

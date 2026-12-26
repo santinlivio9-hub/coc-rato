@@ -35,7 +35,7 @@ function Grandir({ p, b }: { p: Partie; b: Bat }) {
   const nouveau = b.type === 'salle' && suite ? TYPES.map((t): [TypeBatiment, number] => [t, BATIMENTS[t].nombre[b.niveau]! - BATIMENTS[t].nombre[b.niveau - 1]!]).filter(([t, n]) => n > 0 && estPlein(t)) : []
   const metier = b.niveau > 0 && !b.chantier && ['ferme', 'atelier', 'commerce'].includes(f.famille)
   return (
-    <div className="grid gap-6 landscape:grid-cols-[minmax(230px,0.8fr)_1.2fr]">
+    <div className="grid gap-6 grid-cols-[minmax(230px,0.8fr)_1.2fr]">
       <div>
         <div className="flex items-center justify-center gap-2">
           <span className="socle p-2"><Vignette type={b.type} niveau={b.niveau} taille={suite ? 116 : 160} /></span>

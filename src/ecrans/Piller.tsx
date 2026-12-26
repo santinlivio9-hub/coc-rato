@@ -28,7 +28,7 @@ export function Piller() {
   const liberer = (id: string) => { const b = TOUTES.find((e) => e.id === id)!, base = lireDessin(b); prevoir({ lieu: { genre: 'campagne', id }, nom: b.nom, config: R.raidCampagne(lire(), id, base), quartier: b.quartier, bien: base.bien!, idee: b.idee }); nav('/combat', { replace: true }) }
   const monter = () => { const q = lire(), n = R.etageSuivant(q), c = R.raidEtage(q); prevoir({ lieu: { genre: 'tournee', id: String(n) }, nom: `Tournée, étage ${n}`, config: c, quartier: CAMPAGNE[Math.floor((n - 1) / 5) % CAMPAGNE.length]!.id, bien: c.base.bien ?? 'bois' }); nav('/combat', { replace: true }) }
   return (
-    <Panneau plein titre="Piller" droite={<Bouton icone="amis" className="px-4!" onClick={() => nav('/equipe')}>{pret ? 'Équipe' : 'Former une équipe'}</Bouton>}
+    <Panneau large gauche titre="Piller" droite={<Bouton icone="amis" className="px-4!" onClick={() => nav('/equipe')}>{pret ? 'Équipe' : 'Former une équipe'}</Bouton>}
       onglets={<Onglets nom="Où aller" valeur={vue} onChange={setVue} options={[{ v: 'voisins' as Vue, nom: 'Voisins' }, { v: 'tournee' as Vue, nom: 'Tournée' }, ...CAMPAGNE.map((e) => ({ v: e.id as Vue, nom: <>{e.nom}{e.bases.some((b) => b.id === suite?.id) && <Icone nom="drapeau" taille={16} className="ml-1.5 inline" />}</> }))]} />}>
       {!pret && <p className="mb-3 flex items-center gap-3 font-semibold"><Portrait type="basketteur" taille={48} />Personne pour y aller. Entraîne quelques équipiers d’abord.</p>}
       {q ? <Quartier p={p} q={q} pret={pret} aller={liberer} /> : vue === 'tournee' ? <Tournee p={p} pret={pret} aller={monter} /> : <Voisins p={p} pret={pret} aller={chez} />}

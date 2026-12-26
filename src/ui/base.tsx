@@ -27,13 +27,13 @@ export function BoutonIcone({ icone, nom, className = '', ...p }: ButtonHTMLAttr
   return <button type="button" aria-label={nom} className={`touche grid size-12 shrink-0 place-items-center rounded-[16px] ${className}`} {...p}><Icone nom={icone} /></button>
 }
 
-/** Panneau posé sur le terrain : à droite en paysage, en bas en portrait. On le referme d'un appui à côté, par la croix ou par Retour. */
-export function Panneau({ titre, children, pied, large, plein, droite, onglets, onFermer }: { titre: string; children: ReactNode; pied?: ReactNode; large?: boolean; /** Toute la page. */ plein?: boolean; /** Rayons, à côté du titre en paysage et dessous en portrait. */ onglets?: ReactNode; droite?: ReactNode; onFermer?: () => void }) {
+/** Panneau posé sur le terrain : à droite, ou à gauche. On le referme d'un appui à côté, par la croix ou par Retour. */
+export function Panneau({ titre, children, pied, large, gauche, plein, droite, onglets, onFermer }: { /** Glisse depuis la gauche. */ gauche?: boolean; titre: string; children: ReactNode; pied?: ReactNode; large?: boolean; /** Toute la page. */ plein?: boolean; /** Rayons, à côté du titre en paysage et dessous en portrait. */ onglets?: ReactNode; droite?: ReactNode; onFermer?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId(), nav = useNavigate()
   const fermer = onFermer ?? (() => nav('/', { replace: true }))
   useEffect(() => { const d = ref.current; if (d && !d.open) { d.showModal(); d.focus() } return () => d?.close() }, [])
   return (
-    <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === ref.current) fermer() }} className={`panneau ${large ? 'panneau-large' : ''} ${plein ? 'panneau-plein' : ''}`}>
+    <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === ref.current) fermer() }} className={`panneau ${large ? 'panneau-large' : ''} ${plein ? 'panneau-plein' : ''} ${gauche ? 'panneau-gauche' : ''}`}>
       <div className="panneau-tete flex items-center gap-3 pt-4 pr-4 pb-3 pl-6">
         <h2 id={id} className="min-w-0 text-[25px]">{titre}</h2>
         <div className="panneau-onglets">{onglets}</div>

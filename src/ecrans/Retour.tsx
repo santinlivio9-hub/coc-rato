@@ -6,6 +6,8 @@ import { ramasser } from '../domaine/production.ts'
 import { duree, nombre } from '../domaine/temps.ts'
 import { lire, oublierAbsence, poser, useAbsence, usePartie } from '../etat/jeu.ts'
 import { Bouton, Objet, Somme, Vignette } from '../ui/base.tsx'
+import { Icone } from '../ui/icones.tsx'
+import { nomSaison, resteSaison } from '../domaine/saison.ts'
 import { jouer } from '../ui/son.ts'
 import type { Bien } from '../catalogue/biens.ts'
 
@@ -21,9 +23,10 @@ export function Retour() {
       <div className="min-w-0">
         <h2 id="retour" className="text-[27px]">Te revoilà !</h2>
         <p className="mt-1 text-encre-2">{duree(Math.floor(a.duree / 60) * 60)} d’absence. Le village a continué sans toi.</p>
-        {!rien && <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[17px]">{g.pieces > 0 && <li><Somme quoi="pieces" n={g.pieces} plus taille={26} /></li>}{lots.map(([b, n]) => <li key={b} className="inline-flex items-center gap-1"><Objet quoi={b} taille={26} /><span className="chiffres">+{nombre(Math.floor(n))}</span></li>)}</ul>}
-        {a.finis.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{a.finis.slice(0, 5).map((f, i) => <li key={i} className="sceau"><Vignette type={f.type} niveau={f.niveau} taille={30} />{BATIMENTS[f.type].nom} niv. {f.niveau}</li>)}</ul>}
-        <div className="mt-4 flex flex-wrap gap-3"><Bouton variante="principal" className="px-6!" onClick={() => { if (!rien) { poser(ramasser(lire()).partie); jouer('pieces') } oublierAbsence() }}>{rien ? 'Au travail' : 'Tout ramasser'}</Bouton>{cadeau && <Bouton icone="cadeau" className="px-4!" onClick={() => { if (!rien) { poser(ramasser(lire()).partie); jouer('pieces') } oublierAbsence(); nav('/jour') }}>Voir mon cadeau</Bouton>}</div>
+        {!rien && <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[17px]">{g.pieces > 0 && <li><Somme quoi="pieces" n={g.pieces} plus taille={26} /></li>}{lots.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([b, n]) => <li key={b} className="inline-flex items-center gap-1"><Objet quoi={b} taille={26} /><span className="chiffres">+{nombre(Math.floor(n))}</span></li>)}{lots.length > 4 && <li className="text-encre-2">et {lots.length - 4} autre{lots.length > 5 ? 's' : ''} bien{lots.length > 5 ? 's' : ''}</li>}</ul>}
+        {a.finis.length > 0 && <><p className="mt-2 text-[14px] font-semibold text-encre-2">Travaux finis</p><ul className="mt-1 flex gap-2">{a.finis.slice(0, 5).map((f, i) => <li key={i} className="relative grid w-[82px] justify-items-center rounded-[16px] bg-surface-2 px-1 pt-1 pb-1.5 text-center text-[12px] leading-tight font-bold"><Vignette type={f.type} niveau={f.niveau} taille={46} /><span className="w-full truncate">{BATIMENTS[f.type].nom}</span><span className="tab text-encre-2">niv. {f.niveau}</span><Icone nom="valide" taille={20} strokeWidth={4} className="absolute top-1 right-1 text-vert" /></li>)}{a.finis.length > 5 && <li className="grid place-items-center px-1 font-bold">+{a.finis.length - 5}</li>}</ul></>}
+        {p.missions.length >= 3 && <p className="mt-2 flex items-center gap-1.5 text-[15px] text-encre-2"><Objet quoi="jeton" taille={24} />Saison « {nomSaison(p)} » : encore {duree(Math.ceil(resteSaison(p) / 3600) * 3600)}.</p>}
+        <div className="mt-3 flex flex-wrap gap-3"><Bouton variante="principal" className="px-6!" onClick={() => { if (!rien) { poser(ramasser(lire()).partie); jouer('pieces') } oublierAbsence() }}>{rien ? 'Au travail' : 'Tout ramasser'}</Bouton>{cadeau && <Bouton icone="cadeau" className="px-4!" onClick={() => { if (!rien) { poser(ramasser(lire()).partie); jouer('pieces') } oublierAbsence(); nav('/jour') }}>Voir mon cadeau</Bouton>}</div>
       </div>
     </dialog>
   )

@@ -1,7 +1,7 @@
 import { TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 
 /** Ordre des images dans `public/biens.webp`. */
-export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse', 'bobines', 'sac1', 'sac2', 'sac3', 'marteau', 'calepin', 'drapeau', 'cadeau', 'etoile', 'casque', 'cintre', 'couronne', 'graphe', 'journal', 'rouage', 'fleches'] as const
+export const IMAGES = [...TOUS_BIENS, 'pieces', 'medailles', 'habitants', 'caisse', 'bobines', 'sac1', 'sac2', 'sac3', 'marteau', 'calepin', 'drapeau', 'cadeau', 'etoile', 'casque', 'cintre', 'couronne', 'graphe', 'journal', 'rouage', 'fleches', 'cafe', 'jeton'] as const
 export type Image = Bien | 'pieces' | 'medailles' | 'habitants' | 'caisse' | 'bobines' | 'sac1' | 'sac2' | 'sac3'
 /** Images des menus : des objets, pas des quantités. */
 export type Dessin = (typeof IMAGES)[number]

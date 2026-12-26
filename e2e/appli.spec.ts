@@ -11,7 +11,7 @@ test('sans réseau, le jeu s’ouvre quand même', async ({ page, context }) => 
   await page.waitForFunction(() => window.fort)
   expect((await partie(page)).pieces).toBeGreaterThanOrEqual(1234)
   await page.goto('/#/heros/rato')
-  await expect(page.locator('.heros-3d canvas')).toBeVisible()
+  await expect(page.locator('.heros-3d canvas')).toBeVisible({ timeout: 40_000 })
   await expect(page.locator('.heros-3d > span')).toHaveCount(0, { timeout: 40_000 })
 })
 test('réglages : thème, export, import, effacer', async ({ page }) => {

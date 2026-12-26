@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Batiment } from './ecrans/Batiment.tsx'
 import { Chantiers } from './ecrans/Chantiers.tsx'
@@ -18,13 +19,17 @@ import { Retour } from './ecrans/Retour.tsx'
 import { Village } from './ecrans/Village.tsx'
 import { useEtat } from './etat/jeu.ts'
 import { Annonces } from './ui/Annonces.tsx'
+import { avancer, useCharge } from './ui/chargement.ts'
 import { MiseAJour } from './ui/MiseAJour.tsx'
 
 /** Écrans avec leur propre 3D : le village est démonté pendant ce temps, il n'y a qu'un moteur. */
 const PLEINS = ['/combat', '/heros', '/garde-robe']
 
 export function App() {
-  const etat = useEtat(), { pathname } = useLocation()
+  const etat = useEtat(), charge = useCharge(), { pathname } = useLocation()
+  // Ces écrans n'attendent pas le village.
+  const seul = etat === 'pret' && PLEINS.some((c) => pathname.startsWith(c))
+  useEffect(() => { if (seul) avancer('village') }, [seul])
   if (etat !== 'pret') return null
   return (
     <>
@@ -53,7 +58,7 @@ export function App() {
         <Route path="/combat" element={<Combat />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {pathname === '/' && <Retour />}
+      {pathname === '/' && charge && <Retour />}
       <MiseAJour />
       <Annonces />
     </>

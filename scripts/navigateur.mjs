@@ -14,13 +14,15 @@ export async function ouvrir() {
   return { nav, async fermer() { await nav.close(); try { process.kill(-s.pid) } catch { /* déjà fermé */ } } }
 }
 /** Ouvre le jeu avec cette partie déjà enregistrée. */
-export async function jeu(nav, partie, { l = 844, h = 390, theme = 'sombre', echelle = 1 } = {}) {
+export async function jeu(nav, partie, { l = 844, h = 390, theme = 'sombre', echelle = 1, quand } = {}) {
   const c = await nav.newContext({ viewport: { width: l, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: echelle, locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' }), p = await c.newPage(), erreurs = []
   p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
+  if (quand) await p.clock.install({ time: new Date(quand) })
   await p.addInitScript((t) => localStorage.setItem('rato-fort-theme', t), theme)
   await p.goto(ADRESSE)
   await p.waitForFunction(() => window.fort)
   if (partie) await p.evaluate((q) => window.fort.poser({ ...q, horloge: Date.now() }, 0), partie)
+  await p.waitForFunction(() => !document.getElementById('chargement'), null, { timeout: 30_000 })
   await p.waitForTimeout(400)
   return { p, c, erreurs }
 }

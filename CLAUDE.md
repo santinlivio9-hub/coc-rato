@@ -6,11 +6,12 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - `npm run dev` : développement
 - `npm run verifier` : types, lint, tests unitaires (dont la simulation de la progression et l'équilibrage des pillages)
 - `npm run build`, puis `npm run e2e` : tests Playwright sur la version construite
-- `npm run captures` : tous les écrans, paysage et portrait, clair et sombre, dans `captures/` (build d'abord)
+- `npm run captures` : tous les écrans, en paysage et sur un téléphone tenu debout, clair et sombre, dans `captures/` (build d'abord)
 - `npm run fluidite` : appels de dessin, triangles et temps par image avec le village le plus lourd (build d'abord)
 - `npm run hors-ligne` : coupe le réseau et ouvre les écrans, garde-robe comprise (build d'abord)
 - `npm run gens` : refait les personnages 3D du village (`public/gens/`) à partir de `src/mascotte/` et `src/catalogue/allures.ts`, puis `npm run portraits` pour leurs images
 - `npm run vignettes` : refait les images de bâtiments (`public/vignettes/`) après un changement de `rendu/batiments.ts`
+- `npm run affiche` : refait l'image de l'écran de chargement (`public/images/chargement.webp`, build d'abord)
 - `npm run icones` : refait les icônes de l'appli
 - `npm run equilibre` : chiffres détaillés des raids par niveau de Grande Salle
 
@@ -21,6 +22,8 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Schéma Dexie jamais modifié en place : nouvelle `version(n)`. Format de partie : `VERSION_PARTIE` et une migration dans `domaine/migrations.ts`, avec son test.
 - Un bouton visible fonctionne.
 - Rendez-vous du jour : valeurs dans `catalogue/jour.ts`, règles dans `domaine/jour.ts`. Rien ne se perd en sautant un jour, rien ne se paie en argent réel, les chances d'un sac sont affichées.
+
+- Saison : une piste par mois (`catalogue/saison.ts`, `domaine/saison.ts`). Les jetons viennent de compteurs déjà tenus, jamais d'un compteur à part.
 
 ## Combat
 - `src/domaine/combat/` est déterministe : pas fixe de 1/20 s, hasard à graine, et seulement `+ - * /` et `Math.sqrt` (pas de `sin`, `hypot`, `pow` : ils varient d'un navigateur à l'autre).
@@ -36,7 +39,9 @@ Village à faire grandir et pillages, PWA iPhone, en français, hors ligne, sans
 - Dessiner seulement si quelque chose bouge ; couper quand la page est cachée ou couverte par un panneau.
 
 ## Interface
-- Paysage d'abord (choix de Livio), le portrait marche aussi. Style Braise de Rato Track, couleurs par les variables de `styles.css`, contraste AA.
+- Toujours en paysage (choix de Livio, dont le téléphone est verrouillé debout) : tenu debout, le jeu pivote en CSS. Donc jamais de `vw`, `vh`, `env()` ni de variante `sm:`/`landscape:` : prendre `--l`, `--h`, `--sh`, `--sd`, `--sb`, `--sg`. Un doigt ou un `getBoundingClientRect` passe par `rendu/ecran.ts`. Tout ce qui s'ouvre au-dessus de la page (dialogue, popover) pivote par son propre bloc en bas de `styles.css`.
+- Écran de chargement dans `index.html`, barre poussée par `ui/chargement.ts`, phrases dans `catalogue/astuces.ts`.
+- Style Braise de Rato Track, couleurs par les variables de `styles.css`, contraste AA.
 - Verre flou seulement pour ce qui flotte sur le terrain. Au plus 6 éléments posés dessus. Zones tactiles de 48 px.
 - Écrans aérés : une page par sujet (`Panneau plein`), cartes dans une `.etagere`, onglets dans l'en-tête. Tout doit tenir dans 844 × 390.
 - Jamais d'information par la couleur seule. Pas d'emoji. Animations coupées par « réduire les animations ».

@@ -7,6 +7,8 @@ import { regler as reglerCours } from './equipe.ts'
 import { contour, libre, taille } from './grille.ts'
 import { hasard } from './hasard.ts'
 import { nouveauJour, ouvrirJour } from './jour.ts'
+import { CAFE } from '../catalogue/saison.ts'
+import { bonus, nouvelleSaison } from './saison.ts'
 import { avancer, nombre } from './temps.ts'
 import { BOBINES } from '../catalogue/garde.ts'
 import { filer, nouvelleGarde } from './garde.ts'
@@ -14,7 +16,7 @@ import { obstacle, occupation, semer, sousBatiment } from './terrain.ts'
 import type { Batiment, Dormeur, Partie, Place, Resultat } from './types.ts'
 import { compte, enStock, niveauSalle, solder, sortir, village } from './village.ts'
 
-export const VERSION_PARTIE = 4
+export const VERSION_PARTIE = 5
 export const NOM_DEPART = 'Ratoville'
 
 /** Ce qu'un bâtiment a dans le ventre dès qu'il est bâti. */
@@ -34,7 +36,7 @@ export function nouvellePartie(horloge: number, graine = 1): Partie {
     batiments, chemins, parcelles: [...E.PARCELLES_DEPART], nature: semer(graine, batiments).filter((n) => !chemins[n.y * E.TAILLE + n.x]), repas: null, dernierPlat: null, quai: [], dormeurs: { liste: [], prochain: 60 },
     missions: [], trophees: [], equipe: {}, modele: {}, aides: {}, niveaux: {}, cours: null, repos: {}, campagne: {}, voisins: {}, succes: [],
     compteurs: { recoltes: 0, fabriques: 0, ventes: 0, commandes: 0, marche: 0, gagne: 0, raids: 0, victoires: 0, troisDisques: 0, butin: 0, detruits: 0, pouvoirs: 0, reveils: 0, degages: 0, repas: 0, ameliorations: 0, garnis: 0, seances: 0 },
-    comptes: [], garde: nouvelleGarde(), jour: nouveauJour(), sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0, jourVictoire: '',
+    comptes: [], garde: nouvelleGarde(), jour: nouveauJour(), saison: nouvelleSaison(), cafes: 0, sacs: { toile: 0, cuir: 0, or: 0 }, tires: 0, rang: 1, etage: 0, etoiles: 0, jourVictoire: '',
   }
   return ouvrirJour(p)
 }
@@ -53,7 +55,13 @@ export function prix(t: TypeBatiment, niveau: number): Cout {
   return { pieces: f.medailles ? 0 : n, medailles: f.medailles ? n : 0, bois: f.bois[i] ?? 0, fonte: f.fonte[i] ?? 0 }
 }
 /** Durée d'un chantier lancé maintenant, événement du jour compris. */
-export const tempsChantier = (p: Partie, t: TypeBatiment, niveau: number): number => Math.round((BATIMENTS[t].duree[niveau - 1] ?? 0) * (evenement(p).chantier ?? 1))
+export const tempsChantier = (p: Partie, t: TypeBatiment, niveau: number): number => Math.round((BATIMENTS[t].duree[niveau - 1] ?? 0) * (evenement(p).chantier ?? 1) * bonus(p, 'chantier'))
+/** Un café pour tout le monde : chaque chantier en cours avance d'une heure. */
+export function boireCafe(p: Partie): Resultat {
+  if (p.cafes < 1) return non('Plus de café. La saison en offre.')
+  if (!p.batiments.some((b) => b.chantier)) return non('Personne ne travaille : le café refroidirait.')
+  return oui({ ...p, cafes: p.cafes - 1, batiments: p.batiments.map((b) => (b.chantier ? { ...b, chantier: { ...b.chantier, fin: Math.max(p.t, b.chantier.fin - CAFE.secondes) } } : b)) })
+}
 export const medaillesPour = (secondes: number): number => Math.max(1, Math.ceil(secondes / 60 / E.MINUTES_PAR_MEDAILLE))
 /** Ce qui manque pour payer, dit en clair, ou `null`. */
 export function manque(p: Partie, c: Cout): string | null {

@@ -1,5 +1,5 @@
 import { A_GAGNER, RARETES, type Rarete, prixArticle } from '../catalogue/garde.ts'
-import { BUTIN } from '../catalogue/economie.ts'
+import { BUTIN, TAILLE } from '../catalogue/economie.ts'
 import * as J from '../catalogue/jour.ts'
 import { estPlein } from '../catalogue/batiments.ts'
 import { non, oui, payer } from './caisse.ts'
@@ -7,9 +7,12 @@ import { totalDisques } from './campagne.ts'
 import { gagner } from './comptes.ts'
 import { filer, possede } from './garde.ts'
 import { hasard, melanger } from './hasard.ts'
+import { jetonsTotal, mois, palierAtteint, paliersAPrendre } from './saison.ts'
+import { PALIERS, REPOUSSE } from '../catalogue/saison.ts'
+import { occupation } from './terrain.ts'
 import { jourCivil, lundi } from './temps.ts'
 import type { Jour, Partie, Resultat } from './types.ts'
-import { enStock, niveauSalle, sortir } from './village.ts'
+import { enStock, niveauSalle, parcelleDe, sortir } from './village.ts'
 
 export const nouveauJour = (): Jour => ({ date: '', seances: [], vitrine: [], presence: 0, pointe: '', semaine: { cle: '', faites: 0, prises: 0 } })
 const graineDe = (p: Partie, date: string, k: number): number => Number(date.replaceAll('-', '')) * 31 + p.naissance * 7 + k * 101
@@ -20,6 +23,7 @@ export function donner(p: Partie, c: J.Cadeau): Partie {
   let q = c.pieces ? gagner(p, 'divers', enPieces(p, c.pieces)) : p
   if (c.bobines) q = filer(q, c.bobines)
   if (c.medailles) q = { ...q, medailles: q.medailles + c.medailles }
+  if (c.cafes) q = { ...q, cafes: q.cafes + c.cafes }
   return c.sac ? { ...q, sacs: { ...q.sacs, [c.sac]: q.sacs[c.sac] + 1 } } : q
 }
 
@@ -54,13 +58,36 @@ export function prendrePalier(p: Partie): Resultat {
  */
 export function ouvrirJour(p: Partie): Partie {
   const date = jourCivil(p.horloge)
-  if (date <= p.jour.date) return p
+  if (date <= p.jour.date) return p.saison.cle ? p : ouvrirSaison(p, p.jour.date)
   let q = p
   for (const s of p.jour.seances) if (!s.prise && seanceFaite(q, s)) { const r = prendreSeance(q, s.id); if (r.ok) q = r.partie }
   const cle = lundi(date)
   if (cle !== q.jour.semaine.cle) { while (palierPret(q)) { const r = prendrePalier(q); if (!r.ok) break; q = r.partie } q = { ...q, jour: { ...q.jour, semaine: { cle, faites: 0, prises: 0 } } } }
+  q = repousser(ouvrirSaison(q, date), date)
   const restent = [...A_GAGNER.keys()].filter((id) => !possede(q, id))
   return { ...q, jour: { ...q.jour, date, seances: tirerSeances(q, date), vitrine: melanger(restent, hasard(graineDe(q, date, 2))).slice(0, J.VITRINE.nombre) } }
+}
+
+/* Saison */
+export function prendrePalierSaison(p: Partie, n: number): Resultat {
+  if (p.saison.prises.includes(n)) return non('Déjà pris.')
+  if (n < 1 || n > palierAtteint(p)) return non('Pas encore.')
+  return oui(donner({ ...p, saison: { ...p.saison, prises: [...p.saison.prises, n] } }, PALIERS[n - 1]!))
+}
+/** Change de saison avec le mois : ce qui était gagné se range d'abord. Un mois qui recule ne rouvre rien. */
+function ouvrirSaison(p: Partie, date: string): Partie {
+  if (mois(date) <= p.saison.cle) return p
+  let q = p
+  if (p.saison.cle) for (const n of paliersAPrendre(p)) q = donner(q, PALIERS[n - 1]!)
+  return { ...q, saison: { cle: mois(date), depart: jetonsTotal(p), prises: [] } }
+}
+/** Un peu de verdure repousse chez soi, sur des cases vraiment libres. */
+function repousser(p: Partie, date: string): Partie {
+  const chez = p.nature.filter((n) => p.parcelles.includes(parcelleDe(n.x, n.y))).length, combien = Math.min(REPOUSSE.parJour, REPOUSSE.max - chez)
+  if (combien <= 0 || !p.jour.date) return p
+  const h = hasard(graineDe(p, date, 3)), dodo = new Set(p.dormeurs.liste.map((d) => d.y * TAILLE + d.x)), libres = [...occupation(p)].flatMap((v, c) => (!v && !p.chemins[c] && !dodo.has(c) ? [c] : []))
+  const pris = melanger(libres, h).slice(0, combien)
+  return { ...p, nature: [...p.nature, ...pris.map((c) => ({ x: c % TAILLE, y: Math.floor(c / TAILLE), g: h.choix(['arbre', 'souche', 'cartons'] as const) }))] }
 }
 
 /* Présence */
@@ -123,7 +150,7 @@ export function etoiler(p: Partie): Resultat {
 }
 
 /** Tout ce qui attend d'être pris. */
-export const aPrendreAujourdhui = (p: Partie): number => (cadeauPret(p) ? 1 : 0) + p.jour.seances.filter((s) => !s.prise && seanceFaite(p, s)).length + (palierPret(p) ? 1 : 0) + nombreSacs(p) + (p.rang < niveauFort(p) ? 1 : 0)
+export const aPrendreAujourdhui = (p: Partie): number => (cadeauPret(p) ? 1 : 0) + p.jour.seances.filter((s) => !s.prise && seanceFaite(p, s)).length + (palierPret(p) ? 1 : 0) + nombreSacs(p) + paliersAPrendre(p).length + (p.rang < niveauFort(p) ? 1 : 0)
 
 /** Relit cette part de la partie, et remet à neuf ce qui ne tient pas debout. */
 export function relireJour(v: unknown): Jour {

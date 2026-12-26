@@ -8,7 +8,7 @@ export function MiseAJour() {
   const { pathname } = useLocation(), { etat, repousse } = useVersion()
   if (etat !== 'prete' || repousse || pathname !== '/') return null
   return (
-    <div role="status" className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+66px)] z-20 mx-auto flex min-h-16 max-w-[480px] items-center gap-1 rounded-l bg-encre p-2 pl-5 text-fond">
+    <div role="status" className="fixed inset-x-3 top-[calc(var(--sh)+66px)] z-20 mx-auto flex min-h-16 max-w-[480px] items-center gap-1 rounded-l bg-encre p-2 pl-5 text-fond">
       <p className="flex-1 leading-snug font-semibold">Nouvelle version prête</p>
       <button type="button" className="min-h-12 px-3 font-semibold" onClick={repousser}>Plus tard</button>
       <Bouton variante="principal" onClick={installer}>Mettre à jour</Bouton>

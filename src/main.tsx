@@ -4,11 +4,13 @@ import { App } from './App.tsx'
 import { demarrer } from './etat/jeu.ts'
 import { lirePrefs } from './etat/prefs.ts'
 import { surveillerVersion } from './ui/nouveaute.ts'
+import { avancer, ouvrirChargement } from './ui/chargement.ts'
 import { ecouterAppuis } from './ui/son.ts'
 import './styles.css'
 
+ouvrirChargement()
 lirePrefs()
 ecouterAppuis()
-void demarrer()
+void demarrer().then(() => avancer('partie'))
 void surveillerVersion()
 createRoot(document.getElementById('racine')!).render(<HashRouter><App /></HashRouter>)

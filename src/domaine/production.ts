@@ -14,12 +14,12 @@ const poser = (p: Partie, id: number, f: (b: Batiment) => Batiment): Partie => (
 export interface Recolte { partie: Partie; lots: Stock; pieces: number; /** Resté sur place, faute de place en réserve. */ bloque: Bien[] }
 export const pretes = (p: Partie, b: Batiment): Fournee[] => (b.file ?? []).filter((f) => f.fin <= p.t)
 /** Ramasse un bâtiment, ou tout le village sans `id` : récoltes, fournées finies et caisses. */
-export function ramasser(p: Partie, id?: number): Recolte {
+export function ramasser(p: Partie, qui?: number | ((b: Batiment) => boolean)): Recolte {
   let q = p, pieces = 0, recoltes = 0, fabriques = 0
   const lots: Stock = {}, bloque = new Set<Bien>()
   const prendre = (bien: Bien, n: number) => { const r = ranger(q, bien, n); q = r.partie; if (r.entre) lots[bien] = (lots[bien] ?? 0) + r.entre; if (r.entre < Math.floor(n)) bloque.add(bien); return r.entre }
   const batiments = p.batiments.map((b) => {
-    if (id !== undefined && b.id !== id) return b
+    if (typeof qui === 'number' ? b.id !== qui : qui && !qui(b)) return b
     if (b.plein && estProducteur(b.type)) {
       const c = contenu(p, b), pris = c >= 1 ? prendre(PRODUCTION[b.type].bien, c) : 0
       if (!pris) return b

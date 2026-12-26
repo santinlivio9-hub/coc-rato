@@ -14,7 +14,7 @@ import { Icone } from '../ui/icones.tsx'
 export function Equipe() {
   const p = usePartie(), nav = useNavigate(), [vue, setVue] = useState<'gens' | 'heros' | 'aides'>('gens'), places = Q.places(p), pris = Q.placesPrises(p.equipe), reforme = Q.prixReformer(p), sac = Object.values(p.aides).reduce((s, n) => s + n!, 0), sacMax = Q.aidesMax(p), shakers = enStock(p, 'shaker')
   return (
-    <Panneau plein titre="Équipe" droite={<><span className="sceau"><Somme quoi="shaker" n={shakers} /></span><span className="sceau tab"><Icone nom="amis" taille={20} />{pris}/{places}<span className="sr-only"> places</span></span><Bouton variante="principal" className="px-4! portrait:hidden" icone="drapeau" onClick={() => nav('/piller', { replace: true })}>Piller</Bouton></>}
+    <Panneau plein titre="Équipe" droite={<><span className="sceau"><Somme quoi="shaker" n={shakers} /></span><span className="sceau tab"><Icone nom="amis" taille={20} />{pris}/{places}<span className="sr-only"> places</span></span><Bouton variante="principal" className="px-4!" icone="drapeau" onClick={() => nav('/piller', { replace: true })}>Piller</Bouton></>}
       onglets={<Onglets nom="Vue" valeur={vue} onChange={setVue} options={[{ v: 'gens', nom: 'Équipiers' }, { v: 'heros', nom: 'Héros' }, { v: 'aides', nom: 'Aides' }]} />}>
       {!places && <p className="carte mb-3">Construis un Vestiaire et une Salle d’entraînement pour avoir une équipe.</p>}
       {vue === 'gens' && <ul className="etagere">

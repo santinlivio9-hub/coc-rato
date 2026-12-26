@@ -19,7 +19,7 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 - **Images des menus** : sculptées comme les biens (`rendu/biens.ts`) et rangées dans `biens.webp` ; `npm run vignettes -- biens` après un changement.
 - **La Tournée** : un étage perdu se rejoue à l'identique, un étage gagné ne se refait pas.
 - **Rien n'expire** : ni mission, ni commande. L'évènement du jour ne donne que des bonus.
-- **Paysage d'abord**, le portrait marche aussi. Une page par sujet, de grandes cartes, peu de texte.
+- **Toujours en paysage** : téléphone verrouillé debout, le jeu se couche tout seul, sans demander de tourner l'écran. Une page par sujet, de grandes cartes, peu de texte.
 - **Village aéré** : terrain de 42 × 42 cases, 36 parcelles de 7 × 7. La place proposée garde une case libre autour de chaque bâtiment. Les combats restent sur 28 × 28.
 - **Personnages en vraie 3D** sur le terrain : les mascottes habillées, refondues en une pièce légère (`npm run gens`), 16 os animés par le processeur graphique, groupées par allure.
 - Le terrain ne se dessine plus quand une page le couvre : c'est de la batterie gagnée.
@@ -39,6 +39,12 @@ Chaque phase finit par une mise en ligne (accord permanent de Livio : « Mets en
 - **Anciennes parties** : reprises par `domaine/migrations.ts`. Les murs et les défenses sont remboursés.
 - **Mesure de fluidité** : `npm run fluidite`. Ici la carte graphique est simulée : seuls les appels de dessin, les triangles et le temps processeur comptent.
 
+- **Écran de chargement** : sa barre suit de vraies étapes (code, partie, village dessiné). Il ne bloque jamais plus de 12 s.
+- **Ramassage** : toucher une bulle vide aussi tous les bâtiments du même bien.
+- **Saison** : 30 paliers par mois, 150 jetons chacun, gagnés en jouant. Cinq avantages valent jusqu'à la fin du mois. Pas de piste payante. Un palier atteint se prend quand on veut ; à la fin du mois, ce qui reste se range tout seul.
+- **Café** : une heure de moins sur tous les chantiers en cours.
+- **Arbres, souches et cartons** : jusqu'à trois repoussent par jour, dix au plus.
+
 ## À voir sur un vrai iPhone
 
-Fluidité réelle et chauffe avec les personnages 3D, sons, pincement à deux doigts, bords près de l'encoche en paysage, installation sur l'écran d'accueil.
+Rotation verrouillée (gestes, clavier et encoche une fois le jeu couché), fluidité réelle et chauffe avec les personnages 3D, sons, pincement à deux doigts, bords près de l'encoche en paysage, installation sur l'écran d'accueil.

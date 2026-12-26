@@ -21,14 +21,16 @@ import { ambiance } from '../rendu/ambiance.ts'
 import { casesParcelle, dessinNeuf, dessinsVillage, idDormeur, idNature, idParcelle, lireId, NEUF } from '../rendu/dessins.ts'
 import { mettreAuPropre, surRhabille } from '../etat/garde.ts'
 import { Terrain, type Bulle, type Dessin, type Lieu, type Personnage } from '../rendu/scene.ts'
+import { surEcran } from '../rendu/ecran.ts'
 import { CHOISI, NON, OUI } from '../rendu/sol.ts'
 import { Vie, type Passant } from '../rendu/vie.ts'
 import { annoncer } from '../ui/Annonces.tsx'
 import { nomDe } from '../ui/base.tsx'
-import { envoler } from '../ui/envol.ts'
+import { avancer } from '../ui/chargement.ts'
+import { envoler, monter } from '../ui/envol.ts'
 import { Icone } from '../ui/icones.tsx'
 import { jouer } from '../ui/son.ts'
-import { Barre, Bourse, Coin } from './Barres.tsx'
+import { Barre, Bourse, Coin, Etat } from './Barres.tsx'
 import { CarteMission } from './Missions.tsx'
 import { Pied } from './Pieds.tsx'
 
@@ -65,11 +67,20 @@ export function Village() {
     let prise: { dx: number; dy: number } | null = null, trait: { x: number; y: number; avant: [number, number][] } | null = null, depart: Place[] | null = null
     const bat = (id: number | null) => lire().batiments.find((b) => b.id === id)
     const cueillir = (b: Batiment, px: number, py: number) => {
-      const q = lire(), g = ramasser(q, b.id)
+      // Un doigt sur l'un, et tous ses pareils se vident aussi.
+      const q = lire(), bien = aRamasser(q, b)?.bien, pareils = q.batiments.filter((e) => e.id === b.id || (bien && aRamasser(q, e)?.bien === bien)), quoi = new Set(pareils.map((e) => e.id)), g = ramasser(q, (e) => quoi.has(e.id))
       if (g.partie === q) { annoncer(g.bloque.length ? `Réserve pleine : plus de place pour ${g.bloque.map((e) => nomDe(e)).join(' et ')}.` : 'Rien à ramasser pour l’instant.'); jouer('refus'); return }
-      const c = boite.current!.getBoundingClientRect(), biens = Object.keys(g.lots) as (keyof typeof g.lots)[]
-      if (g.pieces) envoler('pieces', px + c.left, py + c.top)
-      for (const e of biens) envoler(e, px + c.left, py + c.top, Math.min(6, 2 + Math.ceil(g.lots[e]! / 12)))
+      const biens = Object.keys(g.lots) as (keyof typeof g.lots)[]
+      for (const e of pareils) {
+        const h = e.id === b.id ? [px, py] : T.hautDe(e.id), n = aRamasser(q, e)?.n ?? 0, reste = aRamasser(g.partie, g.partie.batiments.find((k) => k.id === e.id)!)?.n ?? 0
+        if (!h || h[0]! < 0 || h[1]! < 0 || h[0]! > T.vue.largeur || h[1]! > T.vue.hauteur) continue
+        const l = surEcran(boite.current!, h[0]!, h[1]!)
+        if (n > reste) monter(`+${nombre(n - reste)}`, l.x, l.y)
+        if (e.id !== b.id) { envoler(bien!, l.x, l.y, 3); T.animer(e.id, 'rebond') }
+      }
+      const l = surEcran(boite.current!, px, py)
+      if (g.pieces) envoler('pieces', l.x, l.y)
+      for (const e of biens) envoler(e, l.x, l.y, Math.min(6, 2 + Math.ceil(g.lots[e]! / 12)))
       jouer(g.pieces ? 'pieces' : 'recolte'); T.animer(b.id, 'rebond'); poser(g.partie)
       annoncer([g.pieces ? `+${nombre(g.pieces)} pièces` : '', ...biens.map((e) => `+${nombre(g.lots[e]!)} ${nomDe(e, g.lots[e]!)}`)].filter(Boolean).join(', ') + (g.bloque.length ? '. Le reste ne rentre pas.' : ''))
     }
@@ -89,8 +100,8 @@ export function Village() {
           setParole(null)
           const t = u !== null ? lireId(u) : l.id !== null ? lireId(l.id) : null
           if (t?.genre === 'dormeur') {
-            const d = q.dormeurs.liste.find((e) => e.id === t.id), c = boite.current!.getBoundingClientRect(), n = gainReveil(q)
-            if (d && agir((e) => reveiller(e, t.id), 'reveil')) { envoler('pieces', l.px + c.left, l.py + c.top); T.fumee(d.x + 0.5, 0.2, d.y + 0.5, 9, '#e8dfd4', 0.6); annoncer(`Debout ! Il s’enfuit et laisse tomber ${nombre(n)} pièces.`) }
+            const d = q.dormeurs.liste.find((e) => e.id === t.id), c = surEcran(boite.current!, l.px, l.py), n = gainReveil(q)
+            if (d && agir((e) => reveiller(e, t.id), 'reveil')) { envoler('pieces', c.x, c.y); monter(`+${nombre(n)}`, c.x, c.y); T.fumee(d.x + 0.5, 0.2, d.y + 0.5, 9, '#e8dfd4', 0.6); annoncer(`Debout ! Il s’enfuit et laisse tomber ${nombre(n)} pièces.`) }
             return
           }
           const b = t?.genre === 'batiment' ? bat(t.id) : undefined
@@ -197,9 +208,10 @@ export function Village() {
       if (s.but !== null && fleche.current) { const h = T.hautDe(s.but); fleche.current.style.transform = h ? `translate(${Math.round(h[0])}px, ${Math.round(h[1])}px)` : 'translate(-200px, 0)' }
     }
     cle.current = ''; avant.current = null
+    const guet = setInterval(() => { if (T.pret) { clearInterval(guet); avancer('village') } }, 80)
     // Repère pour les essais automatiques : où est un bâtiment à l'écran, et ce que coûte une image.
     ;(window as unknown as { fort?: unknown }).fort = { terrain: T, vie: vie.current, partie: lire, poser, mode: changerMode, idDormeur, idNature, idParcelle }
-    return () => { T.liberer(); terrain.current = null; vie.current = null }
+    return () => { clearInterval(guet); T.liberer(); terrain.current = null; vie.current = null }
   }, [])
 
   /* Partie et mode, vers le terrain */
@@ -263,8 +275,7 @@ export function Village() {
   const toutPrendre = () => {
     const q = lire(), g = ramasser(q)
     if (g.partie === q) { annoncer('Tes réserves sont pleines. Vends, livre, ou agrandis.'); jouer('refus'); return }
-    const c = boite.current!.getBoundingClientRect()
-    for (const b of aCueillir(q)) { const h = terrain.current?.hautDe(b.id), r = aRamasser(q, b)!; if (h && h[0] > 0 && h[0] < c.width) envoler(r.bien, h[0] + c.left, h[1] + c.top, 3); terrain.current?.animer(b.id, 'rebond') }
+    for (const b of aCueillir(q)) { const h = terrain.current?.hautDe(b.id), r = aRamasser(q, b)!; if (h && h[0] > 0 && h[0] < terrain.current!.vue.largeur) { const l = surEcran(boite.current!, h[0], h[1]); envoler(r.bien, l.x, l.y, 3) } terrain.current?.animer(b.id, 'rebond') }
     jouer(g.pieces ? 'pieces' : 'recolte'); poser(g.partie)
     const n = Object.values(g.lots).reduce((s, e) => s + e!, 0)
     annoncer([g.pieces && `+${nombre(g.pieces)} pièces`, n && `+${nombre(n)} biens en réserve`].filter(Boolean).join(', ') + (g.bloque.length ? `. Plus de place pour ${g.bloque.map((e) => nomDe(e)).join(', ')}.` : '.'))
@@ -280,8 +291,8 @@ export function Village() {
       <div ref={fleche} aria-hidden="true" className={`fleche ${fleche_ ? '' : 'invisible'}`}><Icone nom="bas" taille={34} strokeWidth={4} /></div>
       {parole && <div ref={bulle} className="parole" role="status"><p className="parole-texte"><b className="block text-[13px] text-encre-2">{parole.nom}</b>{parole.dit}</p></div>}
       <div className="dessus">
-        <div className="flex flex-wrap items-start justify-between gap-2"><Bourse p={p} />{mode.m === 'libre' && <Coin p={p} />}</div>
-        <div className="flex items-start">{mode.m === 'libre' && mode.choisi === null && <CarteMission p={p} />}</div>
+        <div className="flex items-start justify-between gap-2">{mode.m === 'libre' ? <Etat p={p} /> : <span />}<div className="flex gap-2"><Bourse p={p} />{mode.m === 'libre' && <Coin p={p} />}</div></div>
+        <div className="flex items-start pt-2">{mode.m === 'libre' && mode.choisi === null && <CarteMission p={p} />}</div>
         {mode.m === 'libre' && mode.choisi === null ? <Barre p={p} nb={nb} toutPrendre={toutPrendre} /> : <Pied p={p} mode={mode} poussiere={poussiere} degage={degage} />}
       </div>
     </div>

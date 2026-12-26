@@ -247,5 +247,5 @@ function Photo({ image, nom, onFermer }: { image: string; nom: string; onFermer:
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }) } catch { /* partage refermé */ } return }
     const a = document.createElement('a'); a.href = image; a.download = f.name; a.click()
   }
-  return <Panneau titre="Dans la boîte" onFermer={onFermer} pied={<Bouton variante="principal" icone="partage" className="flex-1" onClick={() => void envoyer()}>Enregistrer ou envoyer</Bouton>}><img src={image} alt={`${nom} dans sa tenue`} className="mx-auto max-h-[60dvh] rounded-[22px]" /></Panneau>
+  return <Panneau titre="Dans la boîte" onFermer={onFermer} pied={<Bouton variante="principal" icone="partage" className="flex-1" onClick={() => void envoyer()}>Enregistrer ou envoyer</Bouton>}><img src={image} alt={`${nom} dans sa tenue`} className="mx-auto max-h-[calc(var(--h)*0.6)] rounded-[22px]" /></Panneau>
 }

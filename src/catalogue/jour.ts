@@ -27,7 +27,7 @@ export const SACS: Record<Sac, FicheSac> = {
 export const TYPES_SACS = Object.keys(SACS) as Sac[]
 
 /** `pieces` : en part du butin d'un village. Le reste, tel quel. */
-export interface Cadeau { pieces?: number; medailles?: number; bobines?: number; sac?: Sac }
+export interface Cadeau { pieces?: number; medailles?: number; bobines?: number; cafes?: number; sac?: Sac }
 /** Carnet de présence : 28 cases, une par venue. Il attend son propriétaire, puis recommence. */
 export const PRESENCE: readonly Cadeau[] = [
   { pieces: 0.8 }, { bobines: 10 }, { medailles: 3 }, { sac: 'toile' }, { pieces: 1.2 }, { bobines: 15 }, { sac: 'cuir' },

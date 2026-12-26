@@ -1,3 +1,5 @@
+import { dansElement } from './ecran.ts'
+
 /** Doigts sur le terrain : glisser, pincer, toucher, appui long. Rend des coordonnées d'écran, relatives au terrain. */
 export interface Ecoute {
   glisser(dx: number, dy: number): void
@@ -16,7 +18,7 @@ const SEUIL = 9, LONG = 420
 export function ecouter(el: HTMLElement, e: Ecoute): () => void {
   const doigts = new Map<number, { x: number; y: number }>()
   let bouge = false, tient = false, depart = { x: 0, y: 0 }, minuterie: ReturnType<typeof setTimeout> | undefined, v = { x: 0, y: 0, t: 0 }, pince = false
-  const lieu = (p: PointerEvent | WheelEvent) => { const r = el.getBoundingClientRect(); return { x: p.clientX - r.left, y: p.clientY - r.top } }
+  const lieu = (p: PointerEvent | WheelEvent) => dansElement(el, p.clientX, p.clientY)
   const finLong = () => { clearTimeout(minuterie); minuterie = undefined }
   const bas = (p: PointerEvent) => {
     if (p.button) return

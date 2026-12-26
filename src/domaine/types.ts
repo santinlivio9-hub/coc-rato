@@ -51,6 +51,9 @@ export interface Jour {
   semaine: { cle: string; faites: number; prises: number }
 }
 
+/** La saison du mois AAAA-MM : jetons déjà gagnés à son ouverture, paliers pris. */
+export interface Saison { cle: string; depart: number; prises: number[] }
+
 export interface Partie {
   version: number
   nom: string
@@ -96,6 +99,9 @@ export interface Partie {
   /** Vestiaire : bobines, vêtements gagnés, tenues de chacun. */
   garde: Garde
   jour: Jour
+  saison: Saison
+  /** Cafés en poche : chacun avance tous les chantiers. */
+  cafes: number
   /** Sacs pas encore ouverts, et nombre déjà ouverts (fait avancer leur hasard). */
   sacs: Record<Sac, number>
   tires: number

@@ -135,6 +135,8 @@ export class Foule {
       lireAllure(nom).then(deballer).then((a) => { if (this.fini || this.l.get(nom)) { a.g.dispose(); a.image.dispose(); return } this.l.set(nom, new Groupe(this.scene, a)); pret() }, () => { this.l.delete(nom) })
     }
   }
+  /** Des allures se chargent encore. */
+  get attend(): boolean { return [...this.l.values()].includes(null) }
   /** Le joueur a changé d'habits : on refait son personnage. */
   oublier(nom: string) { this.l.get(nom)?.liberer(); this.l.delete(nom) }
   vider() { for (const g of this.l.values()) if (g) g.n = 0 }

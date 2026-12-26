@@ -3,14 +3,15 @@ import { BIENS, PLATS, TOUS_BIENS, type Bien } from '../catalogue/biens.ts'
 import * as E from '../catalogue/economie.ts'
 import { TYPES_EQUIPIERS, type TypeEquipier } from '../catalogue/equipiers.ts'
 import { TYPES_SACS } from '../catalogue/jour.ts'
+import { paliersAPrendre } from './saison.ts'
 import { composer } from './combat/equipes.ts'
 import { acheter as acheterBien, commandes, livrer, pretesALivrer, refuser, vendre } from './commerce.ts'
 import { gagner } from './comptes.ts'
 import { coutEquipier, debloque, niveauEquipier, places, prendreCours } from './equipe.ts'
-import { etoiler, niveauFort, ouvrirSac, palierPret, pointer, prendreNiveau, prendrePalier, prendreSeance, prixEtoile } from './jour.ts'
+import { etoiler, niveauFort, ouvrirSac, palierPret, pointer, prendreNiveau, prendrePalier, prendrePalierSaison, prendreSeance, prixEtoile } from './jour.ts'
 import { offrirRepas } from './habitants.ts'
 import { missionsEnCours, prendreMission } from './missions.ts'
-import { achatsPossibles, ameliorer, besoins, construire, mettreAJour, nouvellePartie, ouvriersLibres, permis, reveiller, toutFini, type Achat } from './partie.ts'
+import { boireCafe, achatsPossibles, ameliorer, besoins, construire, mettreAJour, nouvellePartie, ouvriersLibres, permis, reveiller, toutFini, type Achat } from './partie.ts'
 import { conseil, fabriquer, placesAtelier, ramasser, toutGarnir } from './production.ts'
 import { acheterParcelle, degager, parcelleFermee, placeChezMoi, prixParcelle, relierTout } from './terrain.ts'
 import type { Partie, Resultat } from './types.ts'
@@ -58,6 +59,8 @@ function rendezVous(p: Partie): Partie {
   for (const s of p.jour.seances) p = si(p, prendreSeance(p, s.id))
   while (palierPret(p)) p = si(p, prendrePalier(p))
   while (p.rang < niveauFort(p)) p = si(p, prendreNiveau(p))
+  for (const n of paliersAPrendre(p)) p = si(p, prendrePalierSaison(p, n))
+  while (p.cafes && p.batiments.some((b) => b.chantier && b.chantier.fin - p.t > 3600)) p = si(p, boireCafe(p))
   for (const s of TYPES_SACS) for (let r = ouvrirSac(p, s); r; r = ouvrirSac(p, s)) p = r.partie
   return p
 }

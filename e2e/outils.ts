@@ -11,12 +11,13 @@ export async function ouvrir(page: Page, change: Partial<Partie> = {}): Promise<
   await page.goto('/')
   await page.waitForFunction(() => window.fort)
   if (Object.keys(change).length) await page.evaluate((c) => window.fort.poser({ ...window.fort.partie(), ...(c as object) } as Partie, 0), change as unknown as Record<string, unknown>)
+  await expect(page.locator('#chargement')).toHaveCount(0, { timeout: 30_000 })
   await page.waitForTimeout(500)
   return erreurs
 }
 export const partie = (page: Page): Promise<Partie> => page.evaluate(() => window.fort.partie())
 /** Où est ce point du terrain à l'écran. */
-export const ou = (page: Page, x: number, y: number): Promise<[number, number]> => page.evaluate(([a, b]) => { const e = window.fort.terrain.vue.ecran(a!, 0, b!); return (Array.isArray(e) ? [e[0], e[1]] : [e.x, e.y]) as [number, number] }, [x, y])
+export const ou = (page: Page, x: number, y: number): Promise<[number, number]> => page.evaluate(([a, b]) => { const e = window.fort.terrain.vue.ecran(a!, 0, b!); const [u, v] = Array.isArray(e) ? [e[0]!, e[1]!] : [e.x, e.y]; return (matchMedia('(orientation: portrait)').matches ? [innerWidth - v, u] : [u, v]) as [number, number] }, [x, y])
 /** Le terrain ne reçoit le doigt qu'une fois le panneau refermé, ce qui prend du temps sur une machine lente. */
 const degage = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0)
 export async function toucher(page: Page, x: number, y: number): Promise<void> { await degage(page); const [a, b] = await ou(page, x, y); await page.mouse.click(a, b); await page.waitForTimeout(200) }

@@ -22,7 +22,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(existsSync(chromium) && { executablePath: chromium }) },
   },
   projects: [
-    { name: 'paysage', use: { viewport: { width: 844, height: 390 } } },
+    { name: 'paysage', use: { viewport: { width: 844, height: 390 } }, testIgnore: /portrait/ },
     { name: 'portrait', use: { viewport: { width: 390, height: 844 } }, testMatch: /portrait/ },
   ],
   webServer: { command: 'npm run apercu', url: 'http://localhost:4174/', reuseExistingServer: !process.env.CI },

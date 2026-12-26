@@ -15,24 +15,30 @@ import { annoncer } from '../ui/Annonces.tsx'
 import { Bouton, Jauge, Objet, Onglets, Panneau, Somme } from '../ui/base.tsx'
 import { envoler } from '../ui/envol.ts'
 import { Icone } from '../ui/icones.tsx'
+import { paliersAPrendre } from '../domaine/saison.ts'
+import { Saison } from './Saison.tsx'
 import { jouer } from '../ui/son.ts'
 
-type Vue = 'jour' | 'carnet' | 'promos' | 'sacs' | 'carriere'
-const VUES: Vue[] = ['jour', 'carnet', 'promos', 'sacs', 'carriere']
+type Vue = 'jour' | 'saison' | 'carnet' | 'promos' | 'sacs' | 'carriere'
+const VUES: Vue[] = ['jour', 'saison', 'carnet', 'promos', 'sacs', 'carriere']
 const s = (n: number, m: string) => `${nombre(n)} ${m}${n > 1 ? 's' : ''}`
 
+/** Ce qui s'envole vers un compteur. */
+const imageVol = (c: C.Cadeau): Image => (c.sac ? C.SACS[c.sac].image : c.medailles ? 'medailles' : c.bobines ? 'bobines' : 'pieces')
 /** L'image qui résume un cadeau. */
-const imageDe = (c: C.Cadeau): Image => (c.sac ? C.SACS[c.sac].image : c.medailles ? 'medailles' : c.bobines ? 'bobines' : 'pieces')
-export const Gains = ({ p, c, taille = 24 }: { p: Partie; c: C.Cadeau; taille?: number }) => (
+export const imageDe = (c: C.Cadeau): Dessin => (c.sac ? C.SACS[c.sac].image : c.cafes ? 'cafe' : c.medailles ? 'medailles' : c.bobines ? 'bobines' : 'pieces')
+/** `seul` : le texte sans son image, déjà montrée à côté. */
+export const Gains = ({ p, c, taille = 24, seul }: { p: Partie; c: C.Cadeau; taille?: number; seul?: boolean }) => seul ? <>{c.sac ? C.SACS[c.sac].nom : c.cafes ? s(c.cafes, 'café') : c.medailles ? s(c.medailles, 'médaille') : c.bobines ? s(c.bobines, 'bobine') : s(J.enPieces(p, c.pieces ?? 0), 'pièce')}</> : (
   <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
     {c.pieces && <Somme quoi="pieces" n={J.enPieces(p, c.pieces)} plus taille={taille} />}{c.bobines && <Somme quoi="bobines" n={c.bobines} plus taille={taille} />}{c.medailles && <Somme quoi="medailles" n={c.medailles} plus taille={taille} />}
+    {c.cafes && <span className="inline-flex items-center gap-1"><Objet quoi="cafe" taille={taille + 2} />+{c.cafes} café{c.cafes > 1 ? 's' : ''}</span>}
     {c.sac && <span className="inline-flex items-center gap-1"><Objet quoi={C.SACS[c.sac].image} taille={taille + 6} />{C.SACS[c.sac].nom}</span>}
   </span>
 )
 /** Prend une récompense, et la fait voler vers son compteur. */
 function prendre(f: (p: Partie) => Resultat, c: C.Cadeau, e: HTMLElement): void {
   const r = e.getBoundingClientRect()
-  if (agir(f, 'fini')) envoler(imageDe(c), r.left + r.width / 2, r.top)
+  if (agir(f, 'fini')) envoler(imageVol(c), r.left + r.width / 2, r.top)
 }
 
 export function Jour() { const [params] = useSearchParams(), v = params.get('vue'); return <RendezVous key={v} voulue={v as Vue | null} /> }
@@ -42,8 +48,9 @@ function RendezVous({ voulue }: { voulue: Vue | null }) {
   const aFaire = p.jour.seances.filter((e) => !e.prise && J.seanceFaite(p, e)).length + (J.palierPret(p) ? 1 : 0) + (J.cadeauPret(p) ? 1 : 0), rang = J.niveauFort(p) - p.rang
   const ouvrir = (sac: C.Sac) => { const r = J.ouvrirSac(lire(), sac); if (!r) return; poser(r.partie, 0); jouer('victoire'); setOuvert(r.contenu) }
   return (
-    <Panneau plein titre="Rendez-vous" onglets={<Onglets nom="Rubrique" valeur={vue} onChange={setVue} options={[{ v: 'jour', nom: <>Aujourd’hui{point(aFaire)}</> }, { v: 'carnet', nom: 'Carnet' }, { v: 'sacs', nom: <>Sacs{point(J.nombreSacs(p))}</> }, { v: 'promos', nom: 'Promos' }, { v: 'carriere', nom: <>Carrière{point(rang)}</> }]} />}>
+    <Panneau plein titre="Rendez-vous" onglets={<Onglets nom="Rubrique" valeur={vue} onChange={setVue} options={[{ v: 'jour', nom: <>Aujourd’hui{point(aFaire)}</> }, { v: 'saison', nom: <>Saison{point(paliersAPrendre(p).length)}</> }, { v: 'carnet', nom: 'Carnet' }, { v: 'sacs', nom: <>Sacs{point(J.nombreSacs(p))}</> }, { v: 'promos', nom: 'Promos' }, { v: 'carriere', nom: <>Carrière{point(rang)}</> }]} />}>
       {vue === 'jour' && <Aujourdhui p={p} />}
+      {vue === 'saison' && <Saison p={p} prendre={prendre} />}
       {vue === 'carnet' && <Carnet p={p} />}
       {vue === 'promos' && <Promos p={p} />}
       {vue === 'sacs' && <Sacs p={p} ouvrir={ouvrir} />}
