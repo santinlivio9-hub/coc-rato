@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { TOUTES } from '../catalogue/campagne.ts'
 import { lireCombats } from '../db/base.ts'
 import { VERSION_COMBAT } from '../domaine/combat/moteur.ts'
 import type { Rapport } from '../domaine/combat/types.ts'
@@ -26,7 +27,7 @@ export function Journal() {
               <p className="text-[14px] text-encre-2">{ilYa(r.quand)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px]">{!d && <Disques n={r.bilan.disques} taille={17} />}<span className="tab font-bold">{r.bilan.pourcent} %</span>{r.bilan.butin.fonte + r.bilan.butin.proteines > 0 && <>{d && <span className="text-encre-2">perdu</span>}<Prix r="fonte" n={r.bilan.butin.fonte} taille={16} /><Prix r="proteines" n={r.bilan.butin.proteines} taille={16} /></>}</p>
             </div>
-            {r.config.version === VERSION_COMBAT ? <Bouton icone="lecture" className="px-4!" aria-label={`Revoir : ${r.nom}`} onClick={() => { prevoir({ genre: r.genre, nom: r.nom, config: r.config, quartier: d ? 'maison' : 'salon', revoir: r }); nav('/combat') }}>Revoir</Bouton> : <span className="max-w-24 text-right text-[13px] text-encre-2">D’une ancienne version</span>}
+            {r.config.version === VERSION_COMBAT ? <Bouton icone="lecture" className="px-4!" aria-label={`Revoir : ${r.nom}`} onClick={() => { prevoir({ genre: r.genre, nom: r.nom, config: r.config, quartier: d ? 'maison' : TOUTES.find((b) => b.nom === r.nom)?.quartier ?? 'salon', revoir: r }); nav('/combat') }}>Revoir</Bouton> : <span className="max-w-24 text-right text-[13px] text-encre-2">D’une ancienne version</span>}
           </li>
         )
       })}</ul>

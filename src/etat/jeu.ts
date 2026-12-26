@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { charger, enregistrer, remplacer, toutEffacer } from '../db/base.ts'
+import { charger, enregistrer, garderCombat, remplacer, toutEffacer } from '../db/base.ts'
 import { mettreAJour, nouvellePartie } from '../domaine/partie.ts'
+import { attaquesSubies, type Attaque } from '../domaine/raid.ts'
 import type { Partie, Resultat } from '../domaine/types.ts'
 import { annoncer } from '../ui/Annonces.tsx'
 import { jouer } from '../ui/son.ts'
@@ -10,8 +11,9 @@ let partie: Partie | null = null
 let etat: 'charge' | 'pret' | 'panne' = 'charge'
 let minuterie: ReturnType<typeof setTimeout> | undefined
 let echec = false
-/** Absence avant ce lancement, en secondes : sert au retour (« pendant ton absence »). */
-export let absence = 0
+/** Ce qui s'est passé pendant l'absence : montré une fois, au retour. */
+export interface Absence { duree: number; attaques: Attaque[]; finis: number }
+let absence: Absence | null = null
 const suivis = new Set<() => void>()
 const dire = () => suivis.forEach((f) => f())
 const suivre = (f: () => void) => { suivis.add(f); return () => void suivis.delete(f) }
@@ -19,6 +21,17 @@ const suivre = (f: () => void) => { suivis.add(f); return () => void suivis.dele
 export const lire = (): Partie => partie!
 export const useEtat = () => useSyncExternalStore(suivre, () => etat)
 export const usePartie = (): Partie => useSyncExternalStore(suivre, lire)
+
+export const useAbsence = (): Absence | null => useSyncExternalStore(suivre, () => absence)
+export const oublierAbsence = (): void => { absence = null; dire() }
+/** Reprend une partie laissée de côté : le temps passé, puis les visites de La Flemme. */
+function revenir(p: Partie, t: number): Partie {
+  const duree = Math.max(0, (t - p.horloge) / 1000), q = mettreAJour(p, t), r = attaquesSubies(q, duree, t)
+  const chantiers = (e: Partie) => e.batiments.filter((b) => b.chantier).length, finis = chantiers(p) - chantiers(q)
+  for (const a of r.attaques) void garderCombat({ quand: a.quand, genre: 'defense', nom: 'La Flemme', config: a.config, actions: a.actions, bilan: a.bilan }).catch(() => {})
+  if (r.attaques.length || (finis && duree > 1800)) absence = { duree, attaques: r.attaques, finis }
+  return r.partie
+}
 
 export async function sauver(): Promise<void> {
   clearTimeout(minuterie); minuterie = undefined
@@ -34,8 +47,8 @@ export function poser(p: Partie, attente = 900): void {
 /** Fait avancer le temps. N'enregistre pas : rien n'est perdu, tout se recalcule. */
 export function tic(): void {
   if (!partie || document.hidden) return
-  const p = mettreAJour(partie, Date.now())
-  const change = p.batiments !== partie.batiments || p.cours !== partie.cours
+  const t = Date.now(), long = t - partie.horloge > 1_800_000, p = long ? revenir(partie, t) : mettreAJour(partie, t)
+  const change = long || p.batiments !== partie.batiments || p.cours !== partie.cours
   partie = p
   if (change) { jouer('fini'); minuterie ??= setTimeout(() => void sauver(), 200) }
   dire()
@@ -52,10 +65,10 @@ export function agir(f: (p: Partie) => Resultat, son: Parameters<typeof jouer>[0
 export async function demarrer(): Promise<void> {
   try {
     const { partie: p, abimee } = await charger(), t = Date.now()
-    absence = p ? Math.max(0, (t - p.horloge) / 1000) : 0
-    partie = p ? mettreAJour(p, t) : nouvellePartie(t, Math.floor(Math.random() * 1e9) + 1)
+    partie = p ? revenir(p, t) : nouvellePartie(t, Math.floor(Math.random() * 1e9) + 1)
     etat = 'pret'
     if (abimee) annoncer(p ? 'La dernière sauvegarde était illisible : celle de la veille est reprise.' : 'La sauvegarde était illisible.')
+    minuterie = setTimeout(() => void sauver(), 200)
     void navigator.storage?.persist?.()
   } catch {
     // Navigation privée ou stockage refusé : on joue quand même, et on le dit.

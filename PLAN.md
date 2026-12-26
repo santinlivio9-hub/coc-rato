@@ -4,7 +4,7 @@
 - [x] **1. Le terrain** : grille 28 × 28, caméra, pose, déplacement, sauvegarde, 4 bâtiments, mesure de fluidité
 - [x] **2. L'économie** : tous les bâtiments, ouvriers, chantiers, temps hors ligne, simulation des 22 jours
 - [x] **3. Le combat** : moteur à graine, 4 équipiers, 4 défenses, murs, une base ennemie, revoir un combat
-- [ ] **4. Le contenu** : 8 équipiers, 2 héros, 2 aides, 24 bases, raids libres, attaques de La Flemme
+- [x] **4. Le contenu** : 8 équipiers, 2 héros, 2 aides, 24 bases, raids libres, attaques de La Flemme
 - [ ] **5. La finition** : guidage, succès, sons, effets, clair et sombre, accessibilité, installation
 - Plus tard, pas commencé : combats entre amis, clans, bonus Rato Track
 
@@ -23,3 +23,6 @@
 - **Combat** : 20 pas par seconde, graine + actions. `VERSION_COMBAT` augmente dès qu'un résultat change : un vieux combat ne se revoit plus, au lieu de mentir.
 - **Repérage** : partir avant d'avoir posé quelqu'un ne coûte rien. Les équipiers posés ne reviennent pas, les autres si.
 - **Fermer l'appli en plein raid** : le raid n'a pas eu lieu, l'équipe est intacte.
+- **Campagne** : 24 bases écrites en une ligne chacune (`catalogue/campagne.ts`). Un test vérifie que rien ne se chevauche, que tout s'atteint et que chaque base est gagnable à la force conseillée. Une base s'ouvre avec un disque sur la précédente. Après trois disques, il ne reste qu'un quart du butin.
+- **La Flemme** : elle vient seulement après 4 h d'absence, deux fois par jour au plus, jamais les trois premiers jours. Les deux visites réunies ne prennent pas plus de 10 %. La base est réparée aussitôt.
+- **Héros** : leur niveau est celui du Podium. Fiche en vraie 3D, pièces chargées seulement là (`npm run pieces` les choisit).

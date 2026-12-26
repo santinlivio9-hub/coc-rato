@@ -15,5 +15,11 @@ const mesurer = async (nom, max) => {
 }
 await p.waitForTimeout(1500)
 await mesurer('Base au repos', 80)
+// 90 équipiers sur la base la plus grande de la campagne.
+await p.evaluate(() => { const q = window.fort.partie(); window.fort.poser({ ...q, equipe: { debutant: 50, basketteur: 40 }, modele: {}, campagne: Object.fromEntries('s1 s2 s3 s4 s5 s6 c1 c2 c3 c4 c5 c6 b1 b2 b3 b4 b5 b6 v1 v2 v3 v4 v5'.split(' ').map((k) => [k, 1])) }, 0); location.hash = '/attaquer' })
+await p.getByRole('button', { name: /^Attaquer «/ }).click(); await p.waitForFunction(() => window.fort.combat)
+await p.evaluate(() => { const c = window.fort.combat; let i = 0; for (const t of c.config.attaquant.troupes) for (let k = 0; k < t.nombre; k++, i++) for (let e = 0; e < 40; e++) if (c.jouer({ a: 'pose', type: t.type, x: 1 + ((i * 1.7 + e) % 26), y: (i + e) % 2 ? 27 : 0.5 })) break; window.fort.lancer() })
+console.log(`Raid : ${await p.evaluate(() => window.fort.combat.unites.length)} équipiers et héros`)
+await mesurer('Raid', 80)
 if (erreurs.length) { console.log(erreurs); process.exitCode = 1 }
 await fermer()

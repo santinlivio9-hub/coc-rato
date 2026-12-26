@@ -81,7 +81,7 @@ function Scene({ prevu, recommencer }: { prevu: Prevu; recommencer: () => void }
     S.lance = !!revoir
     if (!revoir) interdit.current()
     const i = setInterval(() => { redire((n) => n + 1); if (combat.fini) conclure.current() }, 200)
-    ;(window as unknown as { fort?: unknown }).fort = { terrain: T, partie: lire, poser, combat, scene: S }
+    ;(window as unknown as { fort?: unknown }).fort = { terrain: T, partie: lire, poser, combat, scene: S, lancer: () => lancer.current() }
     return () => { clearInterval(i); clearInterval(verse); T.liberer(); terrain.current = null; scene.current = null }
   }, [combat, relecture, revoir, prevu])
   // Compte à rebours du repérage. En arrière-plan, le temps ne passe pas : personne n'attaque pendant un appel.

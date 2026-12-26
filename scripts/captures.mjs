@@ -17,15 +17,36 @@ export const ECRANS = [
   ['tracer', { ...debut, batiments: debut.batiments.map((b) => (b.type === 'salle' ? { ...b, niveau: 2 } : b)) }, (p) => p.evaluate(() => window.fort.mode({ m: 'murs', cases: Array.from({ length: 9 }, (_, i) => [9 + i, 9]) }))],
   ['amenager', milieu, (p) => p.evaluate(() => { const q = window.fort.partie(); window.fort.mode({ m: 'amenager', places: q.batiments.map(({ id, x, y }) => ({ id, x, y })), passe: [], futur: [], tenu: [], rangee: true }) })],
 ]
+const clic = (nom) => (p) => p.getByRole('button', { name: nom }).first().click()
+/** Lance un raid, lâche tout autour de la base, et laisse passer `s` secondes de combat. */
+const raid = (s, fin) => async (p) => {
+  await p.evaluate(() => { location.hash = '/attaquer' }); await clic(/^Attaquer «/)(p); await p.waitForFunction(() => window.fort.combat)
+  if (!s) return
+  await p.evaluate(([s, fin]) => {
+    const { combat: c } = window.fort, poser = (type, i) => { for (let e = 0; e < 60; e++) if (c.jouer({ a: 'pose', type, x: 2 + ((i * 1.7 + e) % 24), y: e % 2 ? 26 : 1.5 })) return }
+    let i = 0
+    for (const t of c.config.attaquant.troupes) for (let k = 0; k < t.nombre; k++) poser(t.type, i++)
+    for (const h of c.config.attaquant.heros) poser(h.type, i++)
+    window.fort.lancer(); for (let k = 0; k < s * 20 && !c.fini; k++) { c.pas(); c.evenements = [] }
+    if (fin) c.jouer({ a: 'arret' })
+  }, [s, fin])
+}
+const gagnees = { s1: 3, s2: 3, s3: 2, s4: 3, s5: 1, s6: 2, c1: 3 }, avancee = { ...milieu, campagne: gagnees, repos: { livio: milieu.t + 400 } }
+ECRANS.push(
+  ['attaquer', avancee, aller('/attaquer')], ['equipe', avancee, aller('/equipe')], ['coach', avancee, aller('/coach')], ['heros-livio', avancee, aller('/heros/livio'), 3500], ['heros-rato', avancee, aller('/heros/rato'), 3500],
+  ['reperage', debut, raid(0)], ['raid', { ...milieu, campagne: gagnees }, raid(7)], ['raid-6', { ...partieLourde(6), campagne: Object.fromEntries('s1 s2 s3 s4 s5 s6 c1 c2 c3 c4 c5 c6 b1 b2 b3 b4 b5 b6 v1 v2 v3 v4 v5'.split(' ').map((k) => [k, 3])) }, raid(12)], ['bilan', debut, raid(60, true), 2600], ['journal', debut, async (p) => { await raid(60, true)(p); await p.getByRole('button', { name: 'Rentrer' }).click(); await p.waitForTimeout(300); await aller('/journal')(p) }],
+)
 const vues = [['paysage', 844, 390], ['portrait', 390, 844]], travail = []
-for (const [sens, l, h] of vues) for (const theme of ['sombre', 'clair']) for (const [nom, partie, faire, attente = 1000] of ECRANS) if (!filtre || `${sens}-${theme}-${nom}`.includes(filtre)) travail.push({ sens, l, h, theme, nom, partie, faire, attente })
+for (const [sens, l, h] of vues) for (const theme of ['sombre', 'clair']) for (const [nom, partie, faire, attente = 1000] of ECRANS) if (!filtre || filtre.split(',').some((f) => `${sens}-${theme}-${nom}`.includes(f))) travail.push({ sens, l, h, theme, nom, partie, faire, attente })
 let total = 0
-await Promise.all(Array.from({ length: 3 }, async () => {
+await Promise.all(Array.from({ length: 4 }, async () => {
   for (let t; (t = travail.shift()); total++) {
     const { p, c, erreurs } = await jeu(nav, t.partie, { l: t.l, h: t.h, theme: t.theme, echelle: 2 })
     await p.waitForTimeout(500)
     if (t.faire) await t.faire(p)
     await p.waitForTimeout(t.attente)
+    // Les panneaux finissent d'arriver avant la mesure.
+    await p.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 3000)), Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))]))
     // Rien ne doit dépasser en largeur.
     const deborde = await p.evaluate(() => [...document.querySelectorAll('button, h2, dialog')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1) }).map((e) => e.textContent.slice(0, 40)))
     if (deborde.length) { console.log(`${t.sens}-${t.theme}-${t.nom} DÉBORDE`, deborde); process.exitCode = 1 }

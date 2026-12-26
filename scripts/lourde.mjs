@@ -15,5 +15,6 @@ export function partieLourde(salle = 6, melange = true) {
     const o = occuper(l), t0 = (l.length * 2.4) % 6.28, q = placeLibre(o, t, 13 + Math.cos(t0) * (k % 2 ? 5 : 9), 13 + Math.sin(t0) * (k % 2 ? 5 : 9))
     if (q && libre(o, t, ...q)) poser(t, ...q)
   }
-  return { ...p, batiments: l, suivant: id + 1, fonte: 180000, proteines: 120000, medailles: 240, t: 86400 * 9, guide: 99, campagne: {}, equipe: { haltero: 5, sorcier: 6, boxeur: 4, ouvrier: 4, ange: 2, basketteur: 9 }, modele: { haltero: 5, sorcier: 6, boxeur: 4, ouvrier: 4, ange: 2, basketteur: 9 }, aides: { shaker: 2, musique: 2 }, niveaux: { debutant: 4, haltero: 4, boxeur: 3 }, compteurs: { ...p.compteurs, recoltes: 60000, raids: 12, victoires: 9 } }
+  const equipe = salle > 4 ? { haltero: 5, sorcier: 6, boxeur: 4, ouvrier: 4, ange: 2, basketteur: 9 } : { debutant: 8, basketteur: 9, coureur: 5, ouvrier: 2, boxeur: 3 }
+  return { ...p, batiments: l, suivant: id + 1, fonte: 180000, proteines: 120000, medailles: 240, t: 86400 * 9, guide: 99, campagne: {}, equipe, modele: equipe, aides: salle > 4 ? { shaker: 2, musique: 2 } : { shaker: 1, musique: 1 }, niveaux: { debutant: 4, haltero: 4, boxeur: 3 }, compteurs: { ...p.compteurs, recoltes: 60000, raids: 12, victoires: 9 } }
 }
