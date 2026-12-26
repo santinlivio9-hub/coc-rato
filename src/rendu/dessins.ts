@@ -1,4 +1,4 @@
-import { BATIMENTS } from '../catalogue/batiments.ts'
+import { BATIMENTS, type TypeBatiment } from '../catalogue/batiments.ts'
 import { BIENS, TOUS_BIENS } from '../catalogue/biens.ts'
 import { NATURE, PARCELLE, PARCELLES, ROUTE, TAILLE } from '../catalogue/economie.ts'
 import { pretes } from '../domaine/production.ts'
@@ -31,6 +31,11 @@ function reserve(p: Partie, garde: 'frais' | 'sec'): number {
 }
 const palier = (k: number): number => (k <= 0.02 ? 0 : Math.min(4, Math.ceil(k * 4)))
 
+/** Bâtiment neuf au bout du doigt, avant d'être posé. */
+export const NEUF = -1
+export const dessinNeuf = (type: TypeBatiment, x: number, y: number): Dessin => ({ id: NEUF, modele: type, n: BATIMENTS[type].taille, x, y, niveau: 1, plein: 2, variante: 0, ...(TETES[type] && { tete: TETES[type]! }) })
+/** Cases d'une parcelle. */
+export const casesParcelle = (i: number): [number, number][] => Array.from({ length: PARCELLE * PARCELLE }, (_, k) => [(i % PARCELLES) * PARCELLE + (k % PARCELLE), Math.floor(i / PARCELLES) * PARCELLE + Math.floor(k / PARCELLE)])
 /** Tout ce qui se voit du village : bâtiments, arbres, panneaux de terrain, dormeurs, clôture et petites herbes. */
 export function dessinsVillage(p: Partie, saison: Saison): Dessin[] {
   const l: Dessin[] = [], o = occupation(p), aMoi = new Set(p.parcelles)

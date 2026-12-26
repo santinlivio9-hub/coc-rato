@@ -1,10 +1,13 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { COLONNES, PLANCHE } from '../rendu/images.ts'
 import { BATIMENTS } from '../catalogue/batiments.ts'
-import type { Ressource } from '../catalogue/economie.ts'
+import { BIENS } from '../catalogue/biens.ts'
 import { nombre } from '../domaine/temps.ts'
+import type { Partie } from '../domaine/types.ts'
+import { enStock } from '../domaine/village.ts'
+import { colonnesDe, PLANCHE, VILLAGEOIS, type Image } from '../rendu/images.ts'
 import { Icone, type NomIcone } from './icones.tsx'
+import { calme, styleObjet } from './objets.ts'
 
 type Variante = 'principal' | 'second' | 'discret' | 'danger'
 const STYLES: Record<Variante, string> = {
@@ -40,18 +43,38 @@ export function Panneau({ titre, children, pied, large, droite, onFermer }: { ti
   )
 }
 
-export const ICONE_RESSOURCE: Record<Ressource | 'medailles', NomIcone> = { fonte: 'disque', proteines: 'shaker', medailles: 'medaille' }
-export const TON_RESSOURCE: Record<Ressource | 'medailles', string> = { fonte: 'text-orange', proteines: 'text-vert', medailles: 'text-or' }
-export const NOM_RESSOURCE: Record<Ressource | 'medailles', string> = { fonte: 'fonte', proteines: 'protéines', medailles: 'médailles' }
-/** Prix, avec son icône. `manque` : il n'y en a pas assez, dit aussi par le texte. */
-export function Prix({ r, n, manque, neutre, gratuit, taille = 18 }: { gratuit?: boolean; r: Ressource | 'medailles'; n: number; manque?: boolean; neutre?: boolean; taille?: number }) {
+/** Image d'un bien, des pièces ou des médailles. */
+export const Objet = ({ quoi, taille = 28, className = '' }: { quoi: Image; taille?: number; className?: string }) => <span aria-hidden="true" className={`inline-block shrink-0 bg-no-repeat ${className}`} style={styleObjet(quoi, taille)} />
+export const nomDe = (q: Image, n = 2): string => (q === 'pieces' ? (n > 1 ? 'pièces' : 'pièce') : q === 'medailles' ? (n > 1 ? 'médailles' : 'médaille') : q === 'habitants' ? 'habitants' : q === 'caisse' ? (n > 1 ? 'caisses' : 'caisse') : n > 1 ? BIENS[q].plusieurs : BIENS[q].nom.toLowerCase())
+/** Une quantité, avec son image. `a` : ce qu'on a ; s'il n'y en a pas assez, les deux nombres se lisent. */
+export function Somme({ quoi, n, a, plus, taille = 22, className = '' }: { quoi: Image; n: number; a?: number; plus?: boolean; taille?: number; className?: string }) {
+  const court = a !== undefined && a < n
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${manque && !neutre ? 'text-alerte' : ''}`}>
-      <Icone nom={ICONE_RESSOURCE[r]} taille={taille} className={`shrink-0 ${neutre ? '' : TON_RESSOURCE[r]}`} />
-      <span className="chiffres">{n || !gratuit ? nombre(n) : 'Gratuit'}</span>
-      <span className="sr-only">{n || !gratuit ? NOM_RESSOURCE[r] : ''}{manque ? ', pas assez' : ''}</span>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${court ? 'text-alerte' : ''} ${className}`}>
+      <Objet quoi={quoi} taille={taille} />
+      <span className="chiffres">{court && <>{nombre(a)}/</>}{plus && '+'}{nombre(Math.ceil(n))}</span>
+      <span className="sr-only"> {nomDe(quoi, n)}{court ? ', pas assez' : ''}</span>
     </span>
   )
+}
+/** Prix d'un bâtiment. Ce qui manque se lit en clair. */
+export function Cout({ c, p, taille }: { c: { pieces: number; medailles: number; bois: number; fonte: number }; p: Partie; taille?: number }) {
+  const l = ([['pieces', c.pieces, p.pieces], ['medailles', c.medailles, p.medailles], ['bois', c.bois, enStock(p, 'bois')], ['fonte', c.fonte, enStock(p, 'fonte')]] as const).filter(([, n]) => n > 0)
+  return <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5">{l.length ? l.map(([q, n, a]) => <Somme key={q} quoi={q} n={n} a={a} {...(taille && { taille })} />) : 'Gratuit'}</span>
+}
+/** Un nombre qui monte ou descend jusqu'à sa nouvelle valeur. */
+export function Compteur({ n }: { n: number }) {
+  const ref = useRef<HTMLSpanElement>(null), vu = useRef(n), [debut] = useState(() => nombre(n))
+  useLayoutEffect(() => {
+    const e = ref.current!, de = vu.current, t0 = performance.now()
+    let f = 0
+    vu.current = n
+    if (Math.abs(n - de) < 2 || calme()) { e.textContent = nombre(n); return }
+    const pas = (t: number) => { const k = Math.min(1, Math.max(0, (t - t0) / 480)); e.textContent = nombre(de + (n - de) * (1 - (1 - k) ** 3)); if (k < 1) f = requestAnimationFrame(pas) }
+    f = requestAnimationFrame(pas)
+    return () => { cancelAnimationFrame(f); e.textContent = nombre(n) }
+  }, [n])
+  return <span ref={ref} className="chiffres">{debut}</span>
 }
 
 /** Image d'un bâtiment à un niveau. */
@@ -59,13 +82,14 @@ export function Vignette({ type, niveau = 1, taille = 64, className = '' }: { ty
   const n = type in BATIMENTS ? BATIMENTS[type as keyof typeof BATIMENTS].cout.length : type === 'canape-geant' ? 6 : 1, k = Math.min(n, Math.max(1, niveau)) - 1
   return <span aria-hidden="true" className={`block shrink-0 ${className}`} style={{ width: taille, height: taille, backgroundImage: `url(${import.meta.env.BASE_URL}vignettes/${type}.webp)`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${n > 1 ? (k * 100) / (n - 1) : 0}% 0` }} />
 }
-/** Portrait d'un équipier ou d'un héros, pris dans sa planche ; les troupes de La Flemme ont leur image. */
+/** Portrait d'un équipier, d'un héros ou d'un habitant, pris dans sa planche ; les troupes de La Flemme ont leur image. */
 export function Portrait({ type, taille = 64, buste, className = '' }: { type: string; taille?: number; buste?: boolean; className?: string }) {
   if (['canape', 'couette', 'reveil'].includes(type)) return <Vignette type={type} taille={taille} className={className} />
-  const h = buste ? taille * 1.75 : taille, l = (h * PLANCHE.l) / PLANCHE.h, c = PLANCHE.marche + PLANCHE.coup
+  // La pause : juste avant la chute, ou en dernier chez les habitants, qui ne tombent pas.
+  const h = buste ? taille * 1.75 : taille, l = (h * PLANCHE.l) / PLANCHE.h, n = colonnesDe(type), c = type in VILLAGEOIS ? n - 1 : PLANCHE.marche + PLANCHE.coup
   return (
     <span aria-hidden="true" className={`block shrink-0 overflow-hidden ${className}`} style={{ width: taille, height: taille }}>
-      <span className="block" style={{ width: l, height: h, marginLeft: (taille - l) / 2, marginTop: buste ? -h * 0.1 : 0, backgroundImage: `url(${import.meta.env.BASE_URL}planches/${type}.webp)`, backgroundSize: `${COLONNES * l}px ${PLANCHE.directions * h}px`, backgroundPosition: `${-c * l}px 0` }} />
+      <span className="block" style={{ width: l, height: h, marginLeft: (taille - l) / 2, marginTop: buste ? -h * 0.1 : 0, backgroundImage: `url(${import.meta.env.BASE_URL}planches/${type}.webp)`, backgroundSize: `${n * l}px ${PLANCHE.directions * h}px`, backgroundPosition: `${-c * l}px 0` }} />
     </span>
   )
 }

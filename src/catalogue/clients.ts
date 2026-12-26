@@ -26,3 +26,5 @@ export const PENSEES = {
   moyen: ['Je commence demain. Enfin, demain matin. Enfin, vers midi.', 'Il manque un petit quelque chose. Une fontaine ?', 'J’ai mis mes baskets. C’est déjà ça.', 'Ça sent bon la cuisine. Ou alors je rêve.', 'On pourrait planter des fleurs, non ?', 'Je m’étire. Ça compte comme une séance ?'],
   triste: ['C’est un peu gris, ici. Un massif de fleurs, peut-être ?', 'J’ai croisé La Flemme. On s’est assis. Je ne me suis pas relevé tout de suite.', 'On travaille à trois pour cinq. Une maison de plus ne serait pas du luxe.', 'Un repas offert, et je repeins la Grande Salle.', 'Je regarde l’herbe pousser. Elle est plus active que moi.'],
 }
+/** Ce que disent ceux qui ne font que passer. */
+export const PASSAGE = ['Je visite. Chez moi, on inaugure des ronds-points.', 'C’est par ici, la boutique ? On m’a parlé des shakers.', 'J’ai marché six kilomètres. Aller simple.', 'Joli village. Vous dormez quand ?', 'Je regarde seulement. Bon, d’accord, j’en prends deux.', 'Je cherche un hôtel. On me répond « lève-toi ».']

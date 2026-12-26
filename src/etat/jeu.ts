@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { charger, enregistrer, garderCombat, remplacer, toutEffacer } from '../db/base.ts'
+import { BATIMENTS, type TypeBatiment } from '../catalogue/batiments.ts'
+import { charger, enregistrer, remplacer, toutEffacer } from '../db/base.ts'
 import { mettreAJour, nouvellePartie } from '../domaine/partie.ts'
-import { attaquesSubies, type Attaque } from '../domaine/raid.ts'
 import type { Partie, Resultat } from '../domaine/types.ts'
 import { annoncer } from '../ui/Annonces.tsx'
 import { jouer } from '../ui/son.ts'
@@ -12,7 +12,7 @@ let etat: 'charge' | 'pret' | 'panne' = 'charge'
 let minuterie: ReturnType<typeof setTimeout> | undefined
 let echec = false
 /** Ce qui s'est passé pendant l'absence : montré une fois, au retour. */
-export interface Absence { duree: number; attaques: Attaque[]; finis: number }
+export interface Absence { duree: number; finis: { type: TypeBatiment; niveau: number }[] }
 let absence: Absence | null = null
 const suivis = new Set<() => void>()
 const dire = () => suivis.forEach((f) => f())
@@ -24,13 +24,13 @@ export const usePartie = (): Partie => useSyncExternalStore(suivre, lire)
 
 export const useAbsence = (): Absence | null => useSyncExternalStore(suivre, () => absence)
 export const oublierAbsence = (): void => { absence = null; dire() }
-/** Reprend une partie laissée de côté : le temps passé, puis les visites de La Flemme. */
+/** Chantiers finis entre deux états de la partie. */
+const finis = (a: Partie, b: Partie): Absence['finis'] => a.batiments.flatMap((e) => { const n = e.chantier && b.batiments.find((q) => q.id === e.id); return n && n.niveau > e.niveau ? [{ type: n.type, niveau: n.niveau }] : [] })
+/** Reprend une partie laissée de côté : le village a continué sans nous. */
 function revenir(p: Partie, t: number): Partie {
-  const duree = Math.max(0, (t - p.horloge) / 1000), q = mettreAJour(p, t), r = attaquesSubies(q, duree, t)
-  const chantiers = (e: Partie) => e.batiments.filter((b) => b.chantier).length, finis = chantiers(p) - chantiers(q)
-  for (const a of r.attaques) void garderCombat({ quand: a.quand, genre: 'defense', nom: 'La Flemme', config: a.config, actions: a.actions, bilan: a.bilan }).catch(() => {})
-  if (r.attaques.length || (finis && duree > 1800)) absence = { duree, attaques: r.attaques, finis }
-  return r.partie
+  const duree = Math.max(0, (t - p.horloge) / 1000), q = mettreAJour(p, t)
+  if (duree > 1800) absence = { duree, finis: finis(p, q) }
+  return q
 }
 
 export async function sauver(): Promise<void> {
@@ -48,8 +48,9 @@ export function poser(p: Partie, attente = 900): void {
 export function tic(): void {
   if (!partie || document.hidden) return
   const t = Date.now(), long = t - partie.horloge > 1_800_000, p = long ? revenir(partie, t) : mettreAJour(partie, t)
-  const change = long || p.batiments !== partie.batiments || p.cours !== partie.cours
+  const l = long ? [] : finis(partie, p), change = long || l.length > 0 || p.cours !== partie.cours
   partie = p
+  if (l.length) annoncer(`${l.map((e) => `${BATIMENTS[e.type].nom} niveau ${e.niveau}`).join(', ')} : chantier fini.`)
   if (change) { jouer('fini'); minuterie ??= setTimeout(() => void sauver(), 200) }
   dire()
 }
