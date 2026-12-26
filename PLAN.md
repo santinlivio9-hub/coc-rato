@@ -2,7 +2,7 @@
 
 - [x] **0. Préparation** : Rato Track lu (dépôt `basic-app`, lecture seule), skills copiés, règles écrites
 - [x] **1. Le terrain** : grille 28 × 28, caméra, pose, déplacement, sauvegarde, 4 bâtiments, mesure de fluidité
-- [ ] **2. L'économie** : tous les bâtiments, ouvriers, chantiers, temps hors ligne, simulation des 22 jours
+- [x] **2. L'économie** : tous les bâtiments, ouvriers, chantiers, temps hors ligne, simulation des 22 jours
 - [ ] **3. Le combat** : moteur à graine, 4 équipiers, 4 défenses, murs, une base ennemie, revoir un combat
 - [ ] **4. Le contenu** : 8 équipiers, 2 héros, 2 aides, 24 bases, raids libres, attaques de La Flemme
 - [ ] **5. La finition** : guidage, succès, sons, effets, clair et sombre, accessibilité, installation

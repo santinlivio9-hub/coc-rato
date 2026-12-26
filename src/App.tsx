@@ -1,7 +1,34 @@
+import { Route, Routes, useLocation, Navigate } from 'react-router'
 import { Base } from './ecrans/Base.tsx'
+import { Batiment, Murs } from './ecrans/Batiment.tsx'
+import { Chantiers } from './ecrans/Chantiers.tsx'
+import { Construire } from './ecrans/Construire.tsx'
+import { Liste, Menu, Plans } from './ecrans/Menu.tsx'
 import { useEtat } from './etat/jeu.ts'
 import { Annonces } from './ui/Annonces.tsx'
 
+/** Écrans qui prennent toute la place : la base est démontée pendant ce temps, il n'y a qu'un moteur 3D. */
+const PLEINS = ['/combat', '/heros']
+
 export function App() {
-  return useEtat() === 'pret' ? <><Base /><Annonces /></> : null
+  const etat = useEtat(), { pathname } = useLocation()
+  if (etat !== 'pret') return null
+  const plein = PLEINS.some((c) => pathname.startsWith(c))
+  return (
+    <>
+      {!plein && <Base />}
+      <Routes>
+        <Route path="/" element={null} />
+        <Route path="/construire" element={<Construire />} />
+        <Route path="/batiment/:id" element={<Batiment />} />
+        <Route path="/murs/:id" element={<Murs />} />
+        <Route path="/chantiers" element={<Chantiers />} />
+        <Route path="/menu" element={<Menu />} />
+        <Route path="/batiments" element={<Liste />} />
+        <Route path="/plans" element={<Plans />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Annonces />
+    </>
+  )
 }
