@@ -271,8 +271,8 @@ function chantier(f: Forge, n: number) {
   f.bloc([0, h - 0.04, d], n - 0.2, 0.06, 0.34, '#b57a45', { r: 0.02 }).bloc([d * 0.4, 0, d + 0.02], 0.5, 0.34, 0.08, '#ff7a14', { r: 0.02 }).bloc([d * 0.4, 0.12, d + 0.05], 0.5, 0.09, 0.06, BLANC, { r: 0.01 })
 }
 function ruine(f: Forge, n: number) {
-  f.bloc([0, 0, 0], n - 0.4, 0.07, n - 0.4, '#3a3136', { r: 0.03 })
-  for (let k = 0; k < 3 + n * 3; k++) { const t = k * 2.4, d = ((k * 7) % 10) / 10 * (n / 2 - 0.4), s = 0.16 + ((k * 3) % 5) * 0.05; f.bloc([Math.cos(t) * d, 0.04, Math.sin(t) * d], s * 1.5, s, s, ['#5b5158', '#7d5230', '#474049'][k % 3]!, { r: 0.03, ry: t, rz: (k % 3) * 0.2 }) }
+  f.bloc([0, 0, 0], n - 0.4, 0.07, n - 0.4, '#8a736a', { r: 0.03 })
+  for (let k = 0; k < 3 + n * 3; k++) { const t = k * 2.4, d = ((k * 7) % 10) / 10 * (n / 2 - 0.4), s = 0.16 + ((k * 3) % 5) * 0.05; f.bloc([Math.cos(t) * d, 0.04, Math.sin(t) * d], s * 1.5, s, s, ['#a08d84', '#b57a45', '#8d8790'][k % 3]!, { r: 0.03, ry: t, rz: (k % 3) * 0.2 }) }
 }
 /* Troupes et désordre de La Flemme */
 function canape(f: Forge) {

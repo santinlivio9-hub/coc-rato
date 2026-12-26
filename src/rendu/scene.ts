@@ -127,9 +127,12 @@ export class Terrain {
   private readonly nom: string
   private readonly calme = reduit()
   detruit = false
+  /** Cadre tout le terrain, tant que le doigt n'a pas bougé la vue. */
+  private tout: boolean
   mesures = { images: 0, temps: 0, appels: 0, triangles: 0, ecart: 0 }
 
-  constructor(el: HTMLElement, reactions: Reactions, { quartier = 'maison' as Quartier, nom = 'base', graine = 7, desordre = false } = {}) {
+  constructor(el: HTMLElement, reactions: Reactions, { quartier = 'maison' as Quartier, nom = 'base', graine = 7, desordre = false, tout = false } = {}) {
+    this.tout = tout
     this.el = el; this.nom = nom
     this.moteur = prendreMoteur()
     this.fixes = new Lots(this.scene, true); this.tetes = new Lots(this.scene, true); this.decor = new Lots(this.scene, true); this.mobiles = new Lots(this.scene, false)
@@ -147,14 +150,14 @@ export class Terrain {
     Object.assign(c.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'none' })
     c.setAttribute('aria-hidden', 'true')
     el.prepend(c)
-    const v = memoire.get(nom)
+    const v = tout ? undefined : memoire.get(nom)
     if (v) { this.vue.cible.set(v[0], 0, v[1]); this.vue.zoom = v[2] }
     const ro = new ResizeObserver(() => this.tailler(!v && this.mesures.images < 3))
     ro.observe(el)
     this.tailler(!v)
     const lieu = (px: number, py: number): Lieu => { const [x, y] = this.vue.sol(px, py); return { x, y, id: this.trouver(px, py), px, py } }
     this.nettoyer.push(() => ro.disconnect(), ecouter(c, {
-      debut: () => { this.vx = this.vy = 0; this.vise = null; this.reveiller() },
+      debut: () => { this.tout = false; this.vx = this.vy = 0; this.vise = null; this.reveiller() },
       glisser: (dx, dy) => { this.vue.glisser(dx, dy); this.reveiller() },
       zoomer: (k, x, y) => { this.vue.zoomer(k, x, y); this.reveiller() },
       elan: (x, y) => { if (!this.calme) { this.vx = x; this.vy = y } },
@@ -377,11 +380,12 @@ export class Terrain {
     const ratio = Math.min(devicePixelRatio || 1, this.paliers[0]!)
     r.setPixelRatio(ratio); r.setSize(l, h, false)
     this.vue.taille(l, h)
-    if (cadrer) { this.vue.zoom = Math.max(this.vue.zoomMin, Math.min(l / 27, h / 14)); this.vue.appliquer() }
+    if (this.tout) this.cadrer()
+    else if (cadrer) { this.vue.zoom = Math.max(this.vue.zoomMin, Math.min(l / 27, h / 14)); this.vue.appliquer() }
     this.reveiller()
   }
   /** Montre tout le terrain. */
-  cadrer(zoom = Math.min(this.vue.largeur / 41, this.vue.hauteur / 25)) { this.vue.cible.set(TAILLE / 2, 0, TAILLE / 2); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
+  cadrer(zoom = Math.min(this.vue.largeur / 38, (this.vue.hauteur - 60) / 20)) { this.vue.cible.set(TAILLE / 2 + 0.6, 0, TAILLE / 2 + 0.6); this.vue.zoom = zoom; this.vue.appliquer(); this.sale = true }
 
   liberer() {
     this.detruit = true

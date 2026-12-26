@@ -245,3 +245,11 @@
   .gonfle { animation: gonfle 320ms var(--ease-ressort); }
 }
 @keyframes gonfle { 35% { transform: scale(1.16); } }
+@layer components {
+  .fin { position: fixed; inset: 0; margin: auto; width: min(620px, calc(100vw - 28px)); height: fit-content; max-height: calc(100dvh - 20px); overflow-y: auto; border: 0; padding: 20px 22px; background: linear-gradient(165deg, var(--clarte), transparent 60%) var(--feuille); color: var(--encre); border-radius: var(--radius-l); box-shadow: inset 0 1px 0 var(--lumiere), 0 30px 60px -20px #000; animation: rebond 320ms var(--ease-ressort); }
+  .fin:focus { outline: none; }
+  .fin[open] { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; }
+  .fin::backdrop { background: #0a050877; animation: apparait 220ms; }
+  .fin-image { height: min(210px, 52dvh); width: auto; }
+  @media (max-width: 520px) { .fin[open] { grid-template-columns: 1fr; justify-items: center; text-align: center; } .fin[open] > div > * { justify-content: center; } }
+}

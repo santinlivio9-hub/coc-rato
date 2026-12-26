@@ -24,7 +24,7 @@ export interface FicheBatiment {
 const arrondi = (n: number) => { const p = n < 1000 ? 10 : n < 10_000 ? 100 : 500; return Math.round(n / p) * p }
 const fois = (l: number[], k: number) => l.map((n) => arrondi(n * k))
 const secondes = (k: number) => DUREE_BASE.map((n) => Math.round(n * k))
-const PV = [1.6,1.9,3,3.7,5.7,6.9]
+const PV = [1.6, 1.9, 2.9, 3.5, 5.5, 6.7]
 const pv = (base: number) => PV.map((k) => Math.round(base * k))
 
 export const BATIMENTS: Record<TypeBatiment, FicheBatiment> = {

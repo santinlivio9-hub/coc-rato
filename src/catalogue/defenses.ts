@@ -17,7 +17,7 @@ export interface FicheDefense {
   freine?: { part: number; duree: number }
 }
 /** Force de toutes les défenses, par niveau : le premier réglage à toucher pour l'équilibre des raids. */
-const FORCE_DEFENSE = [5.8,6.4,7,7.7,8.7,9.5]
+const FORCE_DEFENSE = [5.8, 6.3, 6.8, 7.3, 8.4, 9.2]
 const paliers = (n: number) => FORCE_DEFENSE.map((k) => Math.round(n * k * 10) / 10)
 
 export const DEFENSES: Partial<Record<TypeBatiment, FicheDefense>> = {

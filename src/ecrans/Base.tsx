@@ -295,7 +295,7 @@ function PiedPose({ p, mode, fait }: { p: Partie; mode: Extract<Mode, { m: 'pose
   return (
     <Pied titre={neuf ? f.nom : `Déplacer ${f.le}`} detail={bon ? 'Fais-le glisser, puis valide.' : 'Place prise : cherche une case verte.'}>
       <Bouton onClick={() => changerMode(LIBRE)}>Annuler</Bouton>
-      <Bouton variante="principal" icone="valide" disabled={!bon} onClick={valider}>Poser ici {neuf && <Prix r={f.paie} n={cout} neutre />}</Bouton>
+      <Bouton variante="principal" icone="valide" disabled={!bon} onClick={valider}>Poser ici {neuf && <Prix r={f.paie} n={cout} neutre gratuit />}</Bouton>
     </Pied>
   )
 }

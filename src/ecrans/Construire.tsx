@@ -32,7 +32,7 @@ export function Construire() {
                   <span className="flex items-baseline justify-between gap-2"><span className="font-bold">{f.nom}</span><span className="tab text-[14px] text-encre-2">{n}/{max}</span></span>
                   <span className="block text-[14px] leading-snug text-encre-2">{f.role}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px]">
-                    {libre ? <><Prix r={f.paie} n={prix} manque={manque} />{estPlein(t) && <span className="tab inline-flex items-center gap-1 text-encre-2"><Icone nom="horloge" taille={16} />{duree(J.tempsChantier(t, 1))}</span>}</>
+                    {libre ? <><Prix r={f.paie} n={prix} manque={manque} gratuit />{estPlein(t) && <span className="tab inline-flex items-center gap-1 text-encre-2"><Icone nom="horloge" taille={16} />{duree(J.tempsChantier(t, 1))}</span>}</>
                       : <span className="inline-flex items-center gap-1 font-semibold text-encre-2"><Icone nom={salle ? 'cadenas' : 'valide'} taille={16} />{salle ? `Grande Salle ${salle}` : 'Tous posés'}</span>}
                   </span>
                 </span>

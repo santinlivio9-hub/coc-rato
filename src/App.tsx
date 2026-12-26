@@ -1,5 +1,8 @@
 import { Route, Routes, useLocation, Navigate } from 'react-router'
 import { Base } from './ecrans/Base.tsx'
+import { Attaquer } from './ecrans/Attaquer.tsx'
+import { Combat } from './ecrans/Combat.tsx'
+import { Journal } from './ecrans/Journal.tsx'
 import { Batiment, Murs } from './ecrans/Batiment.tsx'
 import { Chantiers } from './ecrans/Chantiers.tsx'
 import { Construire } from './ecrans/Construire.tsx'
@@ -26,6 +29,9 @@ export function App() {
         <Route path="/menu" element={<Menu />} />
         <Route path="/batiments" element={<Liste />} />
         <Route path="/plans" element={<Plans />} />
+        <Route path="/attaquer" element={<Attaquer />} />
+        <Route path="/journal" element={<Journal />} />
+        <Route path="/combat" element={<Combat />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Annonces />

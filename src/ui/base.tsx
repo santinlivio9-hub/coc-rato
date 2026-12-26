@@ -44,12 +44,12 @@ export const ICONE_RESSOURCE: Record<Ressource | 'medailles', NomIcone> = { font
 export const TON_RESSOURCE: Record<Ressource | 'medailles', string> = { fonte: 'text-orange', proteines: 'text-vert', medailles: 'text-or' }
 export const NOM_RESSOURCE: Record<Ressource | 'medailles', string> = { fonte: 'fonte', proteines: 'protéines', medailles: 'médailles' }
 /** Prix, avec son icône. `manque` : il n'y en a pas assez, dit aussi par le texte. */
-export function Prix({ r, n, manque, neutre, taille = 18 }: { r: Ressource | 'medailles'; n: number; manque?: boolean; neutre?: boolean; taille?: number }) {
+export function Prix({ r, n, manque, neutre, gratuit, taille = 18 }: { gratuit?: boolean; r: Ressource | 'medailles'; n: number; manque?: boolean; neutre?: boolean; taille?: number }) {
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap ${manque && !neutre ? 'text-alerte' : ''}`}>
       <Icone nom={ICONE_RESSOURCE[r]} taille={taille} className={`shrink-0 ${neutre ? '' : TON_RESSOURCE[r]}`} />
-      <span className="chiffres">{n ? nombre(n) : 'Gratuit'}</span>
-      <span className="sr-only">{n ? NOM_RESSOURCE[r] : ''}{manque ? ', pas assez' : ''}</span>
+      <span className="chiffres">{n || !gratuit ? nombre(n) : 'Gratuit'}</span>
+      <span className="sr-only">{n || !gratuit ? NOM_RESSOURCE[r] : ''}{manque ? ', pas assez' : ''}</span>
     </span>
   )
 }

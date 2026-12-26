@@ -14,7 +14,7 @@ export class Vue {
   private readonly bord: number
   constructor(bord = 3) { this.bord = bord }
 
-  get zoomMin(): number { return Math.min(26, Math.max(9, Math.min(this.largeur / 43, this.hauteur / 27))) }
+  get zoomMin(): number { return Math.min(22, Math.max(8, Math.min(this.largeur / 42, this.hauteur / 23))) }
   readonly zoomMax = 84
   taille(l: number, h: number) { this.largeur = l; this.hauteur = h; this.appliquer() }
   appliquer() {
